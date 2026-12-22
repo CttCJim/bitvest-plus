@@ -24,32 +24,38 @@
   fill: currentColor;
 }
 
-.section.bvplus .bvplus-body {
+/* Brand icon links in the panel title bar's right-hand corner. The title is
+   absolutely positioned by the site, so it anchors this. Sizes are in em so
+   they follow the title's font size (larger on the mobile layout). */
+.section.bvplus > .title .bvplus-corner {
+  position: absolute;
+  top: 0;
+  right: 0.35em;
+  bottom: 0;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 12px;
+  align-items: center;
+  gap: 0.1em;
 }
-
-.section.bvplus .bvplus-link {
-  display: block;
-  padding: 10px 12px;
+.section.bvplus .bvplus-icon-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
   border-radius: 4px;
-  color: #fff;
-  font-weight: bold;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
+  color: inherit;
+  opacity: 0.85;
+  transition: opacity 0.15s, background 0.15s;
 }
-.section.bvplus .bvplus-link:hover {
-  filter: brightness(1.1);
+.section.bvplus .bvplus-icon-link:hover,
+.section.bvplus .bvplus-icon-link:focus-visible {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.15);
 }
-
-.section.bvplus .bvplus-github {
-  background: #24292f;
-}
-.section.bvplus .bvplus-patreon {
-  background: #f96854;
+.section.bvplus .bvplus-icon-link svg {
+  width: 0.95em;
+  height: 0.95em;
+  fill: currentColor;
 }
 
 /* Settings */
@@ -129,11 +135,3 @@
   outline-offset: 2px;
 }
 
-/* Placeholder link with no URL yet. */
-.section.bvplus .bvplus-link-pending {
-  opacity: 0.6;
-  cursor: default;
-}
-.section.bvplus .bvplus-link-pending:hover {
-  filter: none;
-}

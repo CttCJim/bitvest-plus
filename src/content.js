@@ -11,7 +11,7 @@
 
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
-  const PATREON_URL = ""; // TODO: fill in once the Patreon page is ready
+  const PATREON_URL = "https://www.patreon.com/CttCJim";
 
   // Plus glyph drawn in currentColor so it follows the site theme like the
   // other menu icons (which come from an icon font).
@@ -19,6 +19,15 @@
     '<svg class="bvplus-tab-icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<rect x="9.5" y="2" width="5" height="20" rx="1.5"/>' +
     '<rect x="2" y="9.5" width="20" height="5" rx="1.5"/></svg>';
+
+  // Brand marks for the corner links, drawn in currentColor.
+  // GitHub: the Octicons "mark-github" glyph.
+  const GITHUB_SVG =
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+  // Patreon: TODO swap for the mark from Patreon's official brand kit.
+  // Stand-in: the classic Patreon mark (circle beside a bar).
+  const PATREON_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M0 .48v23.04h4.22V.48zm15.385 0c-4.764 0-8.641 3.88-8.641 8.65 0 4.755 3.877 8.623 8.641 8.623 4.75 0 8.615-3.868 8.615-8.623C24 4.36 20.136.48 15.385.48z"/></svg>';
 
   // ---------------------------------------------------------------- settings
 
@@ -131,17 +140,17 @@
     return node;
   }
 
-  function linkButton(label, url, extraClass) {
-    const a = el("a", { className: `bvplus-link ${extraClass}`, textContent: label });
-    if (url) {
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-    } else {
-      a.classList.add("bvplus-link-pending");
-      a.title = "Coming soon";
-      a.setAttribute("aria-disabled", "true");
-    }
+  // A small brand icon link for the panel's title-bar corner. Opens in a new tab.
+  function iconLink(label, url, svg, extraClass) {
+    const a = el("a", {
+      className: `bvplus-icon-link ${extraClass}`,
+      href: url,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      title: label,
+    });
+    a.setAttribute("aria-label", label);
+    a.innerHTML = svg;
     return a;
   }
 
@@ -181,12 +190,16 @@
     const section = el(
       "div",
       { className: `closed section ${TAB}` },
-      el("div", { className: "title", textContent: "Bitvest Plus" }),
       el(
         "div",
-        { className: "bvplus-body" },
-        linkButton("GitHub Repository", REPO_URL, "bvplus-github"),
-        linkButton("Support on Patreon", PATREON_URL, "bvplus-patreon")
+        { className: "title" },
+        "Bitvest Plus",
+        el(
+          "span",
+          { className: "bvplus-corner" },
+          iconLink("Bitvest Plus on GitHub", REPO_URL, GITHUB_SVG, "bvplus-github"),
+          iconLink("Support CttCJim on Patreon", PATREON_URL, PATREON_SVG, "bvplus-patreon")
+        )
       ),
       el("div", { className: "bvplus-heading", textContent: "Settings" }),
       el(
