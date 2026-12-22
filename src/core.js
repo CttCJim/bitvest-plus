@@ -89,6 +89,40 @@
     );
   }
 
+  // A dropdown row bound to a string setting. `options` is
+  // [{ value, label, disabled }] or a function returning it, so the list can
+  // depend on other settings; call row.refresh() to rebuild it. Disabled
+  // options stay listed (greyed out); a saved value that's now disabled stays
+  // selected so the feature can say why, rather than being swapped silently.
+  function selectRow(key, label, hint, options) {
+    const select = el("select", { className: "side-input input-sm bvplus-select" });
+    const fill = () => {
+      const list = typeof options === "function" ? options() : options;
+      select.replaceChildren(
+        ...list.map((o) => el("option", { value: o.value, textContent: o.label, disabled: !!o.disabled }))
+      );
+      if (!list.some((o) => o.value === settings[key]) && list.length) set(key, list[0].value);
+      select.value = settings[key];
+    };
+    fill();
+    select.addEventListener("change", () => set(key, select.value));
+    onChange(key, (v) => (select.value = v));
+
+    const row = el(
+      "div",
+      { className: "bvplus-setting bvplus-setting-select" },
+      el(
+        "span",
+        { className: "bvplus-setting-text" },
+        el("span", { className: "bvplus-setting-label", textContent: label }),
+        el("span", { className: "bvplus-setting-hint", textContent: hint })
+      ),
+      select
+    );
+    row.refresh = fill;
+    return row;
+  }
+
   // ------------------------------------------------------------------ alerts
 
   define("alertWhenFocused", false);
@@ -261,6 +295,7 @@
     onChange,
     el,
     switchRow,
+    selectRow,
     isFocused,
     notify,
     hasName,

@@ -28,6 +28,21 @@
     <form><input type="hidden" name="act" value="start_quest"><button type="button" class="submit">Start</button></form>
   </div></div>
   <div class="closed section help"><div class="title">Help</div></div>
+  <div class="closed section account"><table class="sidebar-table side-40-60"><tbody>
+    <tr><td>Exchange</td><td>
+      <label for="exchange-tokens" id="exchange-tokens-label">500K <small> +445%</small></label>
+      <input id="exchange-tokens" min="25000" max="1000000" step="25000" value="500000" type="range">
+      <div>
+        <button data-quantity="0" data-exchange="BTC" class="exchange-button side-input blue">BTC</button>
+        <button data-quantity="0" data-exchange="ETH" class="exchange-button side-input blue">ETH</button>
+      </div><div>
+        <button data-quantity="0" data-exchange="LTC" class="exchange-button side-input blue">LTC</button>
+        <button data-quantity="0" data-exchange="BCH" class="exchange-button side-input blue">BCH</button>
+        <button data-quantity="0" data-exchange="DOGE" class="exchange-button side-input blue">DOGE</button>
+      </div>
+    </td></tr>
+    <tr><td>Privacy</td><td><select><option value="0">Public</option><option value="1">Private</option></select></td></tr>
+  </tbody></table></div>
 </div>
 <div class="live-results-container"><div class="sidebar-table live-results"><div class="bet-select bv-feed-tabs">
   <div class="filter active" data-filter="all" role="button">All Bets</div>
@@ -75,6 +90,29 @@
       }));
   }, 1000);
 
+  // Bitvest's convert maths (rates per 1e8 TOK, as in its update.php data),
+  // with values measured on the live site, and a tiny jQuery .data() stand-in.
+  const rates = { BTC: 0.0909090909, ETH: 2.8831858212, LTC: 101.1728912580, BCH: 24.0174641550, DOGE: 89863.4076204 };
+  const store = new WeakMap();
+  window.jQuery = (el) => ({ data: (k, v) => (v === undefined ? store.get(el)?.[k] : (store.set(el, { ...store.get(el), [k]: v }), undefined)) });
+  const tier = (n) => (n >= 1e6 ? ["green", 1.1] : n >= 75e4 ? ["teal", 1.04] : n >= 5e5 ? ["blue", 1] : n >= 25e4 ? ["purple", 0.96] : n >= 1e5 ? ["red", 0.6] : ["orange", 0.18333]);
+  window.bh = (value) => {
+    const n = Number(value);
+    const [cls, t] = tier(n);
+    document.getElementById("exchange-tokens-label").innerHTML =
+      (n >= 1e6 ? n / 1e6 + "M" : n / 1e3 + "K") + " <small> +" + (100 * t / 0.18333 - 100).toFixed(0) + "%</small>";
+    document.querySelectorAll(".exchange-button").forEach((b) => {
+      b.classList.remove("red", "orange", "green", "teal", "blue", "purple");
+      b.classList.add(cls);
+      const q = (rates[b.dataset.exchange] * n * t) / 1e8;
+      jQuery(b).data("quantity", q);
+      jQuery(b).data("tokens", n);
+      b.textContent = q.toPrecision(3) + b.dataset.exchange;
+    });
+  };
+  bh(500000);
+  document.getElementById("exchange-tokens").addEventListener("input", (e) => bh(e.target.value));
+
   window.mock = {
     setFriend(name, status) {
       friends = friends.map(([n, s]) => [n, n === name ? status : s]);
@@ -90,6 +128,11 @@
         `<div id="chat_${id}" data-chat-author="${outgoing ? "Tester" : author}" class="msg"><span class="pm-participants">` +
         `<a href="#user,${author}"><b data-name="${author}" class="superuser pm${outgoing ? " pm-outgoing" : ""}">${outgoing ? "To" : "From"}: ${author}:</b></a></span> ` +
         `<span class="pm-body">${text}</span></div>`);
+    },
+    setExchange(n) {
+      const s = document.getElementById("exchange-tokens");
+      s.value = n;
+      s.dispatchEvent(new Event("input"));
     },
     openMenu(name) {
       const m = document.querySelector(".contextMenu");

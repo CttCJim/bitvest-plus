@@ -42,6 +42,32 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   // Record alerts instead of showing them, so test runs make no real
   // Windows notifications (or sounds).
   await ev(ss, `globalThis.__alerts = []; chrome.notifications.create = (id, options) => { __alerts.push({ id, options }); return Promise.resolve(id); }; true`);
+  // Fake price APIs in the background: no real requests during tests.
+  await ev(ss, `(() => {
+    const usd = { BTC: 45373, ETH: 1469.68, LTC: 41.72, BCH: 176.29, DOGE: 0.04739751 };
+    const fx = { USD: 1, CAD: 1.4, EUR: 0.9, GBP: 0.8, AUD: 1.5, MYR: 4.4, NGN: 1600 };
+    globalThis.__priceCalls = [];
+    globalThis.fetch = async (url) => {
+      url = String(url); __priceCalls.push(url);
+      const json = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
+      if (url.includes("coingecko")) {
+        const cur = new URL(url).searchParams.get("vs_currencies");
+        const ids = { BTC: "bitcoin", ETH: "ethereum", LTC: "litecoin", BCH: "bitcoin-cash", DOGE: "dogecoin" };
+        return json(Object.fromEntries(Object.entries(ids).map(([c, id]) => [id, { [cur]: usd[c] * fx[cur.toUpperCase()] }])));
+      }
+      if (url.includes("coinbase")) {
+        const cur = new URL(url).searchParams.get("currency");
+        return json({ data: { currency: cur, rates: Object.fromEntries(Object.keys(usd).map((c) => [c, String(1 / (usd[c] * fx[cur]))])) } });
+      }
+      if (url.includes("kraken")) {
+        const pairs = new URL(url).searchParams.get("pair").split(",");
+        const name = { XBT: "BTC", ETH: "ETH", LTC: "LTC", BCH: "BCH", XDG: "DOGE" };
+        return json({ error: [], result: Object.fromEntries(pairs.map((p) => [p, { c: [String(usd[name[p.slice(0, 3)]] * fx[p.slice(3)]), "1"] }])) });
+      }
+      return new Response("not found", { status: 404 });
+    };
+    return true;
+  })()`);
   const notes = async () => (await ev(ss, "__alerts.map(a => a.id)")) || [];
   const clearNotes = () => ev(ss, "__alerts.length = 0");
 
@@ -179,8 +205,12 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   const toolbar = () => ev(ss, "chrome.tabs.query({}).then(ts => Promise.all(ts.map(t => chrome.action.getBadgeText({ tabId: t.id })))).then(b => b.filter(Boolean).join())");
   check("toolbar button shows 1", (await toolbar()) === "1", await toolbar());
   await P("mock.pm(303, 'Bob', 'me too')");
-  await sleep(200);
-  check("count and sender update on the next PM", (await P("document.title")) === "(2) PM from Bob", await P("document.title"));
+  const titles2 = [];
+  for (let i = 0; i < 4; i++) {
+    await sleep(300);
+    titles2.push(await P("document.title"));
+  }
+  check("count and sender update on the next PM", titles2.every((t) => t.startsWith("(2) ")) && titles2.includes("(2) PM from Bob"), titles2.join(" / "));
   check("favicon badge reads 2", (await badgeText()) === "2", await badgeText());
   check("toolbar button shows 2", (await toolbar()) === "2", await toolbar());
   await send("Target.closeTarget", { targetId: other });
@@ -210,6 +240,83 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await send("Page.reload", {}, ps);
   await sleep(3000);
   check("with the switch off, the feed stays on All Bets", (await P("document.querySelector('.bet-select .filter.active')?.dataset.filter")) === "all", await P("feedClicks.join()"));
+
+  // --- Convert Comparison
+  const btn = (c) => `document.querySelector('.exchange-button[data-exchange=${c}]')`;
+  const setSelect = (label, value) =>
+    P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)});const s=r.querySelector('select');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change'));return s.value})()`);
+  check("convert buttons untouched while off", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-compare-row')`)));
+  await toggle("Convert Comparison");
+  for (let i = 0; i < 20 && !(await P(`${btn("DOGE")}.classList.contains('bvplus-convert-best')`)); i++) await sleep(200);
+  check("best convert (DOGE) glows", await P(`${btn("DOGE")}.classList.contains('bvplus-convert-best')`));
+  check("worst convert (BTC) outlined", await P(`${btn("BTC")}.classList.contains('bvplus-convert-worst')`));
+  check("Bitvest's tier colour kept", await P(`${btn("DOGE")}.classList.contains('blue')`));
+  check("glow is drawn", /46, 204, 113/.test(await P(`getComputedStyle(${btn("DOGE")}).boxShadow`)), await P(`getComputedStyle(${btn("DOGE")}).boxShadow`));
+  check("best tooltip", /^≈ \$21\.30 \(best\)$/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+  check("worst tooltip", /^≈ \$20\.62 \(3\.2% less than DOGE\)$/.test(await P(`${btn("BTC")}.title`)), await P(`${btn("BTC")}.title`));
+  check("Compare row sits between Exchange and Privacy", await P(`(()=>{const r=document.querySelector('.bvplus-compare-row');return !!r&&r.previousElementSibling.textContent.includes('Exchange')&&r.nextElementSibling.textContent.includes('Privacy')})()`));
+  check("convert status line", /^Prices from CoinGecko in USD, updated/.test(await statusOf("Convert Comparison")), await statusOf("Convert Comparison"));
+
+  await P("mock.setExchange(1000000)");
+  await sleep(300);
+  check("highlight survives Bitvest re-colouring at 1M", (await P(`${btn("DOGE")}.className`)).includes("bvplus-convert-best") && (await P(`${btn("DOGE")}.className`)).includes("green"), await P(`${btn("DOGE")}.className`));
+
+  await P("document.querySelector('.bvplus-compare-btn').click()");
+  await sleep(300);
+  const table = () => P(`[...document.querySelectorAll('.bvplus-compare-table tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent).join(' | '))`);
+  let rowsNow = await table();
+  results.push("      popup at 1M: " + rowsNow.join("  //  "));
+  check("popup opens at the current amount", (await P("document.querySelector('.bvplus-compare-slider').value")) === "1000000");
+  check("popup sorted best first, DOGE first", rowsNow[0]?.startsWith("DOGE | 988.") && rowsNow[4]?.startsWith("BTC"), rowsNow[0]);
+  check("popup shows tier bonus", (await P("document.querySelector('.bvplus-compare-amount').textContent")) === "1M TOK · size bonus +500%", await P("document.querySelector('.bvplus-compare-amount').textContent"));
+  await P(`(()=>{const s=document.querySelector('.bvplus-compare-slider');s.value=100000;s.dispatchEvent(new Event('input'))})()`);
+  await sleep(100);
+  rowsNow = await table();
+  check("popup slider recomputes (100K, +227%)", (await P("document.querySelector('.bvplus-compare-amount').textContent")) === "100K TOK · size bonus +227%" && rowsNow[0].startsWith("DOGE | 53.9"), rowsNow[0]);
+  check("popup slider leaves Bitvest's slider alone", (await P("document.getElementById('exchange-tokens').value")) === "1000000");
+  await P("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+
+  await P(`document.querySelector('#exchange-tokens-label small').textContent=' +999%'`);
+  await P("document.querySelector('.bvplus-compare-btn').click()");
+  await sleep(200);
+  check("changed tiers: slider locked with a note", (await P("document.querySelector('.bvplus-compare-slider').disabled")) && /tiers seem to have changed/.test(await P("document.querySelector('.bvplus-compare-note').textContent")));
+  await P("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+  await P("mock.setExchange(500000)");
+
+  await setSelect("Currency", "MYR");
+  await sleep(600);
+  check("Malaysian ringgit offered and used", /^≈ RM\s?93\.7[0-9] \(best\)$|MYR\s?93\.7/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+  await setSelect("Currency", "CAD");
+  await sleep(500);
+  await setSelect("Price source", "kraken");
+  await sleep(500);
+  const opts = await P(`[...[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent==='Currency').querySelectorAll('option')].map(o=>o.value+(o.disabled?'!':''))`);
+  check("Kraken: unsupported currencies greyed out, still listed", opts.includes("USD") && opts.includes("NGN!") && opts.includes("MYR!") && opts.includes("CAD!") && opts.length === 32, opts.join());
+  check("Kraken: greyed label says why", (await P(`[...document.querySelectorAll('option[value=NGN]')].pop().textContent`)) === "NGN · Nigerian naira (not available from Kraken)");
+  check("saved currency kept, with a warning", (await setSelect("Price source", "kraken")) && /CAD isn't available from Kraken/.test(await P(`[...document.querySelectorAll('.bvplus-hint-warning')].map(h=>h.textContent).join()`)));
+  check("no Kraken request for an unsupported currency", !(await ev(ss, "__priceCalls.some(u => u.includes('kraken') && u.includes('CAD'))")));
+  check("highlight cleared without prices", !(await P(`!!document.querySelector('.bvplus-convert-best')`)));
+  await setSelect("Currency", "EUR");
+  await sleep(600);
+  check("Kraken prices in EUR", /^≈ €?\s?19\.1|19,1/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+  await setSelect("Price source", "coinbase");
+  await setSelect("Currency", "NGN");
+  await sleep(600);
+  check("Coinbase prices in Nigerian naira", /NGN|₦/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+
+  await toggle("Highlight best convert");
+  await sleep(200);
+  check("highlight switch removes glow and tooltips", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-convert-worst')`)) && (await P(`${btn("DOGE")}.title`)) === "");
+  await toggle("Compare button on Account tab");
+  await sleep(200);
+  check("Compare row switch removes the row", !(await P(`!!document.querySelector('.bvplus-compare-row')`)));
+  await toggle("Highlight best convert");
+  await toggle("Compare button on Account tab");
+  await toggle("Convert Comparison");
+  await sleep(200);
+  check("master switch removes everything", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-convert-worst, .bvplus-compare-row')`)));
+  const calls = await ev(ss, "__priceCalls.length");
+  results.push("      price requests made: " + calls);
 
   // --- Silent alerts note: normal in Edge, greyed out with a note in Firefox
   const silent = () => P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent==='Silent alerts');return r&&{disabled:r.querySelector('input').disabled,hint:r.querySelector('.bvplus-setting-hint').textContent}})()`);

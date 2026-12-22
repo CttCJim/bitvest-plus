@@ -38,6 +38,7 @@
         "src/favicon.js",
         "src/quests.js",
         "src/mybets.js",
+        "src/convert.js",
         "src/friends.js",
         "src/chatwatch.js",
         "src/pms.js",
@@ -48,6 +49,17 @@
         "src/content.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://bitvest.io/*",
+        "https://*.bitvest.io/*"
+      ],
+      "js": [
+        "src/page-bridge.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
     }
   ],
   "web_accessible_resources": [
@@ -64,7 +76,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "bitvest-plus@cttcjim",
-      "strict_min_version": "115.0"
+      "strict_min_version": "128.0"
     }
   }
 }

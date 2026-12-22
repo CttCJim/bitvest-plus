@@ -1,7 +1,8 @@
 // Bitvest Plus background script: shows desktop alerts for the content
 // scripts, drops duplicates when several bitvest tabs report the same event,
 // brings the right tab forward when an alert is clicked, flashes the
-// window's taskbar button, and shows the unread PM count on the toolbar button.
+// window's taskbar button, shows the unread PM count on the toolbar button,
+// and fetches coin prices for Convert Comparison.
 //
 // Runs as a service worker in Chrome and an event page in Firefox, so it can
 // be unloaded at any time: anything that must survive lives in storage.session.
@@ -74,7 +75,76 @@ ext.notifications.onClosed.addListener(async (id) => {
   }
 });
 
-ext.runtime.onMessage.addListener((msg, sender) => {
+// ----------------------------------------------------------------- prices
+// For Convert Comparison: each coin's price in the user's chosen currency.
+// Free sources that need no API key and allow cross-origin requests, so no
+// extra permissions. Cached per source and currency for a minute in
+// storage.session, shared by every open bitvest tab.
+
+const PRICE_TTL_MS = 60 * 1000;
+const COINS = ["BTC", "ETH", "LTC", "BCH", "DOGE"];
+
+const PRICE_SOURCES = {
+  coingecko: {
+    url: (cur) =>
+      `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,litecoin,bitcoin-cash,dogecoin&vs_currencies=${cur.toLowerCase()}`,
+    parse: (j, cur) => {
+      const ids = { BTC: "bitcoin", ETH: "ethereum", LTC: "litecoin", BCH: "bitcoin-cash", DOGE: "dogecoin" };
+      return Object.fromEntries(COINS.map((c) => [c, j?.[ids[c]]?.[cur.toLowerCase()]]));
+    },
+  },
+  coinbase: {
+    // Rates are coins per 1 unit of the currency, so the price is the inverse.
+    url: (cur) => `https://api.coinbase.com/v2/exchange-rates?currency=${cur}`,
+    parse: (j, cur) =>
+      Object.fromEntries(COINS.map((c) => [c, c === cur ? 1 : 1 / Number(j?.data?.rates?.[c])])),
+  },
+  kraken: {
+    // Kraken calls BTC "XBT" and DOGE "XDG", and may prefix result keys
+    // (e.g. XXBTZUSD); "c" is the last trade [price, volume]. It only lists
+    // a few currencies, so the panel offers just those for Kraken.
+    url: (cur) => {
+      const pairs = ["XBT", "ETH", "LTC", "BCH", "XDG"].map((n) => n + cur).join(",");
+      return `https://api.kraken.com/0/public/Ticker?pair=${pairs}`;
+    },
+    parse: (j, cur) => {
+      const names = { BTC: "XBT", ETH: "ETH", LTC: "LTC", BCH: "BCH", DOGE: "XDG" };
+      const result = j?.result || {};
+      return Object.fromEntries(
+        COINS.map((c) => {
+          const key = Object.keys(result).find((k) => k.includes(names[c]) && k.endsWith(cur));
+          return [c, Number(result[key]?.c?.[0])];
+        })
+      );
+    },
+  },
+};
+
+async function getPrices(source, currency) {
+  const src = PRICE_SOURCES[source] ? source : "coingecko";
+  const cur = /^[A-Z]{3,4}$/.test(currency || "") ? currency : "USD";
+  const cacheKey = `prices:${src}:${cur}`;
+  const { [cacheKey]: cached } = await ext.storage.session.get(cacheKey);
+  if (cached && Date.now() - cached.at < PRICE_TTL_MS) return cached;
+
+  const res = await fetch(PRICE_SOURCES[src].url(cur), { cache: "no-store", credentials: "omit" });
+  if (!res.ok) throw new Error(`${src} answered ${res.status}`);
+  const prices = PRICE_SOURCES[src].parse(await res.json(), cur);
+  for (const c of COINS)
+    if (!(Number.isFinite(prices[c]) && prices[c] > 0)) throw new Error(`${src} has no ${c} price in ${cur}`);
+  const fresh = { source: src, currency: cur, at: Date.now(), prices };
+  await ext.storage.session.set({ [cacheKey]: fresh });
+  return fresh;
+}
+
+ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === "prices") {
+    getPrices(msg.source, msg.currency).then(
+      (data) => sendResponse({ ok: true, ...data }),
+      (err) => sendResponse({ ok: false, error: String(err.message || err) })
+    );
+    return true; // answering asynchronously
+  }
   if (msg?.type === "notify") {
     notify(msg, sender.tab).catch((err) => console.warn("[Bitvest Plus] notify failed", err));
   } else if (msg?.type === "badge" && sender.tab) {

@@ -26,12 +26,26 @@ feature stays out of the way instead of erroring.
   favicon shows a red unread-count badge until you come back.
 - **Flash taskbar on new PMs**: flashes the browser's taskbar button.
 - **PM count on toolbar button**: the unread count on the Bitvest Plus button.
+- **Convert Comparison**: on the Account tab, the token convert worth the most at
+  the current amount gets a green glow and the one worth the least a red outline
+  (Bitvest's own tier colours stay), with the value in your currency on hover. A
+  **Compare converts** row under Exchange opens a popup with all five converts and
+  its own slider, so you can compare at any amount without moving Bitvest's. It only
+  reads the amounts Bitvest has already worked out; it never presses a convert
+  button. Prices are fetched by the extension at most once a minute.
 
 **Settings**
 - **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
 - **Eye icons in Friends list** (on) and **Right-click menu item** (on).
 - **Open My Bets by default** (on): the bet feed in the footer opens on My Bets
   instead of All Bets (logged in only; a tab you pick yourself is left alone).
+- **Highlight best convert** (on) and **Compare button on Account tab** (on).
+- **Price source**: CoinGecko (default), Coinbase or Kraken. These need no API key.
+  Only the coin prices are requested; nothing about you or your account is sent.
+- **Currency**: 32 currencies, including Malaysian ringgit and Nigerian naira, or
+  BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD, EUR,
+  GBP and AUD for all five coins) are greyed out with "(not available from …)", and
+  a warning shows if your saved currency isn't offered by the source you pick.
 - **Alert even when Bitvest is in focus** (off).
 - **Silent alerts** (off): no Windows sound with alerts in Chrome and Edge. Firefox
   can't silence a single alert, so there the switch is greyed out with a note on
@@ -48,11 +62,13 @@ height between 14 to keep Help visible (see `src/content.css`).
 
 ```
 manifest.json        Extension manifest (shared by Chrome and Firefox)
-src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar badge
+src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar badge, coin prices
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
 src/mybets.js        Open the bet feed on My Bets
+src/convert.js       Convert Comparison (highlight, Compare row and popup)
+src/page-bridge.js   Runs in the page itself to read the convert amounts Bitvest stores
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
@@ -76,8 +92,9 @@ bash tests/e2e/run.sh
 Loads the real unpacked extension in headless Microsoft Edge, points `bitvest.io`
 at a local stand-in page with Bitvest's structure (`tests/e2e/mock.html`), and
 drives it over the DevTools protocol: friend logins, chat lines, PMs, the menu,
-the popup and every switch. Alerts are recorded rather than shown, so a run makes
-no real notifications or sounds. Needs Node 22+, openssl and Edge.
+the popup, the Account tab's convert buttons, and every switch. Alerts are recorded
+rather than shown and price requests get fake answers, so a run makes no real
+notifications, sounds or network calls. Needs Node 22+, openssl and Edge.
 
 ## How the side menu works
 
@@ -92,7 +109,7 @@ no real notifications or sounds. Needs Node 22+, openssl and Edge.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this folder.
 
-**Firefox**
+**Firefox** (128 or newer)
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…** and pick `manifest.json`.
 3. If Firefox asks, allow the extension to access bitvest.io (MV3 host access is opt-in in Firefox).

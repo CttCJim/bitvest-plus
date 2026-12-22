@@ -323,3 +323,74 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* Dropdown settings (Price source, Currency). */
+.section.bvplus .bvplus-setting-select {
+  cursor: default;
+}
+.section.bvplus .bvplus-select {
+  flex: none;
+  width: auto;
+  max-width: 50%;
+}
+.section.bvplus .bvplus-select option:disabled {
+  color: #999;
+}
+.section.bvplus .bvplus-hint-warning {
+  color: #d9534f;
+  opacity: 1;
+}
+
+/* Convert Comparison: Bitvest's tier colours stay; best glows, worst is outlined. */
+.exchange-button.bvplus-convert-best {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 2px #2ecc71, 0 0 10px 3px rgba(46, 204, 113, 0.85) !important;
+}
+.exchange-button.bvplus-convert-worst {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 2px #e53935 !important;
+}
+.bvplus-compare-row .bvplus-compare-btn {
+  width: 100%;
+}
+
+/* Convert Comparison popup. */
+.bvplus-compare-amount {
+  margin: 2px 0 4px;
+  font-weight: normal;
+  text-align: center;
+}
+.bvplus-compare-slider {
+  display: block;
+  width: 100%;
+  margin: 6px 0 10px;
+}
+.bvplus-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bvplus-compare-table th,
+.bvplus-compare-table td {
+  padding: 5px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+.bvplus-compare-table th:first-child,
+.bvplus-compare-table td:first-child {
+  text-align: left;
+}
+.bvplus-compare-table tr.bvplus-compare-best td {
+  color: #1e9e52;
+  font-weight: 700;
+}
+.bvplus-compare-table tr.bvplus-compare-worst td {
+  color: #d9534f;
+}
+.bvplus-compare-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: normal;
+  opacity: 0.75;
+}
