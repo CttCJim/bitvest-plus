@@ -1,0 +1,29 @@
+/* The strip has a fixed height with overflow hidden; our extra tab would push
+   Help off the bottom, so let it scroll (wheel/touch) without a scrollbar. */
+.side-tabs {
+  overflow-y: auto !important;
+  scrollbar-width: none;
+}
+.side-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Icon in the side-tab strip, sized to match the site's 19px icon font. */
+.side-tabs .tab[data-tab="bvx"] .bvx-tab-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 1px;
+}
+
+.section.bvx .bvx-body {
+  padding: 12px;
+  line-height: 1.5;
+}
+
+.section.bvx .bvx-hero {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 8px auto 12px;
+}

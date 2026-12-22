@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Original "panicked face" mascot: messy hair, huge eyes, screaming mouth -->
+  <!-- face -->
+  <path d="M22 58 C20 96 40 124 66 124 C94 124 110 96 108 58 C106 36 88 28 64 28 C40 28 24 36 22 58 Z"
+        fill="#fbf0c8" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+  <!-- ears -->
+  <path d="M23 72 C10 68 10 90 24 92" fill="#fbf0c8" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+  <path d="M107 72 C120 68 120 90 106 92" fill="#fbf0c8" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+  <!-- messy spiky hair -->
+  <path d="M14 70 C2 52 8 30 26 20 L22 6 L40 14 C46 4 58 2 64 10 L74 0 L80 12 C92 6 106 12 108 24
+           L124 22 L114 36 C122 46 120 62 110 70 C108 62 104 56 100 52 L98 62 L88 50 L82 62 L74 48
+           L66 64 L58 48 L50 62 L44 48 L36 60 L32 50 C26 56 24 64 24 72 C20 74 16 73 14 70 Z"
+        fill="#1b1b1f" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+  <!-- eyes: huge white circles with tiny pupils -->
+  <circle cx="44" cy="76" r="18" fill="#fff" stroke="#111" stroke-width="4"/>
+  <circle cx="86" cy="76" r="18" fill="#fff" stroke="#111" stroke-width="4"/>
+  <circle cx="46" cy="78" r="2.8" fill="#111"/>
+  <circle cx="84" cy="78" r="2.8" fill="#111"/>
+  <!-- screaming mouth (tall, slightly tilted) -->
+  <path d="M40 100 C48 94 86 92 96 98 C100 112 86 124 68 124 C50 124 36 114 40 100 Z"
+        fill="#e8466e" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M50 110 C58 106 80 105 88 108 C86 116 76 120 68 120 C58 120 50 116 50 110 Z" fill="#ff9fb8"/>
+  <!-- sweat drop -->
+  <path d="M112 44 C117 53 118 57 114 61 C110 63 105 59 107 55 C108 51 110 48 112 44 Z"
+        fill="#7cc8ff" stroke="#111" stroke-width="2.5"/>
+</svg>

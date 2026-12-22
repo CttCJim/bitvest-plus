@@ -1,0 +1,7 @@
+*.zip
+*.xpi
+*.crx
+*.pem
+web-ext-artifacts/
+.DS_Store
+Thumbs.db
