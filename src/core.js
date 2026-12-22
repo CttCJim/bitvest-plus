@@ -232,6 +232,7 @@
 
   const groups = { utilities: [], settings: [] }; // rows: () => Node, in order
   const corner = []; // extra title-bar buttons: () => Node, after GitHub and Patreon
+  const top = []; // notices above the Utilities heading: () => Node
   const starters = [];
 
   // Rows show in `order`, then in the order they were added.
@@ -307,6 +308,7 @@
     modal,
     groups,
     corner,
+    top,
     addRow,
     onStart,
     start,

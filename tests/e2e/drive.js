@@ -64,6 +64,11 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
         const name = { XBT: "BTC", ETH: "ETH", LTC: "LTC", BCH: "BCH", XDG: "DOGE" };
         return json({ error: [], result: Object.fromEntries(pairs.map((p) => [p, { c: [String(usd[name[p.slice(0, 3)]] * fx[p.slice(3)]), "1"] }])) });
       }
+      if (url.startsWith("https://raw.githubusercontent.com/CttCJim/bitvest-plus/main/manifest.json")) {
+        globalThis.__updateCalls = (globalThis.__updateCalls || 0) + 1;
+        if (globalThis.__remoteStatus) return new Response("oops", { status: __remoteStatus });
+        return json({ manifest_version: 3, version: globalThis.__remoteVersion || "0.2.0" });
+      }
       return new Response("not found", { status: 404 });
     };
     return true;
@@ -258,6 +263,40 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await realClick(".bet-select .filter[data-filter=high]");
   await sleep(300);
   check("with the switch off, picks aren't saved", (await ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab)")) === "self");
+
+  // --- Update check
+  const updStatus = () => statusOf("Check for updates");
+  const checkNow = async () => {
+    await P(`[...document.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Check now').click()`);
+    await sleep(400);
+  };
+  check("version compare", JSON.stringify(await ev(ss, "[isNewer('0.10.0','0.9.9'), isNewer('0.2','0.2.0'), isNewer('1.0.0','1.0.1'), isNewer('0.3.0','0.2.0')]")) === "[true,false,false,true]");
+  await ev(ss, "__remoteVersion = '0.2.0'; __remoteStatus = 0; true");
+  await checkNow();
+  check("same version: up to date, no notice", /^Up to date \(0\.2\.0\), checked /.test(await updStatus()) && (await P("document.querySelector('.bvplus-update').hidden")), await updStatus());
+  check("no dot on the Plus tab", !(await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')")));
+  await ev(ss, "__remoteVersion = '0.3.0'; true");
+  await checkNow();
+  check("newer version: notice at the top of the panel", !(await P("document.querySelector('.bvplus-update').hidden")) && (await P("document.querySelector('.bvplus-update').textContent")).startsWith("Update available: Bitvest Plus 0.3.0 (you have 0.2.0)"), await P("document.querySelector('.bvplus-update').textContent"));
+  check("notice sits above Utilities", await P("document.querySelector('.bvplus-update').nextElementSibling.textContent === 'Utilities'"));
+  check("download link is the GitHub zip", (await P("document.querySelector('.bvplus-update-download').href")) === "https://github.com/CttCJim/bitvest-plus/archive/refs/heads/main.zip");
+  check("dot on the Plus tab", await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')"));
+  check("update status line", (await updStatus()) === "Version 0.3.0 is available (you have 0.2.0).", await updStatus());
+  const calls1 = await ev(ss, "__updateCalls");
+  const cached = await ev(ss, "checkUpdate({}).then(r => r.available)");
+  check("background asks GitHub at most every 6 hours", cached === true && (await ev(ss, "__updateCalls")) === calls1);
+  await ev(ss, "__remoteStatus = 503; true");
+  await checkNow();
+  check("GitHub error is shown, last answer kept", (await updStatus()) === "Couldn't check for updates: GitHub answered 503." && !(await P("document.querySelector('.bvplus-update').hidden")), await updStatus());
+  await toggle("Check for updates");
+  await sleep(100);
+  check("switch off: notice, dot and status go", (await P("document.querySelector('.bvplus-update').hidden")) && !(await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')")) && (await updStatus()) === "");
+  const calls2 = await ev(ss, "__updateCalls");
+  await toggle("Check for updates");
+  await sleep(300);
+  check("switch back on shows the saved answer without asking GitHub", (await ev(ss, "__updateCalls")) === calls2 && !(await P("document.querySelector('.bvplus-update').hidden")));
+  await ev(ss, "__remoteVersion = '0.2.0'; __remoteStatus = 0; true");
+  await checkNow();
 
   // --- Tip the author
   const pms = () => P("chatCommands.filter(c => c.startsWith('/pm '))");

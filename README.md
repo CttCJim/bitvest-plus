@@ -82,6 +82,11 @@ feature stays out of the way instead of erroring.
   currency and amount and send it as usual. A ticked-by-default box in the form
   sends one PM from you to CttCJim and DarkneSS once Bitvest confirms the tip
   ("I just tipped you 0.0001 BTC from Bitvest Plus!"); untick it to tip quietly.
+- **Check for updates** (on): Bitvest Plus isn't in an extension store, so it
+  checks GitHub for a newer version every 6 hours (reading the public
+  manifest.json; nothing about you is sent). A newer version puts a red dot on
+  the Plus tab and a notice at the top of the panel with Download and What's new
+  links. **Check now** checks straight away.
 - **Alert even when Bitvest is in focus** (off).
 - **Silent alerts** (off): no Windows sound with alerts in Chrome and Edge.
   Firefox can't silence a single alert, so there the switch is greyed out with a
@@ -99,7 +104,7 @@ height between 14 to keep Help visible (see `src/content.css`).
 
 ```
 manifest.json        Extension manifest (shared by Chrome and Firefox)
-src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar badge, coin prices
+src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar badge, coin prices, update check
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
@@ -111,6 +116,7 @@ src/chatwatch.js     Chat watch and its watch-list popup
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
 src/contextmenu.js   Watch / Unwatch in the chat right-click menu
 src/tip.js           Tip button and thank-you PM
+src/updates.js       Update check notice
 src/panel.js         Side-menu tab and Plus panel, built from the features' rows; loaded last
 src/content.css      Styles
 icons/icon.svg       Source icon; icon-16/32/48/128.png are rendered from it
@@ -161,6 +167,12 @@ notifications, sounds or network calls. Needs Node 22+, openssl and Edge.
 3. If Firefox asks, allow the extension to access bitvest.io (MV3 host access is opt-in in Firefox).
 
 After editing files, reload the extension and refresh the bitvest.io tab.
+
+## Releasing
+
+The update check compares the installed version with `version` in
+`manifest.json` on `main`. Bump it (for example 0.2.0 → 0.3.0) in the commit
+that ships a change users should download; without a bump nobody is told.
 
 ## Re-rendering the icon PNGs
 

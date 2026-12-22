@@ -8,7 +8,7 @@
 (() => {
   "use strict";
 
-  const { el, groups, corner, start } = BVPlus;
+  const { el, groups, corner, top, start } = BVPlus;
 
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
@@ -79,6 +79,7 @@
           ...corner.map((build) => build())
         )
       ),
+      ...top.map((build) => build()),
       ...group("Utilities", groups.utilities),
       ...group("Settings", groups.settings)
     );

@@ -419,3 +419,55 @@ button.bvplus-icon-link {
   font-weight: normal;
   opacity: 0.75;
 }
+
+/* Update check: dot on the Plus tab, notice at the top of the panel. */
+.side-tabs .tab[data-tab="bvplus"].bvplus-update-dot {
+  position: relative;
+}
+.side-tabs .tab[data-tab="bvplus"].bvplus-update-dot::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 7px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e53935;
+  box-shadow: 0 0 0 2px #fff;
+}
+.section.bvplus .bvplus-update {
+  margin: 8px 10px 4px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(46, 157, 79, 0.6);
+  background: rgba(46, 204, 113, 0.12);
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1.4;
+}
+.section.bvplus .bvplus-update[hidden] {
+  display: none;
+}
+.section.bvplus .bvplus-update-links {
+  margin: 2px 0;
+  font-weight: 700;
+}
+.section.bvplus .bvplus-update small {
+  display: block;
+  opacity: 0.8;
+}
+.section.bvplus .bvplus-link-button {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  color: inherit;
+  cursor: pointer;
+}
+.section.bvplus .bvplus-link-button[hidden] {
+  display: none;
+}

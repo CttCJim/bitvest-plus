@@ -137,7 +137,63 @@ async function getPrices(source, currency) {
   return fresh;
 }
 
+// ------------------------------------------------------------ update check
+// Bitvest Plus is installed from GitHub, not a store, so nothing updates it.
+// We read the version in manifest.json on GitHub's main branch (a public
+// file; nothing is sent but the request itself) at most every 6 hours, and
+// keep the answer in storage so every tab can show it.
+const UPDATE_URL = "https://raw.githubusercontent.com/CttCJim/bitvest-plus/main/manifest.json";
+const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
+
+function isNewer(latest, current) {
+  const a = String(latest).split(".").map(Number);
+  const b = String(current).split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+let updateFetch = null; // one request at a time, however many tabs ask
+async function checkUpdate({ force = false, cachedOnly = false } = {}) {
+  const current = ext.runtime.getManifest().version;
+  const { updateInfo } = await ext.storage.local.get("updateInfo");
+  const answer = (info, error) => ({
+    current,
+    latest: info?.latest || null,
+    checkedAt: info?.checkedAt || null,
+    available: !!info?.latest && isNewer(info.latest, current),
+    ...(error ? { error } : {}),
+  });
+  const fresh = updateInfo?.checkedAt && Date.now() - updateInfo.checkedAt < UPDATE_EVERY_MS;
+  if (cachedOnly || (fresh && !force)) return answer(updateInfo);
+  updateFetch ??= (async () => {
+    try {
+      const res = await fetch(UPDATE_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+      const { version } = await res.json();
+      if (!/^\d+(\.\d+){0,3}$/.test(String(version))) throw new Error("no version number in the file");
+      const info = { latest: version, checkedAt: Date.now() };
+      await ext.storage.local.set({ updateInfo: info });
+      return info;
+    } finally {
+      updateFetch = null;
+    }
+  })();
+  try {
+    return answer(await updateFetch);
+  } catch (err) {
+    return answer(updateInfo, String(err.message || err));
+  }
+}
+
 ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === "update") {
+    checkUpdate(msg).then(sendResponse, (err) => sendResponse({ error: String(err.message || err) }));
+    return true;
+  }
   if (msg?.type === "prices") {
     getPrices(msg.source, msg.currency).then(
       (data) => sendResponse({ ok: true, ...data }),

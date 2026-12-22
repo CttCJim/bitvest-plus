@@ -19,3 +19,10 @@ does (any `switchRow` / `selectRow` in `src/`), in the same change:
 On every push to `main`, `.github/workflows/site.yml` regenerates both lists,
 commits any change, and deploys `docs/` to GitHub Pages. It fails if a panel row
 isn't in `features.json`, so a missed entry shows up as a failed run.
+
+## Bump the version when shipping
+
+Installed copies check `version` in `manifest.json` on `main` to tell users an
+update is out (`src/updates.js`). When a change to `src/`, `manifest.json` or
+`icons/` is meant for users, raise the version in that change: the middle
+number for features, the last for fixes.
