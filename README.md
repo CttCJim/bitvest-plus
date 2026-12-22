@@ -1,8 +1,32 @@
+<p align="center">
+  <a href="https://cttcjim.github.io/bitvest-plus/">
+    <img src="docs/banner.svg" alt="Bitvest Plus: extra player features for bitvest.io" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.1.0-ffc425?style=flat-square" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/Chrome%20%C2%B7%20Edge-supported-5476d6?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome and Edge supported">
+  <img src="https://img.shields.io/badge/Firefox%20128%2B-supported-5476d6?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 128+ supported">
+  <img src="https://img.shields.io/badge/Manifest-V3-3a5ea6?style=flat-square" alt="Manifest V3">
+</p>
+
+<p align="center">
+  <a href="https://cttcjim.github.io/bitvest-plus/"><b>Website</b></a> ·
+  <a href="https://cttcjim.github.io/bitvest-plus/#install"><b>Install</b></a> ·
+  <a href="https://www.patreon.com/CttCJim"><b>Support on Patreon</b></a>
+</p>
+
+---
+
 # Bitvest Plus
 
 Browser extension (Chrome and Firefox, Manifest V3) that adds player features to
 [bitvest.io](https://bitvest.io). It adds a **Plus** tab to the site's side menu,
 just above Help, with GitHub and Patreon links in its title bar.
+
+> Bitvest Plus is an unofficial, fan-made extension. It is not made by, endorsed
+> by or affiliated with Bitvest.
 
 ## Features
 
@@ -77,6 +101,7 @@ src/panel.js         Side-menu tab and Plus panel, built from the features' rows
 src/content.css      Styles
 icons/icon.svg       Source icon; icon-16/32/48/128.png are rendered from it
 tests/e2e/           End-to-end test (see below)
+docs/                GitHub Pages site (index.html, style.css, banner.svg)
 ```
 
 A new feature is a new file between `core.js` and `panel.js` in the manifest. It
