@@ -109,10 +109,12 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
 
   const toggle = (label) =>
     P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)});r.querySelector('input').click();return r.querySelector('input').checked})()`);
+  const setSelect = (label, value) =>
+    P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)});const s=r.querySelector('select');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change'));return s.value})()`);
   const statusOf = (label) =>
     P(`[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)})?.querySelector('.bvplus-status')?.textContent`);
 
-  const defaults = await P(`Object.fromEntries([...document.querySelectorAll('.bvplus-setting')].map(r=>[r.querySelector('.bvplus-setting-label').textContent,r.querySelector('input').checked]))`);
+  const defaults = await P(`Object.fromEntries([...document.querySelectorAll('.bvplus-setting')].map(r=>[r.querySelector('.bvplus-setting-label').textContent,r.querySelector('input')?.checked ?? r.querySelector('select')?.value]))`);
   results.push("      defaults: " + JSON.stringify(defaults));
 
   for (const l of ["Alert even when Bitvest is in focus", "Friend online alerts", "Chat watch", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button"]) await toggle(l);
@@ -269,41 +271,96 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await sleep(300);
   check("with the switch off, picks aren't saved", (await ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab)")) === "self");
 
-  // --- Faucet alerts
+  // --- Faucet alerts (one switch, its options grouped under it)
   const glow = () => P("document.querySelector('[data-tab=faucet]').classList.contains('bvplus-faucet-ready')");
   const faucetRows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
-  check("faucet switches sit after Quest Auto-Start", faucetRows.slice(faucetRows.indexOf("Quest Auto-Start"), faucetRows.indexOf("Quest Auto-Start") + 4).join("|") === "Quest Auto-Start|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab", faucetRows.join(" | "));
+  const fq = faucetRows.indexOf("Quest Auto-Start");
+  check("faucet group sits after Quest Auto-Start", faucetRows.slice(fq, fq + 7).join("|") === "Quest Auto-Start|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
+  const group = (label) => `[...document.querySelectorAll('.bvplus-group')].find(g=>g.querySelector('.bvplus-group-head .bvplus-setting-label').textContent===${JSON.stringify(label)})`;
+  check("group starts collapsed", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`));
+  const seenKeys = () => ev(ss, "chrome.storage.session.get('seen').then(v => Object.keys(v.seen || {}))");
+  const forget = () => ev(ss, "chrome.storage.session.remove('seen').then(() => true)");
+  const faucetAlerts = () => ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').map(a => a.options.title)");
   await ev(ss, "chrome.storage.local.set({ alertWhenFocused: true })");
   await clearNotes();
   await P("mock.setFaucet('<b>Now!</b>', '<b>100%</b>')");
   await sleep(300);
-  check("switches off: no faucet alerts, no glow", !(await notes()).some((id) => id.includes("faucet")) && !(await glow()));
+  check("master off: no faucet alerts, no glow", (await faucetAlerts()).length === 0 && !(await glow()));
   await P("mock.setFaucet('30 Seconds', '<b>62%</b> (Full in 20:00)')");
   await sleep(100);
-  for (const l of ["Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab"]) await toggle(l);
+  await toggle("Faucet alerts");
   await sleep(200);
+  check("turning it on opens its options", !(await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`)));
   check("not ready: no glow", !(await glow()));
   await P("mock.setFaucet('<b>Now!</b>')");
   await sleep(400);
-  let fa = await ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').map(a => a.options.title)");
-  check("faucet ready alert", JSON.stringify(fa) === '["Faucet ready"]', JSON.stringify(fa));
-  check("Rewards tab glows while ready", await glow());
+  check("faucet ready alert (on by default)", JSON.stringify(await faucetAlerts()) === '["Faucet ready"]', JSON.stringify(await faucetAlerts()));
+  check("Rewards tab glows while ready (on by default)", await glow());
+  check("no sound by default", !(await seenKeys()).some((k) => k.startsWith("once:")));
   await P("mock.setFaucet('<b>Now!</b>')");
   await sleep(300);
-  check("no repeat while it stays ready", (await ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').length")) === 1);
+  check("no repeat while it stays ready", (await faucetAlerts()).length === 1);
   await P("mock.setFaucet('59 Seconds')");
   await sleep(200);
   check("glow goes once claimed", !(await glow()));
   await P("mock.setFaucet(undefined, '<b>100%</b>')");
+  await sleep(300);
+  check("full-size alert off by default", (await faucetAlerts()).length === 1);
+  await toggle("Faucet full-size alert");
+  await P("mock.setFaucet(undefined, '<b>80%</b> (Full in 5:00)')");
+  await sleep(100);
+  await P("mock.setFaucet(undefined, '<b>100%</b>')");
   await sleep(400);
-  fa = await ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').map(a => a.options.title)");
-  check("faucet full-size alert", JSON.stringify(fa) === '["Faucet ready","Faucet at 100%"]', JSON.stringify(fa));
+  check("faucet full-size alert", JSON.stringify(await faucetAlerts()) === '["Faucet ready","Faucet at 100%"]', JSON.stringify(await faucetAlerts()));
+
+  // Sound: picked from a list, played in one tab per alert.
+  await setSelect("Alert sound", "chime");
+  await realClick(".section.bvplus > .title"); // a click lets the page play audio
+  await forget();
   await P("mock.setFaucet('<b>Now!</b>')");
-  await sleep(200);
+  await sleep(400);
+  check("alert sound claimed once for the alert", (await seenKeys()).filter((k) => k.startsWith("once:faucet:ready:")).length === 1, (await seenKeys()).join());
+  check("Play it button shown with a sound picked", !(await P(`[...document.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`)));
+  await setSelect("Alert sound", "none");
+  check("Play it button hidden with No sound", await P(`[...document.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`));
+
+  // Over 200 TOK: Bitvest won't let you claim, so stay quiet.
+  await P("mock.setFaucet('59 Seconds'); mock.setTokens('758,935.49')");
+  await sleep(100);
+  await forget();
+  await clearNotes();
+  await P("mock.setFaucet('<b>Now!</b>')");
+  await sleep(400);
+  check("over 200 TOK: no alert, no glow", (await faucetAlerts()).length === 0 && !(await glow()));
+  await P("mock.setTokens('200.00')");
+  await sleep(400);
+  check("back to 200 TOK while ready (and full): both alerts and glow", JSON.stringify(await faucetAlerts()) === '["Faucet ready","Faucet at 100%"]' && (await glow()), JSON.stringify(await faucetAlerts()));
+  await P("mock.setFaucet('59 Seconds'); mock.setTokens('1.2K')");
+  await sleep(100);
+  await toggle("Not while over 200 TOK");
+  await forget();
+  await clearNotes();
+  await P("mock.setFaucet('<b>Now!</b>')");
+  await sleep(400);
+  check("200-TOK check off: alerts whatever the balance", JSON.stringify(await faucetAlerts()) === '["Faucet ready"]', JSON.stringify(await faucetAlerts()));
+  await toggle("Not while over 200 TOK");
+  await P("mock.setTokens('150.00')");
+
   await toggle("Highlight Rewards tab");
   await sleep(100);
   check("highlight switch off removes the glow", !(await glow()));
-  for (const l of ["Faucet ready alert", "Faucet full-size alert"]) await toggle(l);
+  await toggle("Highlight Rewards tab");
+  await sleep(100);
+  await toggle("Faucet alerts");
+  await sleep(100);
+  check("master off removes the glow", !(await glow()));
+  check("options fade while the switch is off", await P(`${group("Faucet alerts")}.classList.contains('bvplus-group-off')`));
+  await P(`${group("Faucet alerts")}.querySelector('.bvplus-caret').click()`);
+  await sleep(100);
+  check("caret collapses the group", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`) && (await P(`${group("Faucet alerts")}.querySelector('.bvplus-caret').getAttribute('aria-expanded')`)) === "false");
+  check("open groups are remembered", (await ev(ss, "chrome.storage.local.get('panelOpen').then(v => v.panelOpen.faucetAlerts)")) === false);
+  check("Convert Comparison and PM notifications are groups too", await P(`!!(${group("Convert Comparison")} && ${group("PM notifications")})`));
+  await forget();
   await clearNotes();
 
   // --- Chat timestamps
@@ -418,8 +475,6 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
 
   // --- Convert Comparison
   const btn = (c) => `document.querySelector('.exchange-button[data-exchange=${c}]')`;
-  const setSelect = (label, value) =>
-    P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)});const s=r.querySelector('select');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change'));return s.value})()`);
   check("convert buttons untouched while off", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-compare-row')`)));
   await toggle("Convert Comparison");
   for (let i = 0; i < 20 && !(await P(`${btn("DOGE")}.classList.contains('bvplus-convert-best')`)); i++) await sleep(200);
@@ -523,6 +578,16 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("Silent alerts greyed out with a note in Firefox", sr && sr.disabled && /Not available in Firefox/.test(sr.hint), JSON.stringify(sr));
 
   console.log(results.join("\n"));
+  // SHOT=path.png saves a picture of the Plus panel, groups open, for a look.
+  if (process.env.SHOT) {
+    await P(`(()=>{document.querySelector('[data-tab=bvplus]').click();document.querySelectorAll('.bvplus-group').forEach(g=>{if(g.querySelector('.bvplus-group-children').hidden)g.querySelector('.bvplus-caret').click()});return true})()`);
+    await sleep(300);
+    const r = await P(`(()=>{const b=document.querySelector('.section.bvplus').getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:Math.min(b.height,2400)}})()`);
+    await send("Emulation.setDeviceMetricsOverride", { width: 1300, height: Math.ceil(r.y + r.height + 20), deviceScaleFactor: 1, mobile: false }, ps);
+    const shot = await send("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 }, captureBeyondViewport: true }, ps);
+    require("fs").writeFileSync(process.env.SHOT, Buffer.from(shot.result.data, "base64"));
+  }
+
   const failed = results.filter((r) => r.startsWith("FAIL")).length;
   console.log(failed ? `\n${failed} check(s) failed` : `\nAll ${results.filter((r) => r.startsWith("PASS")).length} checks passed`);
   ws.close();

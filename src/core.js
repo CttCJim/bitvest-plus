@@ -104,6 +104,94 @@
     );
   }
 
+  // A switch with its related options under it, indented, behind a ▸ toggle.
+  // `parent` is the switch's row (from switchRow, so the feature list script
+  // still finds its label); `children` are rows or row builders. The options
+  // fade while the switch is off, and open by themselves when it's turned on.
+  // Which groups are open is remembered.
+  define("panelOpen", {});
+  function nest(key, parent, children) {
+    const isOpen = () => !!settings.panelOpen?.[key];
+    const setOpen = (open) => set("panelOpen", { ...settings.panelOpen, [key]: open });
+    const caret = el("button", { type: "button", className: "bvplus-caret" });
+    const kids = el("div", { className: "bvplus-group-children" }, ...children.map((c) => (typeof c === "function" ? c() : c)));
+    const wrap = el("div", { className: "bvplus-group" }, el("div", { className: "bvplus-group-head" }, caret, parent), kids);
+    const paint = () => {
+      const open = isOpen();
+      wrap.classList.toggle("bvplus-open", open);
+      wrap.classList.toggle("bvplus-group-off", !settings[key]);
+      kids.hidden = !open;
+      caret.setAttribute("aria-expanded", String(open));
+      caret.setAttribute("aria-label", `${open ? "Hide" : "Show"} options for ${parent.querySelector(".bvplus-setting-label")?.textContent || "this"}`);
+    };
+    caret.addEventListener("click", () => setOpen(!isOpen()));
+    onChange("panelOpen", paint);
+    onChange(key, (on) => (on && !isOpen() ? setOpen(true) : paint()));
+    paint();
+    return wrap;
+  }
+
+  // ------------------------------------------------------------------ sounds
+  // Short tones made on the spot (no sound files). Browsers only allow page
+  // audio after you've clicked or typed on the page, so the audio is set up on
+  // your first click and a sound before that is skipped.
+  const SOUNDS = [
+    { value: "none", label: "No sound" },
+    { value: "chime", label: "Chime" },
+    { value: "bell", label: "Bell" },
+    { value: "coin", label: "Coin" },
+  ];
+  const TONES = {
+    chime: [[880, 0, 0.35, "sine"], [1318.5, 0.14, 0.5, "sine"]],
+    bell: [[660, 0, 1.2, "sine"], [1320, 0, 0.6, "sine"], [1980, 0, 0.3, "sine"]],
+    coin: [[987.8, 0, 0.09, "square"], [1318.5, 0.08, 0.35, "square"]],
+  };
+  let audio = null;
+  const unlock = () => {
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") audio.resume();
+    } catch {}
+  };
+  window.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+  window.addEventListener("keydown", unlock, { capture: true, passive: true });
+  function playSound(name) {
+    const tones = TONES[name];
+    if (!tones || !audio || audio.state === "closed") return false;
+    if (audio.state !== "running") {
+      audio.resume().then(() => audio.state === "running" && playTones(tones), () => {});
+      return true;
+    }
+    playTones(tones);
+    return true;
+  }
+  function playTones(tones) {
+    const t0 = audio.currentTime + 0.02;
+    for (const [freq, at, length, type] of tones) {
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const peak = type === "square" ? 0.06 : 0.18;
+      gain.gain.setValueAtTime(0.0001, t0 + at);
+      gain.gain.exponentialRampToValueAtTime(peak, t0 + at + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t0 + at);
+      osc.stop(t0 + at + length + 0.05);
+    }
+  }
+
+  // True in just one Bitvest tab for each key (the background keeps track),
+  // so a sound for one event plays once however many tabs are open.
+  async function once(key) {
+    try {
+      return !!(await ext.runtime.sendMessage({ type: "once", key }));
+    } catch {
+      return false;
+    }
+  }
+
   // A dropdown row bound to a string setting. `options` is
   // [{ value, label, disabled }] or a function returning it, so the list can
   // depend on other settings; call row.refresh() to rebuild it. Disabled
@@ -317,6 +405,10 @@
     hint,
     switchRow,
     selectRow,
+    nest,
+    SOUNDS,
+    playSound,
+    once,
     isFocused,
     notify,
     hasName,

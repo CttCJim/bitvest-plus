@@ -7,16 +7,28 @@
       "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. One open tab handles each start, a failed start waits 5 minutes before retrying, and a status line shows progress."
     },
     {
+      "name": "Faucet alerts",
+      "details": "one switch for knowing when your faucet can be claimed, with these options under it. It watches Bitvest's own Next Faucet countdown, Faucet Size and TOK balance, so it sends no requests."
+    },
+    {
       "name": "Faucet ready alert",
-      "details": "a desktop alert when your faucet can be claimed. It watches Bitvest's own Next Faucet countdown, so it sends no requests."
+      "details": "(on, under Faucet alerts) a desktop alert when your faucet can be claimed."
     },
     {
       "name": "Faucet full-size alert",
-      "details": "a desktop alert when your faucet is back to 100% size (Bitvest's Faucet Size)."
+      "details": "(off, under Faucet alerts) a desktop alert when your faucet is back to 100% size."
     },
     {
       "name": "Highlight Rewards tab",
-      "details": "the Rewards tab's drop icon glows green while your faucet can be claimed."
+      "details": "(on, under Faucet alerts) the Rewards tab's drop icon glows green while your faucet can be claimed."
+    },
+    {
+      "name": "Alert sound",
+      "details": "(under Faucet alerts) No sound, Chime, Bell or Coin, played with faucet alerts in one Bitvest tab. **Play it** previews it. Browsers only let a page play sound after you've clicked on it once."
+    },
+    {
+      "name": "Not while over 200 TOK",
+      "details": "(on, under Faucet alerts) Bitvest won't let you claim the faucet with more than 200 TOK, so there are no faucet alerts or glow until you're back to 200 or less."
     },
     {
       "name": "Friend online alerts",
@@ -29,6 +41,10 @@
     {
       "name": "Chat timestamps",
       "details": "shows when each chat line and PM was sent in front of the name, like \"[12:55 PM] CttCJim: Hi\" (time only, in your own clock format), instead of only on hover. Bitvest's own short mm:ss time is hidden while it's on."
+    },
+    {
+      "name": "PM notifications",
+      "details": "(on) the switch for the four PM options below, which sit under it; turn it off to stop them all at once."
     },
     {
       "name": "PM alerts",
@@ -78,9 +94,9 @@
     },
     {
       "title": "Faucet alerts",
-      "covers": ["Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab"],
+      "covers": ["Faucet alerts", "Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab", "Alert sound", "Not while over 200 TOK"],
       "icon": "M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z",
-      "text": "Know the moment your faucet can be claimed, and when it's back to full size. The Rewards tab icon glows while it's ready."
+      "text": "Know the moment your faucet can be claimed, and when it's back to full size, with an optional sound. The Rewards tab icon glows while it's ready, and it stays quiet while you hold more than the 200 TOK Bitvest lets you claim with."
     },
     {
       "title": "Friend online alerts",
@@ -102,7 +118,7 @@
     },
     {
       "title": "PM alerts & flashing",
-      "covers": ["PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button"],
+      "covers": ["PM notifications", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button"],
       "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 0 0-4 0v.8A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
       "text": "Desktop alerts for PMs while you're in another tab. The tab title and favicon flash, the taskbar button blinks, and the toolbar button shows your unread count."
     },

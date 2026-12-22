@@ -502,3 +502,60 @@ body.light .bvplus-chat-time {
 body.bvplus-chat-times .chat-container .chat-time {
   display: none !important;
 }
+
+/* Groups: a switch with its options under it, indented and collapsible. */
+.section.bvplus .bvplus-group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.section.bvplus .bvplus-group-head > .bvplus-setting {
+  flex: 1;
+  min-width: 0;
+}
+.section.bvplus .bvplus-caret {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.section.bvplus .bvplus-caret:hover,
+.section.bvplus .bvplus-caret:focus-visible {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.18);
+}
+.section.bvplus .bvplus-caret::before {
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  margin: auto;
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform 0.15s;
+}
+.section.bvplus .bvplus-group.bvplus-open .bvplus-caret::before {
+  transform: rotate(90deg);
+}
+.section.bvplus .bvplus-group-children {
+  margin: -4px 0 6px 9px;
+  padding-left: 13px;
+  border-left: 2px solid rgba(127, 127, 127, 0.3);
+}
+.section.bvplus .bvplus-group-children[hidden] {
+  display: none;
+}
+.section.bvplus .bvplus-group-children .bvplus-setting {
+  padding: 7px 0;
+}
+.section.bvplus .bvplus-group.bvplus-group-off .bvplus-group-children {
+  opacity: 0.55;
+}

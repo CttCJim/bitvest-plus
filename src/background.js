@@ -190,6 +190,10 @@ async function checkUpdate({ force = false, cachedOnly = false } = {}) {
 }
 
 ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === "once") {
+    alreadySeen(`once:${msg.key}`).then((seen) => sendResponse(!seen), () => sendResponse(false));
+    return true;
+  }
   if (msg?.type === "update") {
     checkUpdate(msg).then(sendResponse, (err) => sendResponse({ error: String(err.message || err) }));
     return true;

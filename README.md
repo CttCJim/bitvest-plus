@@ -42,12 +42,21 @@ feature stays out of the way instead of erroring.
   and clicks only the site's own Start button. One open tab handles each start,
   a failed start waits 5 minutes before retrying, and a status line shows
   progress.
-- **Faucet ready alert**: a desktop alert when your faucet can be claimed. It
-  watches Bitvest's own Next Faucet countdown, so it sends no requests.
-- **Faucet full-size alert**: a desktop alert when your faucet is back to 100%
-  size (Bitvest's Faucet Size).
-- **Highlight Rewards tab**: the Rewards tab's drop icon glows green while your
+- **Faucet alerts**: one switch for knowing when your faucet can be claimed,
+  with these options under it. It watches Bitvest's own Next Faucet countdown,
+  Faucet Size and TOK balance, so it sends no requests.
+- **Faucet ready alert**: (on, under Faucet alerts) a desktop alert when your
   faucet can be claimed.
+- **Faucet full-size alert**: (off, under Faucet alerts) a desktop alert when
+  your faucet is back to 100% size.
+- **Highlight Rewards tab**: (on, under Faucet alerts) the Rewards tab's drop
+  icon glows green while your faucet can be claimed.
+- **Alert sound**: (under Faucet alerts) No sound, Chime, Bell or Coin, played
+  with faucet alerts in one Bitvest tab. **Play it** previews it. Browsers only
+  let a page play sound after you've clicked on it once.
+- **Not while over 200 TOK**: (on, under Faucet alerts) Bitvest won't let you
+  claim the faucet with more than 200 TOK, so there are no faucet alerts or glow
+  until you're back to 200 or less.
 - **Friend online alerts**: a desktop alert when a friend you're watching comes
   online. Pick friends with the eye beside their PM icon in Friends, or with
   Watch / Unwatch in the chat right-click menu.
@@ -58,6 +67,8 @@ feature stays out of the way instead of erroring.
   name, like "[12:55 PM] CttCJim: Hi" (time only, in your own clock format),
   instead of only on hover. Bitvest's own short mm:ss time is hidden while it's
   on.
+- **PM notifications**: (on) the switch for the four PM options below, which sit
+  under it; turn it off to stop them all at once.
 - **PM alerts**: a desktop alert for a PM while the Bitvest tab isn't in focus.
 - **Flash tab on new PMs**: the tab title alternates with "(N) PM from X" and
   the favicon shows a red unread-count badge until you come back.

@@ -7,16 +7,18 @@
 // - flash the tab's title and badge its favicon with the count (Flash tab on new PMs),
 // - flash the window's taskbar button (Flash taskbar on new PMs),
 // - show the count on the extension's toolbar button (PM count on toolbar button).
-// Each is its own switch. Flashing stops as soon as you return to the tab.
+// Each is its own switch, grouped under "PM notifications" (on), which turns
+// them all off at once. Flashing stops as soon as you return to the tab.
 (() => {
   "use strict";
 
   const B = BVPlus;
-  const { ext, settings, define, onChange, el, switchRow, addRow, onStart } = B;
+  const { ext, settings, define, onChange, el, switchRow, nest, addRow, onStart } = B;
 
   const INBOX = ".chat-section.chat-3 .chat-container";
   const FLASH_MS = 1000;
 
+  define("pmOn", true); // the group's switch
   define("pmAlerts", false);
   define("pmFlashTab", false);
   define("pmFlashTaskbar", false);
@@ -30,6 +32,8 @@
   let savedTitle = null;
   let attention = false;
 
+  const on = (key) => settings.pmOn && settings[key];
+
   const msgId = (row) => Number(/^chat_(\d+)$/.exec(row.id || "")?.[1] || 0);
   const isIncoming = (row) => !!row.querySelector(".pm-participants b.pm:not(.pm-outgoing)");
 
@@ -41,19 +45,19 @@
   // the favicon's count badge stays on until you come back.
   function tick() {
     flashPhase = !flashPhase;
-    if (!settings.pmFlashTab) return;
+    if (!on("pmFlashTab")) return;
     savedTitle ??= document.title;
     document.title = flashPhase ? `(${unread}) PM from ${lastFrom}` : `(${unread}) ${savedTitle}`;
   }
 
   function startFlash() {
-    if (settings.pmFlashTab) {
+    if (on("pmFlashTab")) {
       B.favicon?.alert(unread);
       flashPhase = false;
       tick(); // shows the new count straight away
       if (!flashTimer) flashTimer = setInterval(tick, FLASH_MS);
     }
-    if (settings.pmFlashTaskbar && !attention) {
+    if (on("pmFlashTaskbar") && !attention) {
       attention = true;
       ext.runtime.sendMessage({ type: "attention", on: true }).catch(() => {});
     }
@@ -63,7 +67,7 @@
   // The unread count on the extension's toolbar button (this tab only).
   let badgeShown = false;
   function showBadge() {
-    const count = settings.pmBadge ? unread : 0;
+    const count = on("pmBadge") ? unread : 0;
     if (!count && !badgeShown) return;
     badgeShown = count > 0;
     ext.runtime.sendMessage({ type: "badge", count }).catch(() => {});
@@ -100,7 +104,7 @@
     const from = B.cleanName(row.dataset.chatAuthor) || "someone";
     const text = row.querySelector(".pm-body")?.textContent.trim() || "";
 
-    if (settings.pmAlerts) {
+    if (on("pmAlerts")) {
       B.notify({ key: `pm:${id}`, slot: `pm:${from.toLowerCase()}`, title: `PM from ${from}`, message: text });
     }
     if (!B.isFocused()) {
@@ -124,36 +128,40 @@
   });
 
   // Switching a flash off mid-flash stops that part straight away.
-  onChange("pmFlashTab", (on) => {
-    if (on) return;
+  const stopTab = () => {
+    if (on("pmFlashTab")) return;
     clearInterval(flashTimer);
     flashTimer = 0;
     if (savedTitle !== null) document.title = savedTitle;
     savedTitle = null;
     B.favicon?.alert(0);
-  });
-  onChange("pmBadge", showBadge);
-  onChange("pmFlashTaskbar", (on) => {
-    if (!on && attention) {
+  };
+  const stopTaskbar = () => {
+    if (!on("pmFlashTaskbar") && attention) {
       attention = false;
       ext.runtime.sendMessage({ type: "attention", on: false }).catch(() => {});
     }
+  };
+  onChange("pmFlashTab", stopTab);
+  onChange("pmBadge", showBadge);
+  onChange("pmFlashTaskbar", stopTaskbar);
+  onChange("pmOn", () => {
+    stopTab();
+    stopTaskbar();
+    showBadge();
   });
 
   addRow("utilities", () =>
-    switchRow("pmAlerts", "PM alerts", "Desktop alert when you get a PM and the Bitvest tab isn't in focus.")
-  );
-  addRow("utilities", () =>
-    switchRow("pmFlashTab", "Flash tab on new PMs", "Flash the tab's title and show the unread count on its icon until you come back.")
-  );
-  addRow("utilities", () =>
-    switchRow("pmFlashTaskbar", "Flash taskbar on new PMs", "Flash the browser's taskbar button until you come back.")
-  );
-  addRow("utilities", () =>
-    switchRow(
-      "pmBadge",
-      "PM count on toolbar button",
-      "Show how many PMs are waiting on the Bitvest Plus button next to the address bar (pin it to see it)."
-    )
+    nest("pmOn", switchRow("pmOn", "PM notifications", "Ways to know a PM arrived while you're in another tab or window."), [
+      () => switchRow("pmAlerts", "PM alerts", "Desktop alert when you get a PM and the Bitvest tab isn't in focus."),
+      () => switchRow("pmFlashTab", "Flash tab on new PMs", "Flash the tab's title and show the unread count on its icon until you come back."),
+      () => switchRow("pmFlashTaskbar", "Flash taskbar on new PMs", "Flash the browser's taskbar button until you come back."),
+      () =>
+        switchRow(
+          "pmBadge",
+          "PM count on toolbar button",
+          "Show how many PMs are waiting on the Bitvest Plus button next to the address bar (pin it to see it)."
+        ),
+    ])
   );
 })();

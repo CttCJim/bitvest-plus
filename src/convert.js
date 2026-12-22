@@ -320,21 +320,7 @@
 
   // ------------------------------------------------------------ panel rows
 
-  // The master switch sits in Settings with its own options, just above them.
-  addRow(
-    "settings",
-    () =>
-      switchRow(
-        "convertOn",
-        "Convert Comparison",
-        "On the Account tab, show which TOK convert is worth the most in your currency, and compare them at every amount.",
-        status
-      ),
-    69
-  );
-  addRow("settings", () => switchRow("convertHighlight", "Highlight best convert", "Green glow on the best convert button, red outline on the worst."), 70);
-  addRow("settings", () => switchRow("convertButton", "Compare button on Account tab", "A Compare converts row under Exchange that opens the comparison."), 71);
-  addRow("settings", () => selectRow("priceSource", "Price source", "Where coin prices come from.", SOURCES), 72);
+  // Settings: the switch, with its own options under it.
   let currencyRow = null;
   const CURRENCY_HINT = "Show convert values in this currency.";
   const paintCurrencyHint = () => {
@@ -346,19 +332,35 @@
       : CURRENCY_HINT;
     hint.classList.toggle("bvplus-hint-warning", missing);
   };
+  const currencyBuild = () => {
+    // Every currency stays listed; ones the source can't price are greyed out.
+    currencyRow = selectRow("priceCurrency", "Currency", CURRENCY_HINT, () =>
+      CURRENCIES.map(([code, name]) => {
+        const ok = currencySupported(code);
+        return { value: code, label: `${code} · ${name}${ok ? "" : ` (not available from ${sourceLabel()})`}`, disabled: !ok };
+      })
+    );
+    paintCurrencyHint();
+    return currencyRow;
+  };
   addRow(
     "settings",
-    () => {
-      // Every currency stays listed; ones the source can't price are greyed out.
-      currencyRow = selectRow("priceCurrency", "Currency", CURRENCY_HINT, () =>
-        CURRENCIES.map(([code, name]) => {
-          const ok = currencySupported(code);
-          return { value: code, label: `${code} · ${name}${ok ? "" : ` (not available from ${sourceLabel()})`}`, disabled: !ok };
-        })
-      );
-      paintCurrencyHint();
-      return currencyRow;
-    },
-    73
+    () =>
+      B.nest(
+        "convertOn",
+        switchRow(
+          "convertOn",
+          "Convert Comparison",
+          "On the Account tab, show which TOK convert is worth the most in your currency, and compare them at every amount.",
+          status
+        ),
+        [
+          () => switchRow("convertHighlight", "Highlight best convert", "Green glow on the best convert button, red outline on the worst."),
+          () => switchRow("convertButton", "Compare button on Account tab", "A Compare converts row under Exchange that opens the comparison."),
+          () => selectRow("priceSource", "Price source", "Where coin prices come from.", SOURCES),
+          currencyBuild,
+        ]
+      ),
+    70
   );
 })();

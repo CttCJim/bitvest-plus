@@ -4,6 +4,7 @@
 <body class="light logged-in">
 <!-- Stand-in for bitvest.io: same structure the extension relies on. -->
 <span class="self-username">Tester</span>
+<div class="currency-token">TOK: <span class="token-balance">150.00</span></div>
 <div class="side-tabs">
   <div data-tab="chat" class="tab active"><i></i>Chat</div>
   <div data-tab="friends" class="tab"><i></i>Friends</div>
@@ -208,6 +209,9 @@
     setFaucet(next, size) {
       if (next !== undefined) document.querySelector(".faucet-available").innerHTML = next;
       if (size !== undefined) document.querySelector(".faucet-next-full").innerHTML = size;
+    },
+    setTokens(text) {
+      document.querySelector(".token-balance").textContent = text;
     },
     setSuperFaucet(on) {
       document.querySelector(".faucet-super-size").hidden = !on;
