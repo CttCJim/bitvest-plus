@@ -53,6 +53,9 @@
   <div data-act="mention" class="item bv-mention">@Mention</div>
   <div class="context-content"><div data-act="pm" class="item">Send PM</div></div>
 </div>
+<form action="action.php" data-chat="1" id="nullChat" style="display:none">
+  <input autocomplete="off" type="text" name="message"><input type="hidden" name="act" value="chat"><input type="hidden" name="room" value="0">
+</form>
 <div id="modal-back" style="display:none"><div id="info-box" style="background-color: rgb(243, 243, 243)">
   <div class="info-title" style="background-color: rgb(59, 78, 116); color: white">Info</div>
   <div class="info-content"></div><div class="info-buttons"><button class="info-ok" style="background-color: rgb(30, 135, 210); color: white">OK</button></div>
@@ -94,7 +97,50 @@
   // with values measured on the live site, and a tiny jQuery .data() stand-in.
   const rates = { BTC: 0.0909090909, ETH: 2.8831858212, LTC: 101.1728912580, BCH: 24.0174641550, DOGE: 89863.4076204 };
   const store = new WeakMap();
-  window.jQuery = (el) => ({ data: (k, v) => (v === undefined ? store.get(el)?.[k] : (store.set(el, { ...store.get(el), [k]: v }), undefined)) });
+  // jQuery stand-in: .data(), and just enough of .val/.trigger/ajax hooks for
+  // the page helper. Enter in a form sends it, as on Bitvest.
+  const ajaxHooks = { send: [], success: [] };
+  const $ = (el) => ({
+    data: (k, v) => (v === undefined ? store.get(el)?.[k] : (store.set(el, { ...store.get(el), [k]: v }), undefined)),
+    val: (v) => (el.value = v),
+    trigger: (ev) => ev.type === "keydown" && ev.keyCode === 13 && mockEnter(el.closest("form")),
+    ajaxSend: (fn) => ajaxHooks.send.push(fn),
+    ajaxSuccess: (fn) => ajaxHooks.success.push(fn),
+  });
+  $.Event = (type, props) => ({ type, ...props });
+  window.jQuery = $;
+  window.chatCommands = [];
+  function mockEnter(form) {
+    if (!form || form.id !== "nullChat") return;
+    const text = form.message.value;
+    form.message.value = "";
+    chatCommands.push(text);
+    if (/^\/tip /i.test(text)) showTipForm(text.slice(5).trim());
+  }
+  function showTipForm(name) {
+    document.querySelector("#info-box .info-title").textContent = "Send Tip";
+    document.querySelector("#info-box .info-content").innerHTML = `<form action="action.php" data-req_confirm="1">
+      <select id="tip-currency" name="currency"><option value="btc">BTC</option><option value="doge">DOGE</option></select>
+      <input id="tip-username" name="username" type="text" value="${name}">
+      <input id="tip-quantity" name="quantity" type="number" value="">
+      <input id="tip-pin" name="pin" type="password" value="">
+      <input id="tip_rainbot" name="rainbot" value="1" type="checkbox">
+      <button type="button" class="submit blue side-input">Send Tip</button>
+      <input type="hidden" name="act" value="send_tip"><span class="return"></span></form>`;
+    document.getElementById("modal-back").style.display = "block";
+  }
+  // Bitvest's reply to the tip form: its own callbacks run first, then the
+  // global ajaxSuccess hooks.
+  window.sendTip = (reply) => {
+    const form = document.querySelector("#info-box form");
+    const data = new URLSearchParams(new FormData(form)).toString();
+    const xhr = {};
+    ajaxHooks.send.forEach((f) => f({}, xhr, { data }));
+    setTimeout(() => {
+      form.querySelector(".return").textContent = reply.msg;
+      ajaxHooks.success.forEach((f) => f({}, xhr, { data }, reply));
+    }, 50);
+  };
   const tier = (n) => (n >= 1e6 ? ["green", 1.1] : n >= 75e4 ? ["teal", 1.04] : n >= 5e5 ? ["blue", 1] : n >= 25e4 ? ["purple", 0.96] : n >= 1e5 ? ["red", 0.6] : ["orange", 0.18333]);
   window.bh = (value) => {
     const n = Number(value);

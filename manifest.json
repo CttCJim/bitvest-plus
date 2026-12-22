@@ -43,6 +43,7 @@
         "src/chatwatch.js",
         "src/pms.js",
         "src/contextmenu.js",
+        "src/tip.js",
         "src/panel.js"
       ],
       "css": [

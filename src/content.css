@@ -57,6 +57,31 @@
   height: 0.95em;
   fill: currentColor;
 }
+button.bvplus-icon-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.section.bvplus .bvplus-icon-link[hidden] {
+  display: none;
+}
+
+/* Note we add to Bitvest's tip form when the tip button opened it. */
+.bvplus-tip-note {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.35;
+  text-align: left;
+}
+.bvplus-tip-note .bvplus-tip-thanks {
+  display: block;
+  margin-top: 4px;
+  font-weight: normal;
+  cursor: pointer;
+}
 
 /* Settings */
 .section.bvplus .bvplus-heading {

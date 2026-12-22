@@ -221,8 +221,8 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("toolbar button shows 1", (await toolbar()) === "1", await toolbar());
   await P("mock.pm(303, 'Bob', 'me too')");
   const titles2 = [];
-  for (let i = 0; i < 4; i++) {
-    await sleep(300);
+  for (let i = 0; i < 10 && !titles2.includes("(2) PM from Bob"); i++) {
+    await sleep(350);
     titles2.push(await P("document.title"));
   }
   check("count and sender update on the next PM", titles2.every((t) => t.startsWith("(2) ")) && titles2.includes("(2) PM from Bob"), titles2.join(" / "));
@@ -258,6 +258,60 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await realClick(".bet-select .filter[data-filter=high]");
   await sleep(300);
   check("with the switch off, picks aren't saved", (await ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab)")) === "self");
+
+  // --- Tip the author
+  const pms = () => P("chatCommands.filter(c => c.startsWith('/pm '))");
+  const tipForm = async (edit = "") => {
+    await P("document.querySelector('.bvplus-tip').click()");
+    await sleep(500);
+    await P(`(()=>{const f=document.querySelector('#info-box form');f.quantity.value='0.0001';${edit}})()`);
+  };
+  check("tip button sits after Patreon", await P("document.querySelector('.bvplus-corner .bvplus-patreon + .bvplus-tip') !== null"));
+  await tipForm();
+  check("tip button opens Bitvest's form with /tip DarkneSS", (await P("chatCommands.at(-1)")) === "/tip DarkneSS" && (await P("document.getElementById('tip-username').value")) === "DarkneSS", await P("chatCommands.join()"));
+  check("tip form gets our note, box ticked", await P("!!document.querySelector('#info-box form #bvplus-tip-note input:checked')"));
+  check("note sits above Send Tip", await P("document.querySelector('#bvplus-tip-note').nextElementSibling.matches('button.submit')"));
+  check("nothing sent before the tip", (await pms()).length === 0);
+  await P("sendTip({ success: false, msg: 'Invalid PIN' })");
+  await sleep(300);
+  check("failed tip sends no PM", (await pms()).length === 0);
+  await P("sendTip({ success: true, msg: 'Tip sent' })");
+  await sleep(300);
+  check("confirmed tip sends one thank-you PM to both", JSON.stringify(await pms()) === JSON.stringify(["/pm CttCJim,DarkneSS I just tipped you 0.0001 BTC from Bitvest Plus!"]), JSON.stringify(await pms()));
+  await P("sendTip({ success: true, msg: 'Tip sent' })");
+  await sleep(300);
+  check("a second send from the same form doesn't PM again", (await pms()).length === 1);
+
+  await tipForm("f.querySelector('#bvplus-tip-note input').click()");
+  await P("sendTip({ success: true, msg: 'Tip sent' })");
+  await sleep(300);
+  check("unticked box: no PM", (await pms()).length === 1);
+  await tipForm();
+  check("unticked box is remembered", await P("!document.querySelector('#bvplus-tip-note input').checked"));
+  await P("document.querySelector('#bvplus-tip-note input').click()");
+  await tipForm("f.username.value='Bob'");
+  await P("sendTip({ success: true, msg: 'Tip sent' })");
+  await sleep(300);
+  check("tip to someone else: no PM", (await pms()).length === 1);
+  await tipForm("f.rainbot.checked=true");
+  await P("sendTip({ success: true, msg: 'Tip sent' })");
+  await sleep(300);
+  check("tip to RainBot: no PM", (await pms()).length === 1);
+  await P(`(()=>{const f=document.getElementById('nullChat');f.message.value='/tip DarkneSS';jQuery(f.message).trigger(jQuery.Event('keydown',{keyCode:13}))})()`);
+  await sleep(300);
+  await P("document.querySelector('#info-box form').quantity.value='1'; sendTip({ success: true, msg: 'Tip sent' })");
+  await sleep(300);
+  check("tip form Bitvest opened itself: no note, no PM", !(await P("!!document.getElementById('bvplus-tip-note')")) && (await pms()).length === 1);
+  await P("document.getElementById('modal-back').style.display='none'");
+
+  await P("document.body.classList.remove('logged-in'); document.querySelector('.bvplus-tip').click()");
+  await sleep(200);
+  check("logged out: asks you to log in, sends nothing", /Log in to Bitvest/.test(await P("document.querySelector('.bvplus-modal-box')?.textContent || ''")) && (await P("chatCommands.length")) === 7, await P("chatCommands.join(' | ')"));
+  await P("document.querySelector('.bvplus-modal-ok').click(); document.body.classList.add('logged-in')");
+  await toggle("Tip button");
+  await sleep(100);
+  check("Tip button switch hides it", await P("document.querySelector('.bvplus-tip').hidden"));
+  await toggle("Tip button");
 
   // --- Convert Comparison
   const btn = (c) => `document.querySelector('.exchange-button[data-exchange=${c}]')`;

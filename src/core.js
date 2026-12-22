@@ -231,6 +231,7 @@
   // Each feature adds rows to a panel group and an optional start function.
 
   const groups = { utilities: [], settings: [] }; // rows: () => Node, in order
+  const corner = []; // extra title-bar buttons: () => Node, after GitHub and Patreon
   const starters = [];
 
   // Rows show in `order`, then in the order they were added.
@@ -305,6 +306,7 @@
     EYE_CLOSED_SVG,
     modal,
     groups,
+    corner,
     addRow,
     onStart,
     start,

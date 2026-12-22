@@ -8,7 +8,7 @@
 (() => {
   "use strict";
 
-  const { el, groups, start } = BVPlus;
+  const { el, groups, corner, start } = BVPlus;
 
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
@@ -75,7 +75,8 @@
           "span",
           { className: "bvplus-corner" },
           iconLink("Bitvest Plus on GitHub", REPO_URL, GITHUB_SVG, "bvplus-github"),
-          iconLink("Support CttCJim on Patreon", PATREON_URL, PATREON_SVG, "bvplus-patreon")
+          iconLink("Support CttCJim on Patreon", PATREON_URL, PATREON_SVG, "bvplus-patreon"),
+          ...corner.map((build) => build())
         )
       ),
       ...group("Utilities", groups.utilities),

@@ -77,6 +77,11 @@ feature stays out of the way instead of erroring.
   EUR, GBP and AUD for all five coins) are greyed out with "(not available from
   …)", and a warning shows if your saved currency isn't offered by the source
   you pick.
+- **Tip button** (on): a ₿ button beside Patreon in the Plus panel's title bar.
+  It opens Bitvest's own tip form for DarkneSS (the author), and you choose the
+  currency and amount and send it as usual. A ticked-by-default box in the form
+  sends one PM from you to CttCJim and DarkneSS once Bitvest confirms the tip
+  ("I just tipped you 0.0001 BTC from Bitvest Plus!"); untick it to tip quietly.
 - **Alert even when Bitvest is in focus** (off).
 - **Silent alerts** (off): no Windows sound with alerts in Chrome and Edge.
   Firefox can't silence a single alert, so there the switch is greyed out with a
@@ -100,11 +105,12 @@ src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
 src/feedtab.js       Remember the bet feed tab
 src/convert.js       Convert Comparison (highlight, Compare row and popup)
-src/page-bridge.js   Runs in the page itself to read the convert amounts Bitvest stores
+src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
 src/contextmenu.js   Watch / Unwatch in the chat right-click menu
+src/tip.js           Tip button and thank-you PM
 src/panel.js         Side-menu tab and Plus panel, built from the features' rows; loaded last
 src/content.css      Styles
 icons/icon.svg       Source icon; icon-16/32/48/128.png are rendered from it
