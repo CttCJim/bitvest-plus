@@ -42,12 +42,22 @@ feature stays out of the way instead of erroring.
   and clicks only the site's own Start button. One open tab handles each start,
   a failed start waits 5 minutes before retrying, and a status line shows
   progress.
+- **Faucet ready alert**: a desktop alert when your faucet can be claimed. It
+  watches Bitvest's own Next Faucet countdown, so it sends no requests.
+- **Faucet full-size alert**: a desktop alert when your faucet is back to 100%
+  size (Bitvest's Faucet Size).
+- **Highlight Rewards tab**: the Rewards tab's drop icon glows green while your
+  faucet can be claimed.
 - **Friend online alerts**: a desktop alert when a friend you're watching comes
   online. Pick friends with the eye beside their PM icon in Friends, or with
   Watch / Unwatch in the chat right-click menu.
 - **Chat watch**: a desktop alert when someone on your watch list chats in a
   public room. Edit the list in a Bitvest-style popup, or right-click a name in
   chat.
+- **Chat timestamps**: shows when each chat line and PM was sent in front of the
+  name, like "[12:55 PM] CttCJim: Hi" (time only, in your own clock format),
+  instead of only on hover. Bitvest's own short mm:ss time is hidden while it's
+  on.
 - **PM alerts**: a desktop alert for a PM while the Bitvest tab isn't in focus.
 - **Flash tab on new PMs**: the tab title alternates with "(N) PM from X" and
   the favicon shows a red unread-count badge until you come back.
@@ -108,11 +118,13 @@ src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar ba
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
+src/faucet.js        Faucet alerts and the Rewards tab glow
 src/feedtab.js       Remember the bet feed tab
 src/convert.js       Convert Comparison (highlight, Compare row and popup)
 src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
+src/chattimes.js     Chat timestamps before each name
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
 src/contextmenu.js   Watch / Unwatch in the chat right-click menu
 src/tip.js           Tip button and thank-you PM

@@ -30,7 +30,7 @@
   // The message text without the time stamp and the author's name.
   function messageText(row) {
     const copy = row.cloneNode(true);
-    copy.querySelectorAll(".chat-time, .pm-participants, a[href^='#user,']").forEach((n) => n.remove());
+    copy.querySelectorAll(".chat-time, .bvplus-chat-time, .pm-participants, a[href^='#user,']").forEach((n) => n.remove());
     return copy.textContent.replace(/^\s*:\s*/, "").trim();
   }
 

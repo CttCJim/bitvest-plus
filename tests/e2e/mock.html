@@ -16,18 +16,21 @@
     <div class="channel" data-channel="2">Family</div>
     <div class="channel" data-channel="3">Inbox</div>
     <div class="chat-section chat-1"><div class="chat-container">
-      <div id="chat_100" data-chat-author="Promo" class="msg"><span class="chat-time">1:00</span><a href="#user,Promo"><b data-name="Promo">Promo</b></a>: old backlog line</div>
+      <div id="chat_100" data-chat-author="Promo" class="msg"><span class="chat-time">1:00</span><a href="#user,Promo" data-chat-sent-at="1797970155"><b data-name="Promo">Promo</b></a>: old backlog line</div>
     </div></div>
     <div class="chat-section inactive chat-2"><div class="chat-container"></div></div>
     <div class="chat-section inactive chat-3"><div class="chat-container">
-      <div id="chat_90" data-chat-author="Kody" class="msg"><span class="pm-participants"><a href="#user,Kody"><b data-name="Kody" class="superuser pm">From: Kody:</b></a></span> <span class="pm-body">old pm</span></div>
+      <div id="chat_90" data-chat-author="Kody" class="msg"><span class="pm-participants" data-chat-sent-at="1797966000"><a href="#user,Kody"><b data-name="Kody" class="superuser pm">From: Kody:</b></a></span> <span class="pm-body">old pm</span></div>
     </div></div>
   </div>
   <div class="closed section friends"><div class="friend-list"><div id="accepted_friends"></div></div></div>
   <div class="closed section faucet"><div class="rewards-tabs quest-section">
     <span class="quest-time-remaining">5:00</span>
     <form><input type="hidden" name="act" value="start_quest"><button type="button" class="submit">Start</button></form>
-  </div></div>
+  </div><div class="rewards-tabs faucet-section"><table><tbody>
+    <tr><td>Next Faucet</td><td><span class="faucet-available">45 Seconds</span></td></tr>
+    <tr><td>Faucet Size</td><td><span class="faucet-next-full faucet-ordinary"><b>62%</b> (Full in 20:00)</span><b class="faucet-super-size" hidden>100%</b></td></tr>
+  </tbody></table></div></div>
   <div class="closed section help"><div class="title">Help</div></div>
   <div class="closed section account"><table class="sidebar-table side-40-60"><tbody>
     <tr><td>Exchange</td><td>
@@ -190,16 +193,25 @@
       friends = friends.map(([n, s]) => [n, n === name ? status : s]);
       renderFriends(); // the site rebuilds the whole list
     },
-    chat(room, id, author, text) {
+    chat(room, id, author, text, sent) {
       document.querySelector(`.chat-${room} .chat-container`).insertAdjacentHTML("beforeend",
         `<div id="chat_${id}" data-chat-author="${author}" class="msg"><span class="chat-time">2:00</span>` +
-        `<a href="#user,${author}"><b data-name="${author}">${author}</b></a>: ${text}</div>`);
+        `<a href="#user,${author}" data-chat-sent-at="${sent || 1797970155}"><b data-name="${author}">${author}</b></a>: ${text}</div>`);
     },
     pm(id, author, text, outgoing) {
       document.querySelector(".chat-3 .chat-container").insertAdjacentHTML("beforeend",
-        `<div id="chat_${id}" data-chat-author="${outgoing ? "Tester" : author}" class="msg"><span class="pm-participants">` +
+        `<div id="chat_${id}" data-chat-author="${outgoing ? "Tester" : author}" class="msg"><span class="pm-participants" data-chat-sent-at="1797970155">` +
         `<a href="#user,${author}"><b data-name="${author}" class="superuser pm${outgoing ? " pm-outgoing" : ""}">${outgoing ? "To" : "From"}: ${author}:</b></a></span> ` +
         `<span class="pm-body">${text}</span></div>`);
+    },
+    // Bitvest's Faucet Stats, as its poll and countdown update them.
+    setFaucet(next, size) {
+      if (next !== undefined) document.querySelector(".faucet-available").innerHTML = next;
+      if (size !== undefined) document.querySelector(".faucet-next-full").innerHTML = size;
+    },
+    setSuperFaucet(on) {
+      document.querySelector(".faucet-super-size").hidden = !on;
+      document.querySelector(".faucet-next-full").hidden = on;
     },
     setExchange(n) {
       const s = document.getElementById("exchange-tokens");

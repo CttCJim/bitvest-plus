@@ -269,6 +269,62 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await sleep(300);
   check("with the switch off, picks aren't saved", (await ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab)")) === "self");
 
+  // --- Faucet alerts
+  const glow = () => P("document.querySelector('[data-tab=faucet]').classList.contains('bvplus-faucet-ready')");
+  const faucetRows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
+  check("faucet switches sit after Quest Auto-Start", faucetRows.slice(faucetRows.indexOf("Quest Auto-Start"), faucetRows.indexOf("Quest Auto-Start") + 4).join("|") === "Quest Auto-Start|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab", faucetRows.join(" | "));
+  await ev(ss, "chrome.storage.local.set({ alertWhenFocused: true })");
+  await clearNotes();
+  await P("mock.setFaucet('<b>Now!</b>', '<b>100%</b>')");
+  await sleep(300);
+  check("switches off: no faucet alerts, no glow", !(await notes()).some((id) => id.includes("faucet")) && !(await glow()));
+  await P("mock.setFaucet('30 Seconds', '<b>62%</b> (Full in 20:00)')");
+  await sleep(100);
+  for (const l of ["Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab"]) await toggle(l);
+  await sleep(200);
+  check("not ready: no glow", !(await glow()));
+  await P("mock.setFaucet('<b>Now!</b>')");
+  await sleep(400);
+  let fa = await ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').map(a => a.options.title)");
+  check("faucet ready alert", JSON.stringify(fa) === '["Faucet ready"]', JSON.stringify(fa));
+  check("Rewards tab glows while ready", await glow());
+  await P("mock.setFaucet('<b>Now!</b>')");
+  await sleep(300);
+  check("no repeat while it stays ready", (await ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').length")) === 1);
+  await P("mock.setFaucet('59 Seconds')");
+  await sleep(200);
+  check("glow goes once claimed", !(await glow()));
+  await P("mock.setFaucet(undefined, '<b>100%</b>')");
+  await sleep(400);
+  fa = await ev(ss, "__alerts.filter(a => a.id === 'bvplus:faucet').map(a => a.options.title)");
+  check("faucet full-size alert", JSON.stringify(fa) === '["Faucet ready","Faucet at 100%"]', JSON.stringify(fa));
+  await P("mock.setFaucet('<b>Now!</b>')");
+  await sleep(200);
+  await toggle("Highlight Rewards tab");
+  await sleep(100);
+  check("highlight switch off removes the glow", !(await glow()));
+  for (const l of ["Faucet ready alert", "Faucet full-size alert"]) await toggle(l);
+  await clearNotes();
+
+  // --- Chat timestamps
+  const stampOf = (sel) => P(`document.querySelector(${JSON.stringify(sel)} + ' .bvplus-chat-time')?.textContent ?? null`);
+  const expectStamp = (sec) => P(`'[' + new Date(${sec} * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '] '`);
+  check("timestamps off by default", (await P("document.querySelectorAll('.bvplus-chat-time').length")) === 0);
+  await toggle("Chat timestamps");
+  await sleep(200);
+  const want = await expectStamp(1797970155);
+  check("backlog line gets its time before the name", (await stampOf("#chat_100")) === want && (await P("document.querySelector('#chat_100 .bvplus-chat-time').nextElementSibling.matches('[data-chat-sent-at]')")), (await stampOf("#chat_100")) + " vs " + want);
+  check("only the time: no date, no time zone", /^\[\d{1,2}:\d{2}( ?[AaPp]\.? ?[Mm]\.?)?\] $/.test(want), want);
+  check("reads like [time] Name: text", (await P("document.querySelector('#chat_100').innerText")).startsWith(want.trim() + " Promo: old backlog line") , await P("document.querySelector('#chat_100').innerText"));
+  check("Bitvest's own mm:ss time hidden meanwhile", (await P("getComputedStyle(document.querySelector('#chat_100 .chat-time')).display")) === "none");
+  await P("mock.chat(1, 600, 'Zed', 'new line', 1797971000)");
+  await sleep(200);
+  check("new chat line stamped", (await stampOf("#chat_600")) === (await expectStamp(1797971000)), await stampOf("#chat_600"));
+  check("PMs stamped before From/To", await P("document.querySelector('#chat_90 .bvplus-chat-time')?.nextElementSibling.classList.contains('pm-participants') === true"));
+  await toggle("Chat timestamps");
+  await sleep(200);
+  check("switch off: our times go, Bitvest's comes back", (await P("document.querySelectorAll('.bvplus-chat-time').length")) === 0 && (await P("getComputedStyle(document.querySelector('#chat_100 .chat-time')).display")) !== "none");
+
   // --- Update check
   const updStatus = () => statusOf("Check for updates");
   const checkNow = async () => {

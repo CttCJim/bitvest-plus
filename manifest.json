@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bitvest Plus",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Extra player features for bitvest.io.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -37,10 +37,12 @@
         "src/core.js",
         "src/favicon.js",
         "src/quests.js",
+        "src/faucet.js",
         "src/feedtab.js",
         "src/convert.js",
         "src/friends.js",
         "src/chatwatch.js",
+        "src/chattimes.js",
         "src/pms.js",
         "src/contextmenu.js",
         "src/tip.js",
