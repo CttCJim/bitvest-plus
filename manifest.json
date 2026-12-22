@@ -19,7 +19,10 @@
         "https://*.bitvest.io/*"
       ],
       "js": [
-        "src/content.js"
+        "src/core.js",
+        "src/favicon.js",
+        "src/quests.js",
+        "src/panel.js"
       ],
       "css": [
         "src/content.css"

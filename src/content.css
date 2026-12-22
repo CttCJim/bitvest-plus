@@ -135,3 +135,24 @@
   outline-offset: 2px;
 }
 
+
+/* Live status line under a utility's switch (e.g. Quest Auto-Start). */
+.section.bvplus .bvplus-status {
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-style: italic;
+  opacity: 0.8;
+}
+.section.bvplus .bvplus-status:empty {
+  display: none;
+}
+.section.bvplus .bvplus-status[data-kind="ok"] {
+  color: #2e9d4f;
+  font-style: normal;
+  opacity: 1;
+}
+.section.bvplus .bvplus-status[data-kind="error"] {
+  color: #d9534f;
+  font-style: normal;
+  opacity: 1;
+}
