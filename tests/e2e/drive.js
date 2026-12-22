@@ -67,7 +67,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
       if (url.startsWith("https://raw.githubusercontent.com/CttCJim/bitvest-plus/main/manifest.json")) {
         globalThis.__updateCalls = (globalThis.__updateCalls || 0) + 1;
         if (globalThis.__remoteStatus) return new Response("oops", { status: __remoteStatus });
-        return json({ manifest_version: 3, version: globalThis.__remoteVersion || "0.2.0" });
+        return json({ manifest_version: 3, version: globalThis.__remoteVersion || chrome.runtime.getManifest().version });
       }
       return new Response("not found", { status: 404 });
     };
@@ -101,6 +101,11 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
 
   const rows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-heading, .section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   results.push("      panel: " + rows.join(" | "));
+  const at = (name) => rows.indexOf(name);
+  check("Convert Comparison sits in Settings, just above its options",
+    at("Convert Comparison") > at("Settings") &&
+    rows.slice(at("Convert Comparison"), at("Convert Comparison") + 5).join("|") === "Convert Comparison|Highlight best convert|Compare button on Account tab|Price source|Currency",
+    rows.join(" | "));
 
   const toggle = (label) =>
     P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)});r.querySelector('input').click();return r.querySelector('input').checked})()`);
@@ -270,18 +275,21 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
     await P(`[...document.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Check now').click()`);
     await sleep(400);
   };
+  const mine = await ev(ss, "chrome.runtime.getManifest().version");
+  const esc = (v) => v.replace(/\./g, "\\.");
+  const newer = mine.split(".").map((n, i) => (i === 0 ? Number(n) + 1 : 0)).join(".");
   check("version compare", JSON.stringify(await ev(ss, "[isNewer('0.10.0','0.9.9'), isNewer('0.2','0.2.0'), isNewer('1.0.0','1.0.1'), isNewer('0.3.0','0.2.0')]")) === "[true,false,false,true]");
-  await ev(ss, "__remoteVersion = '0.2.0'; __remoteStatus = 0; true");
+  await ev(ss, `__remoteVersion = '${mine}'; __remoteStatus = 0; true`);
   await checkNow();
-  check("same version: up to date, no notice", /^Up to date \(0\.2\.0\), checked /.test(await updStatus()) && (await P("document.querySelector('.bvplus-update').hidden")), await updStatus());
+  check("same version: up to date, no notice", new RegExp(`^Up to date \\(${esc(mine)}\\), checked `).test(await updStatus()) && (await P("document.querySelector('.bvplus-update').hidden")), await updStatus());
   check("no dot on the Plus tab", !(await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')")));
-  await ev(ss, "__remoteVersion = '0.3.0'; true");
+  await ev(ss, `__remoteVersion = '${newer}'; true`);
   await checkNow();
-  check("newer version: notice at the top of the panel", !(await P("document.querySelector('.bvplus-update').hidden")) && (await P("document.querySelector('.bvplus-update').textContent")).startsWith("Update available: Bitvest Plus 0.3.0 (you have 0.2.0)"), await P("document.querySelector('.bvplus-update').textContent"));
+  check("newer version: notice at the top of the panel", !(await P("document.querySelector('.bvplus-update').hidden")) && (await P("document.querySelector('.bvplus-update').textContent")).startsWith(`Update available: Bitvest Plus ${newer} (you have ${mine})`), await P("document.querySelector('.bvplus-update').textContent"));
   check("notice sits above Utilities", await P("document.querySelector('.bvplus-update').nextElementSibling.textContent === 'Utilities'"));
   check("download link is the GitHub zip", (await P("document.querySelector('.bvplus-update-download').href")) === "https://github.com/CttCJim/bitvest-plus/archive/refs/heads/main.zip");
   check("dot on the Plus tab", await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')"));
-  check("update status line", (await updStatus()) === "Version 0.3.0 is available (you have 0.2.0).", await updStatus());
+  check("update status line", (await updStatus()) === `Version ${newer} is available (you have ${mine}).`, await updStatus());
   const calls1 = await ev(ss, "__updateCalls");
   const cached = await ev(ss, "checkUpdate({}).then(r => r.available)");
   check("background asks GitHub at most every 6 hours", cached === true && (await ev(ss, "__updateCalls")) === calls1);
@@ -295,7 +303,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await toggle("Check for updates");
   await sleep(300);
   check("switch back on shows the saved answer without asking GitHub", (await ev(ss, "__updateCalls")) === calls2 && !(await P("document.querySelector('.bvplus-update').hidden")));
-  await ev(ss, "__remoteVersion = '0.2.0'; __remoteStatus = 0; true");
+  await ev(ss, `__remoteVersion = '${mine}'; __remoteStatus = 0; true`);
   await checkNow();
 
   // --- Tip the author

@@ -320,13 +320,17 @@
 
   // ------------------------------------------------------------ panel rows
 
-  addRow("utilities", () =>
-    switchRow(
-      "convertOn",
-      "Convert Comparison",
-      "On the Account tab, show which TOK convert is worth the most in your currency, and compare them at every amount.",
-      status
-    )
+  // The master switch sits in Settings with its own options, just above them.
+  addRow(
+    "settings",
+    () =>
+      switchRow(
+        "convertOn",
+        "Convert Comparison",
+        "On the Account tab, show which TOK convert is worth the most in your currency, and compare them at every amount.",
+        status
+      ),
+    69
   );
   addRow("settings", () => switchRow("convertHighlight", "Highlight best convert", "Green glow on the best convert button, red outline on the worst."), 70);
   addRow("settings", () => switchRow("convertButton", "Compare button on Account tab", "A Compare converts row under Exchange that opens the comparison."), 71);

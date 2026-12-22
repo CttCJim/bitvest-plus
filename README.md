@@ -53,14 +53,6 @@ feature stays out of the way instead of erroring.
   the favicon shows a red unread-count badge until you come back.
 - **Flash taskbar on new PMs**: flashes the browser's taskbar button.
 - **PM count on toolbar button**: the unread count on the Bitvest Plus button.
-- **Convert Comparison**: on the Account tab, the token convert worth the most
-  at the current amount gets a green glow and the one worth the least a red
-  outline (Bitvest's own tier colours stay), with the value in your currency on
-  hover. A **Compare converts** row under Exchange opens a popup with all five
-  converts and its own slider, so you can compare at any amount without moving
-  Bitvest's. It only reads the amounts Bitvest has already worked out; it never
-  presses a convert button. Prices are fetched by the extension at most once a
-  minute.
 
 **Settings**
 - **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
@@ -68,6 +60,14 @@ feature stays out of the way instead of erroring.
 - **Remember bet feed tab** (on): the bet feed in the footer opens on the tab
   you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the
   extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest.
+- **Convert Comparison** (off): on the Account tab, the token convert worth the
+  most at the current amount gets a green glow and the one worth the least a red
+  outline (Bitvest's own tier colours stay), with the value in your currency on
+  hover. A **Compare converts** row under Exchange opens a popup with all five
+  converts and its own slider, so you can compare at any amount without moving
+  Bitvest's. It only reads the amounts Bitvest has already worked out; it never
+  presses a convert button. Prices are fetched by the extension at most once a
+  minute.
 - **Highlight best convert** (on) and **Compare button on Account tab** (on).
 - **Price source**: CoinGecko (default), Coinbase or Kraken. These need no API
   key. Only the coin prices are requested; nothing about you or your account is
