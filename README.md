@@ -1,14 +1,14 @@
-# Bitvest Toolkit
+# Bitvest Plus
 
 Browser extension (Chrome and Firefox, Manifest V3) that adds player features to
-[bitvest.io](https://bitvest.io). For now it adds a **Toolkit** tab to the site's
-side menu, just above Help, with an empty panel where features will go.
+[bitvest.io](https://bitvest.io). For now it adds a **Plus** tab to the site's
+side menu, just above Help, with links to this repo and (soon) Patreon.
 
 ## Layout
 
 ```
 manifest.json      Extension manifest (shared by Chrome and Firefox)
-src/content.js     Injects the side-menu tab and its panel
+src/content.js     Injects the side-menu tab and its panel (set PATREON_URL here)
 src/content.css    Styles for the tab and panel
 icons/icon.svg     Source icon; icon-16/32/48/128.png are rendered from it
 ```
@@ -17,7 +17,7 @@ icons/icon.svg     Source icon; icon-16/32/48/128.png are rendered from it
 
 - Menu items are `.side-tabs > .tab[data-tab="NAME"]`.
 - Each one shows the panel `.tab-container > .section.NAME`. Hidden panels have the `closed` class, and the active tab has `active`.
-- The site binds its click handlers straight to its own tab elements, so the Toolkit tab does its own switching in `content.js`. When a native tab is clicked, the Toolkit panel closes before the site's handler runs.
+- The site binds its click handlers straight to its own tab elements, so the Plus tab does its own switching in `content.js`. When a native tab is clicked, the Plus panel closes before the site's handler runs.
 
 ## Install for development
 

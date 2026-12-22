@@ -1,4 +1,4 @@
-// Bitvest Toolkit: adds a "Toolkit" tab to bitvest.io's side menu.
+// Bitvest Plus: adds a "Plus" tab to bitvest.io's side menu.
 //
 // The site's side menu is `.side-tabs > .tab[data-tab=NAME]`, and each tab
 // shows the panel `.tab-container > .section.NAME` (hidden ones carry
@@ -7,35 +7,60 @@
 (() => {
   "use strict";
 
-  const TAB = "bvx"; // data-tab name and section class for our panel
-  const ext = globalThis.browser ?? globalThis.chrome;
-  const iconUrl = ext.runtime.getURL("icons/icon.svg");
+  const TAB = "bvplus"; // data-tab name and section class for our panel
+  const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
+  const PATREON_URL = ""; // TODO: fill in once the Patreon page is ready
+
+  // Plus glyph drawn in currentColor so it follows the site theme like the
+  // other menu icons (which come from an icon font).
+  const PLUS_SVG =
+    '<svg class="bvplus-tab-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="9.5" y="2" width="5" height="20" rx="1.5"/>' +
+    '<rect x="2" y="9.5" width="20" height="5" rx="1.5"/></svg>';
+
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  function linkButton(label, url, extraClass) {
+    const a = el("a", { className: `bvplus-link ${extraClass}`, textContent: label });
+    if (url) {
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    } else {
+      a.classList.add("bvplus-link-pending");
+      a.title = "Coming soon";
+      a.setAttribute("aria-disabled", "true");
+    }
+    return a;
+  }
 
   function build(sideTabs, container) {
     if (sideTabs.querySelector(`.tab[data-tab="${TAB}"]`)) return;
 
-    const tab = document.createElement("div");
-    tab.className = "tab";
+    const tab = el("div", { className: "tab", title: "Bitvest Plus" });
     tab.dataset.tab = TAB;
-    tab.title = "Bitvest Toolkit";
-    const img = document.createElement("img");
-    img.className = "bvx-tab-icon";
-    img.src = iconUrl;
-    img.alt = "";
-    tab.append(img, document.createTextNode("Toolkit"));
+    tab.innerHTML = PLUS_SVG;
+    tab.append("Plus");
 
     // Sit just above Help, or at the end if Help ever moves.
     const help = sideTabs.querySelector('.tab[data-tab="help"]');
     help ? help.before(tab) : sideTabs.append(tab);
 
-    const section = document.createElement("div");
-    section.className = `closed section ${TAB}`;
-    section.innerHTML = `
-      <div class="title">Bitvest Toolkit</div>
-      <div class="bvx-body">
-        <img class="bvx-hero" src="${iconUrl}" alt="">
-        <p>Toolkit features will live here.</p>
-      </div>`;
+    const section = el(
+      "div",
+      { className: `closed section ${TAB}` },
+      el("div", { className: "title", textContent: "Bitvest Plus" }),
+      el(
+        "div",
+        { className: "bvplus-body" },
+        linkButton("GitHub Repository", REPO_URL, "bvplus-github"),
+        linkButton("Support on Patreon", PATREON_URL, "bvplus-patreon")
+      )
+    );
     container.append(section);
 
     tab.addEventListener("click", (e) => {
