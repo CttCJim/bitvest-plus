@@ -222,14 +222,26 @@
     }
   }
 
+  // Firefox can't silence a single alert (its notifications API has no
+  // "silent" option), so there the switch is greyed out with a note.
+  // Content scripts can't ask Firefox for browser info, hence the UA check.
+  const IS_FIREFOX = /\bFirefox\//.test(navigator.userAgent);
+
+  function silentRow() {
+    const row = switchRow("alertSilent", "Silent alerts", "Desktop alerts without the Windows sound.");
+    if (IS_FIREFOX) {
+      row.classList.add("bvplus-setting-unavailable");
+      row.querySelector(".bvplus-switch").disabled = true;
+      row.querySelector(".bvplus-setting-hint").textContent =
+        "Not available in Firefox, which can't silence a single alert. To mute them, turn off sounds for Firefox in Windows Settings → System → Notifications.";
+    }
+    return row;
+  }
+
   addRow(
     "settings",
     () =>
-      switchRow(
-        "alertSilent",
-        "Silent alerts",
-        "Desktop alerts without the Windows sound (Chrome and Edge). In Firefox, mute browser alerts in Windows' notification settings."
-      ),
+      silentRow(),
     91
   );
   addRow("settings", () =>

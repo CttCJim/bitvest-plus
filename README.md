@@ -33,8 +33,9 @@ feature stays out of the way instead of erroring.
 - **Open My Bets by default** (on): the bet feed in the footer opens on My Bets
   instead of All Bets (logged in only; a tab you pick yourself is left alone).
 - **Alert even when Bitvest is in focus** (off).
-- **Silent alerts** (off): no Windows sound with alerts (Chrome and Edge; in
-  Firefox, mute browser alerts in Windows' notification settings).
+- **Silent alerts** (off): no Windows sound with alerts in Chrome and Edge. Firefox
+  can't silence a single alert, so there the switch is greyed out with a note on
+  muting Firefox in Windows' notification settings.
 
 Alerts go through a background script that drops duplicates, so several open
 Bitvest tabs give one alert per event, and clicking an alert brings that tab forward.

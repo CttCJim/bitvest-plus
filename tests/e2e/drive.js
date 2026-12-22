@@ -211,6 +211,16 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await sleep(3000);
   check("with the switch off, the feed stays on All Bets", (await P("document.querySelector('.bet-select .filter.active')?.dataset.filter")) === "all", await P("feedClicks.join()"));
 
+  // --- Silent alerts note: normal in Edge, greyed out with a note in Firefox
+  const silent = () => P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent==='Silent alerts');return r&&{disabled:r.querySelector('input').disabled,hint:r.querySelector('.bvplus-setting-hint').textContent}})()`);
+  let sr = await silent();
+  check("Silent alerts usable in Edge", sr && !sr.disabled && !/Firefox/.test(sr.hint), JSON.stringify(sr));
+  await send("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0" }, ps);
+  await send("Page.reload", {}, ps);
+  for (let i = 0; i < 30 && !(await P("!!document.querySelector('[data-tab=bvplus]')")); i++) await sleep(200);
+  sr = await silent();
+  check("Silent alerts greyed out with a note in Firefox", sr && sr.disabled && /Not available in Firefox/.test(sr.hint), JSON.stringify(sr));
+
   console.log(results.join("\n"));
   const failed = results.filter((r) => r.startsWith("FAIL")).length;
   console.log(failed ? `\n${failed} check(s) failed` : `\nAll ${results.filter((r) => r.startsWith("PASS")).length} checks passed`);

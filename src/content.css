@@ -313,3 +313,13 @@
   width: auto;
   padding: 0 16px;
 }
+
+/* A setting the current browser can't support: greyed out, note kept readable. */
+.section.bvplus .bvplus-setting-unavailable {
+  cursor: default;
+}
+.section.bvplus .bvplus-setting-unavailable .bvplus-setting-label,
+.section.bvplus .bvplus-setting-unavailable .bvplus-switch {
+  opacity: 0.5;
+  cursor: default;
+}
