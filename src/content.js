@@ -7,6 +7,8 @@
 (() => {
   "use strict";
 
+  const ext = globalThis.browser ?? globalThis.chrome;
+
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
   const PATREON_URL = ""; // TODO: fill in once the Patreon page is ready
@@ -17,6 +19,111 @@
     '<svg class="bvplus-tab-icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<rect x="9.5" y="2" width="5" height="20" rx="1.5"/>' +
     '<rect x="2" y="9.5" width="20" height="5" rx="1.5"/></svg>';
+
+  // ---------------------------------------------------------------- settings
+
+  // Saved in extension storage, so they persist and apply to every bitvest tab.
+  const DEFAULTS = {
+    faviconSwap: true,
+  };
+  const settings = { ...DEFAULTS };
+  const settingListeners = []; // (key, value) => void
+
+  async function loadSettings() {
+    try {
+      Object.assign(settings, await ext.storage.local.get(DEFAULTS));
+    } catch (err) {
+      console.warn("[Bitvest Plus] could not load settings", err);
+    }
+  }
+
+  function setSetting(key, value) {
+    settings[key] = value;
+    settingListeners.forEach((fn) => fn(key, value));
+    ext.storage.local.set({ [key]: value }).catch((err) =>
+      console.warn("[Bitvest Plus] could not save settings", err)
+    );
+  }
+
+  // Keep other open bitvest tabs in step when a setting changes in one.
+  ext.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    for (const [key, { newValue }] of Object.entries(changes)) {
+      if (!(key in DEFAULTS) || settings[key] === newValue) continue;
+      settings[key] = newValue ?? DEFAULTS[key];
+      settingListeners.forEach((fn) => fn(key, settings[key]));
+    }
+  });
+
+  // ----------------------------------------------------------------- favicon
+
+  // Swaps the tab's favicon for ours so users can see the extension is active.
+  // The icon is read into a data: URL because browsers won't reliably show a
+  // chrome-extension:// or moz-extension:// URL as a page's favicon.
+  const favicon = {
+    ours: null, // our <link rel="icon">
+    removed: [], // the site's own icon links, kept so they can be put back
+    observer: null,
+
+    async load() {
+      if (this.ours) return this.ours;
+      const blob = await (await fetch(ext.runtime.getURL("icons/icon.svg"))).blob();
+      const href = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      this.ours = el("link", { rel: "icon", type: "image/svg+xml", href });
+      return this.ours;
+    },
+
+    claim() {
+      document.head.querySelectorAll('link[rel~="icon"]').forEach((l) => {
+        if (l === this.ours) return;
+        if (!l.dataset.bvplusFallback) this.removed.push(l);
+        l.remove();
+      });
+      if (!this.ours.isConnected) document.head.append(this.ours);
+    },
+
+    async enable() {
+      try {
+        await this.load();
+      } catch (err) {
+        console.warn("[Bitvest Plus] could not load favicon", err);
+        return;
+      }
+      if (!settings.faviconSwap) return; // switched off while loading
+      this.claim();
+      // Re-apply if the site adds its own icon link later.
+      this.observer ??= new MutationObserver(() => this.claim());
+      this.observer.observe(document.head, { childList: true });
+    },
+
+    disable() {
+      this.observer?.disconnect();
+      this.ours?.remove();
+      if (this.removed.length) {
+        document.head.append(...this.removed);
+        this.removed = [];
+      } else if (!document.head.querySelector('link[rel~="icon"]')) {
+        // Bitvest has no icon link, just /favicon.ico. Point at it explicitly
+        // so the browser swaps back straight away.
+        const fallback = el("link", { rel: "icon", href: "/favicon.ico" });
+        fallback.dataset.bvplusFallback = "1";
+        document.head.append(fallback);
+      }
+    },
+
+    apply() {
+      settings.faviconSwap ? this.enable() : this.disable();
+    },
+  };
+
+  settingListeners.push((key) => key === "faviconSwap" && favicon.apply());
+
+  // --------------------------------------------------------------------- UI
 
   function el(tag, props = {}, ...children) {
     const node = Object.assign(document.createElement(tag), props);
@@ -36,6 +143,27 @@
       a.setAttribute("aria-disabled", "true");
     }
     return a;
+  }
+
+  // An on/off switch row bound to a boolean setting.
+  function switchRow(key, label, hint) {
+    const input = el("input", { type: "checkbox", className: "bvplus-switch" });
+    input.setAttribute("role", "switch");
+    input.checked = settings[key];
+    input.addEventListener("change", () => setSetting(key, input.checked));
+    settingListeners.push((k, v) => k === key && (input.checked = v));
+
+    return el(
+      "label",
+      { className: "bvplus-setting" },
+      el(
+        "span",
+        { className: "bvplus-setting-text" },
+        el("span", { className: "bvplus-setting-label", textContent: label }),
+        el("span", { className: "bvplus-setting-hint", textContent: hint })
+      ),
+      input
+    );
   }
 
   function build(sideTabs, container) {
@@ -59,6 +187,16 @@
         { className: "bvplus-body" },
         linkButton("GitHub Repository", REPO_URL, "bvplus-github"),
         linkButton("Support on Patreon", PATREON_URL, "bvplus-patreon")
+      ),
+      el("div", { className: "bvplus-heading", textContent: "Settings" }),
+      el(
+        "div",
+        { className: "bvplus-settings" },
+        switchRow(
+          "faviconSwap",
+          "Bitvest Plus tab icon",
+          "Show the Bitvest Plus icon in your browser tab instead of Bitvest's."
+        )
       )
     );
     container.append(section);
@@ -89,40 +227,6 @@
     section.classList.remove("closed");
   }
 
-  // Swap the tab's favicon for ours so users can see the extension is active.
-  // The icon is read into a data: URL because browsers won't reliably show a
-  // chrome-extension:// or moz-extension:// URL as a page's favicon.
-  async function replaceFavicon() {
-    const ext = globalThis.browser ?? globalThis.chrome;
-    let href;
-    try {
-      const blob = await (await fetch(ext.runtime.getURL("icons/icon.svg"))).blob();
-      href = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    } catch (err) {
-      console.warn("[Bitvest Plus] could not load favicon", err);
-      return;
-    }
-
-    const ours = el("link", { rel: "icon", type: "image/svg+xml", href });
-    ours.dataset.bvplus = "";
-    const apply = () => {
-      document.head
-        .querySelectorAll('link[rel~="icon"]:not([data-bvplus])')
-        .forEach((l) => l.remove());
-      if (!ours.isConnected) document.head.append(ours);
-    };
-    apply();
-    // Re-apply if the site ever adds its own icon link later.
-    new MutationObserver(apply).observe(document.head, { childList: true });
-  }
-
-  replaceFavicon();
-
   function tryInit() {
     const sideTabs = document.querySelector(".side-tabs");
     const container = document.querySelector(".tab-container");
@@ -131,8 +235,13 @@
     return true;
   }
 
-  if (!tryInit()) {
-    const obs = new MutationObserver(() => tryInit() && obs.disconnect());
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-  }
+  // ------------------------------------------------------------------ start
+
+  loadSettings().then(() => {
+    favicon.apply();
+    if (!tryInit()) {
+      const obs = new MutationObserver(() => tryInit() && obs.disconnect());
+      obs.observe(document.documentElement, { childList: true, subtree: true });
+    }
+  });
 })();

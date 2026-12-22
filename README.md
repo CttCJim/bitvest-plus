@@ -3,7 +3,8 @@
 Browser extension (Chrome and Firefox, Manifest V3) that adds player features to
 [bitvest.io](https://bitvest.io). For now it adds a **Plus** tab to the site's
 side menu, just above Help, with links to this repo and (soon) Patreon, and
-swaps the page's favicon for the Bitvest Plus icon so you can see it's active.
+swaps the page's favicon for the Bitvest Plus icon so you can see it's active
+(switchable under Settings in the Plus panel; settings live in extension storage).
 
 On desktop the side menu is sized for 13 tabs, so the extension shares its
 height between 14 to keep Help visible (see `src/content.css`).
