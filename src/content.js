@@ -89,6 +89,40 @@
     section.classList.remove("closed");
   }
 
+  // Swap the tab's favicon for ours so users can see the extension is active.
+  // The icon is read into a data: URL because browsers won't reliably show a
+  // chrome-extension:// or moz-extension:// URL as a page's favicon.
+  async function replaceFavicon() {
+    const ext = globalThis.browser ?? globalThis.chrome;
+    let href;
+    try {
+      const blob = await (await fetch(ext.runtime.getURL("icons/icon.svg"))).blob();
+      href = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch (err) {
+      console.warn("[Bitvest Plus] could not load favicon", err);
+      return;
+    }
+
+    const ours = el("link", { rel: "icon", type: "image/svg+xml", href });
+    ours.dataset.bvplus = "";
+    const apply = () => {
+      document.head
+        .querySelectorAll('link[rel~="icon"]:not([data-bvplus])')
+        .forEach((l) => l.remove());
+      if (!ours.isConnected) document.head.append(ours);
+    };
+    apply();
+    // Re-apply if the site ever adds its own icon link later.
+    new MutationObserver(apply).observe(document.head, { childList: true });
+  }
+
+  replaceFavicon();
+
   function tryInit() {
     const sideTabs = document.querySelector(".side-tabs");
     const container = document.querySelector(".tab-container");

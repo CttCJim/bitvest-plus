@@ -24,6 +24,17 @@
       "run_at": "document_idle"
     }
   ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/icon.svg"
+      ],
+      "matches": [
+        "https://bitvest.io/*",
+        "https://*.bitvest.io/*"
+      ]
+    }
+  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "bitvest-plus@cttcjim",

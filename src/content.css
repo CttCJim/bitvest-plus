@@ -1,11 +1,18 @@
-/* The strip has a fixed height with overflow hidden; our extra tab would push
-   Help off the bottom, so let it scroll (wheel/touch) without a scrollbar. */
-.side-tabs {
-  overflow-y: auto !important;
-  scrollbar-width: none;
-}
-.side-tabs::-webkit-scrollbar {
-  display: none;
+/* Desktop: the site sizes the side menu for exactly 13 tabs (each tab is
+   1/13 of the menu's height, overflow hidden), so a 14th tab would push Help
+   off the bottom. Share the height between 14 tabs instead, and trim the top
+   padding so icon and label still fit. Below 1151px the menu becomes a
+   full-screen list that scrolls, so it is left alone there. */
+@media (min-width: 1151px) {
+  .side-tabs > .tab {
+    height: calc(100% / 14) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 6px 0 0 !important;
+  }
+  .side-tabs > .tab[data-tab="friends"] {
+    padding: 1px 0 0 !important;
+  }
 }
 
 /* Plus glyph in the side-tab strip, sized to match the site's 19px icon font. */
