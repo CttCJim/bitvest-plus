@@ -34,7 +34,7 @@
     const watching = B.hasName(t.key, name);
     item.innerHTML = watching ? B.EYE_CLOSED_SVG : B.EYE_OPEN_SVG;
     item.append(watching ? "Unwatch" : "Watch");
-    item.title = watching ? t.stop : t.tip;
+    B.hint(item, watching ? t.stop : t.tip);
   }
 
   function add() {

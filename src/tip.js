@@ -75,8 +75,8 @@
     const button = el("button", {
       type: "button",
       className: "bvplus-icon-link bvplus-tip",
-      title: `Tip the author (opens Bitvest's tip form for ${TIP_TO})`,
     });
+    B.hint(button, `Tip the author (opens Bitvest's tip form for ${TIP_TO})`);
     button.setAttribute("aria-label", "Tip the author");
     button.innerHTML = COIN_SVG;
     button.addEventListener("click", openTip);

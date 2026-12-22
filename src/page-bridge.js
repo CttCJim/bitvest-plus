@@ -4,7 +4,9 @@
 // - reads the exact convert amounts Bitvest stored on each .exchange-button;
 // - runs a chat command (like "/tip name") through Bitvest's own hidden chat
 //   form, #nullChat, the same way the site's Friends-list tip button does;
-// - after the tip button opened the tip form, reports a tip Bitvest confirmed.
+// - after the tip button opened the tip form, reports a tip Bitvest confirmed;
+// - gives our hover text Bitvest's own tooltips (Bootstrap's, as Bitvest sets
+//   them up), built on first hover just as Bitvest builds its own.
 //
 // Messages are JSON strings on document events, which cross between the
 // page's world and the extension's in both Chrome and Firefox.
@@ -83,6 +85,35 @@
       document.dispatchEvent(new CustomEvent("bvplus:tip-sent", { detail: JSON.stringify(sent) }));
     });
   }
+
+  // ----------------------------------------------------------------- tooltips
+  const TOOLTIP = "[data-bvplus-tooltip]";
+  function tooltipFor(e) {
+    const $ = window.jQuery;
+    if (typeof $ !== "function" || typeof $.fn?.tooltip !== "function") return; // plain titles stay
+    const node = e.target?.closest?.(TOOLTIP);
+    if (!node || $(node).data("bs.tooltip") || !node.getAttribute("title")) return;
+    try {
+      $(node).tooltip({ container: "body", trigger: "hover focus" });
+      const from = e.relatedTarget;
+      if (e.type === "mouseover" && from && node.contains(from)) return;
+      $(node).data("bs.tooltip")?.enter($.Event(e.type === "focusin" ? "focusin" : "mouseenter", { currentTarget: node }));
+    } catch {}
+  }
+  // A click usually hides or replaces what was clicked (menus, popups), so
+  // don't leave its tooltip floating.
+  function hideTooltip(e) {
+    const $ = window.jQuery;
+    const node = e.target?.closest?.(TOOLTIP);
+    if (node && typeof $ === "function" && $(node).data("bs.tooltip")) {
+      try {
+        $(node).tooltip("hide");
+      } catch {}
+    }
+  }
+  document.addEventListener("mouseover", tooltipFor, true);
+  document.addEventListener("focusin", tooltipFor, true);
+  document.addEventListener("click", hideTooltip, true);
 
   document.addEventListener("bvplus:chat-command", (e) => {
     let req = {};

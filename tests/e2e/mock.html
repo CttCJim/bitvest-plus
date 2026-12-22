@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head><title>Bitvest Mock</title></head>
+<html><head><title>Bitvest Mock</title>
+<style>.icon-help::before { content: "?"; } /* Bitvest draws it with an icon font */</style></head>
 <body class="light logged-in">
 <!-- Stand-in for bitvest.io: same structure the extension relies on. -->
 <span class="self-username">Tester</span>
@@ -106,8 +107,33 @@
     trigger: (ev) => ev.type === "keydown" && ev.keyCode === 13 && mockEnter(el.closest("form")),
     ajaxSend: (fn) => ajaxHooks.send.push(fn),
     ajaxSuccess: (fn) => ajaxHooks.success.push(fn),
+    // Bootstrap 3 tooltip, as far as Bitvest uses it: on setup the title moves
+    // to data-original-title; enter() shows a .tooltip in <body>.
+    tooltip: (opt) => {
+      const live = store.get(el)?.["bs.tooltip"];
+      if (opt === "hide") return live?.hide();
+      el.setAttribute("data-original-title", el.getAttribute("title") || "");
+      el.removeAttribute("title");
+      const t = {
+        tip: null,
+        enter() {
+          const text = el.getAttribute("data-original-title");
+          if (!text || this.tip) return;
+          this.tip = Object.assign(document.createElement("div"), { className: "tooltip", textContent: text });
+          document.body.append(this.tip);
+        },
+        hide() {
+          this.tip?.remove();
+          this.tip = null;
+        },
+      };
+      store.set(el, { ...store.get(el), "bs.tooltip": t });
+    },
   });
+  $.fn = { tooltip() {} };
   $.Event = (type, props) => ({ type, ...props });
+  // Hover text of an element, before or after Bitvest's tooltip took it over.
+  window.hintOf = (e) => (e ? e.getAttribute("data-original-title") ?? e.getAttribute("title") ?? "" : null);
   window.jQuery = $;
   window.chatCommands = [];
   function mockEnter(form) {

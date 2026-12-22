@@ -66,6 +66,21 @@
     return node;
   }
 
+  // Hover text in Bitvest's own tooltip style. The page helper turns any
+  // [data-bvplus-tooltip] element into one of Bitvest's (Bootstrap) tooltips
+  // the first time the pointer reaches it, the way Bitvest does, and Bootstrap
+  // then keeps the text in data-original-title. Without Bitvest's tooltips
+  // the text stays a plain title, so it still shows.
+  function hint(node, text) {
+    node.setAttribute("data-bvplus-tooltip", "");
+    if (node.hasAttribute("data-original-title")) {
+      node.setAttribute("data-original-title", text || "");
+      node.removeAttribute("title");
+    } else if (text) node.setAttribute("title", text);
+    else node.removeAttribute("title");
+    return node;
+  }
+
   // An on/off switch row bound to a boolean setting. Extra nodes (a status
   // line, say) go under the label and hint.
   function switchRow(key, label, hint, ...extra) {
@@ -195,7 +210,10 @@
       }
     };
 
-    const closeBtn = el("div", { className: "bvplus-modal-close", title: "Close" });
+    // No hover text, like Bitvest's own popup close button.
+    const closeBtn = el("div", { className: "bvplus-modal-close" });
+    closeBtn.setAttribute("role", "button");
+    closeBtn.setAttribute("aria-label", "Close");
     closeBtn.innerHTML = '<i class="icon-x"></i>';
     closeBtn.addEventListener("click", close);
     const ok = el("button", { type: "button", className: "btn blue bvplus-modal-ok", textContent: okLabel });
@@ -296,6 +314,7 @@
     set,
     onChange,
     el,
+    hint,
     switchRow,
     selectRow,
     isFocused,

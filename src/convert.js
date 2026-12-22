@@ -177,10 +177,10 @@
       b.classList.toggle("bvplus-convert-worst", !!values && c === worst && best !== worst);
       if (values && values[c] !== undefined) {
         const less = ((values[best] - values[c]) / values[best]) * 100;
-        b.title = `≈ ${formatMoney(values[c])}` + (c === best ? " (best)" : ` (${less.toFixed(1)}% less than ${best})`);
+        B.hint(b, `≈ ${formatMoney(values[c])}` + (c === best ? " (best)" : ` (${less.toFixed(1)}% less than ${best})`));
         b.dataset.bvplusTitle = "1";
       } else if (b.dataset.bvplusTitle) {
-        b.removeAttribute("title");
+        B.hint(b, "");
         delete b.dataset.bvplusTitle;
       }
     }
@@ -195,7 +195,7 @@
     if (!compareRow) {
       const button = el("button", { type: "button", className: "side-input blue input-sm bvplus-compare-btn", textContent: "Compare converts" });
       button.addEventListener("click", openComparison);
-      const help = el("i", { className: "icon-help", title: "See what each convert is worth in your currency, at every exchange amount." });
+      const help = B.hint(el("i", { className: "icon-help" }), "See what each convert is worth in your currency, at every exchange amount.");
       compareRow = el("tr", { className: "bvplus-compare-row" }, el("td", {}, "Compare ", help), el("td", {}, button));
     }
     if (compareRow.previousElementSibling !== exchangeRow) exchangeRow.after(compareRow);

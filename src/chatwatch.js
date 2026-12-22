@@ -108,7 +108,7 @@
     const render = () => {
       list.replaceChildren(
         ...settings.chatWatch.map((name) => {
-          const remove = el("button", { type: "button", className: "bvplus-name-remove", title: `Stop watching ${name}` });
+          const remove = B.hint(el("button", { type: "button", className: "bvplus-name-remove" }), `Stop watching ${name}`);
           remove.innerHTML = '<i class="icon-x"></i>';
           remove.addEventListener("click", () => B.setName("chatWatch", name, false));
           return el("li", {}, el("span", { textContent: name }), remove);

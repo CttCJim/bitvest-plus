@@ -36,8 +36,8 @@
       href: url,
       target: "_blank",
       rel: "noopener noreferrer",
-      title: label,
     });
+    BVPlus.hint(a, label);
     a.setAttribute("aria-label", label);
     a.innerHTML = svg;
     return a;
@@ -55,7 +55,8 @@
   function build(sideTabs, container) {
     if (sideTabs.querySelector(`.tab[data-tab="${TAB}"]`)) return;
 
-    const tab = el("div", { className: "tab", title: "Bitvest Plus" });
+    // No hover text, like Bitvest's own side-menu tabs.
+    const tab = el("div", { className: "tab" });
     tab.dataset.tab = TAB;
     tab.innerHTML = PLUS_SVG;
     tab.append("Plus");

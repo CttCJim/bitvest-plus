@@ -65,10 +65,11 @@
     const on = B.hasName("friendWatch", name);
     eye.classList.toggle("bvplus-eye-on", on);
     eye.innerHTML = on ? B.EYE_OPEN_SVG : B.EYE_CLOSED_SVG;
-    eye.title = on
+    let text = on
       ? `Watching ${name}: you'll get an alert when they come online. Click to stop.`
       : `Click to get an alert when ${name} comes online.`;
-    if (!settings.friendAlerts) eye.title += " (Friend online alerts are off in the Plus tab.)";
+    if (!settings.friendAlerts) text += " (Friend online alerts are off in the Plus tab.)";
+    B.hint(eye, text);
   }
 
   function paintEyes() {

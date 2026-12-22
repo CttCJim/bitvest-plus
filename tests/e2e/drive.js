@@ -151,7 +151,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("menu click never reaches the site's menu handler", (await P("siteLeaks.length")) === 0, await P("siteLeaks.join()"));
   await P("mock.openMenu('[TIP] Kody')");
   await sleep(150);
-  check("menu tooltip says online alerts for friend", (await P("document.querySelector('.bvplus-cm-item')?.title")) === "Stop online alerts for Kody", await P("document.querySelector('.bvplus-cm-item')?.title"));
+  check("menu tooltip says online alerts for friend", (await P("hintOf(document.querySelector('.bvplus-cm-item'))")) === "Stop online alerts for Kody", await P("hintOf(document.querySelector('.bvplus-cm-item'))"));
   check("menu item for friend (with [TIP] prefix)", (await P("document.querySelector('.bvplus-cm-item')?.textContent")) === "Unwatch", await P("document.querySelector('.bvplus-cm-item')?.textContent"));
   await P("document.querySelector('.contextMenu').style.display='none'");
 
@@ -363,13 +363,32 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("worst convert (BTC) outlined", await P(`${btn("BTC")}.classList.contains('bvplus-convert-worst')`));
   check("Bitvest's tier colour kept", await P(`${btn("DOGE")}.classList.contains('blue')`));
   check("glow is drawn", /46, 204, 113/.test(await P(`getComputedStyle(${btn("DOGE")}).boxShadow`)), await P(`getComputedStyle(${btn("DOGE")}).boxShadow`));
-  check("best tooltip", /^≈ \$21\.30 \(best\)$/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
-  check("worst tooltip", /^≈ \$20\.62 \(3\.2% less than DOGE\)$/.test(await P(`${btn("BTC")}.title`)), await P(`${btn("BTC")}.title`));
+  check("best tooltip", /^≈ \$21\.30 \(best\)$/.test(await P(`hintOf(${btn("DOGE")})`)), await P(`hintOf(${btn("DOGE")})`));
+  check("worst tooltip", /^≈ \$20\.62 \(3\.2% less than DOGE\)$/.test(await P(`hintOf(${btn("BTC")})`)), await P(`hintOf(${btn("BTC")})`));
+  // Bitvest-style tooltips: built on first hover, as Bitvest does.
+  const hover = async (sel) => {
+    const [x, y] = await P(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 }, ps);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, ps);
+    await sleep(150);
+  };
+  const shownTip = () => P("[...document.querySelectorAll('body > .tooltip')].map(t=>t.textContent).join(' | ')");
+  check("help icon: plain title before any hover", (await P("document.querySelector('.bvplus-compare-row .icon-help').getAttribute('title')")).startsWith("See what each convert"));
+  await hover(".bvplus-compare-row .icon-help");
+  check("hover shows Bitvest's tooltip", (await shownTip()) === "See what each convert is worth in your currency, at every exchange amount.", await shownTip());
+  check("no native title left to pop up as well", (await P("document.querySelector('.bvplus-compare-row .icon-help').hasAttribute('title')")) === false);
+  await P("document.querySelector('.bvplus-compare-row .icon-help').click()");
+  check("click hides the tooltip", (await shownTip()) === "");
+  await hover(`.exchange-button[data-exchange=DOGE]`);
+  check("convert button tooltip via Bitvest's", /^≈ \$21\.30 \(best\)$/.test(await shownTip()), await shownTip());
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 }, ps);
+  await P(`document.querySelectorAll('body > .tooltip').forEach(t => t.remove())`);
   check("Compare row sits between Exchange and Privacy", await P(`(()=>{const r=document.querySelector('.bvplus-compare-row');return !!r&&r.previousElementSibling.textContent.includes('Exchange')&&r.nextElementSibling.textContent.includes('Privacy')})()`));
   check("convert status line", /^Prices from CoinGecko in USD, updated/.test(await statusOf("Convert Comparison")), await statusOf("Convert Comparison"));
 
   await P("mock.setExchange(1000000)");
   await sleep(300);
+  check("tooltip text follows the amount after Bitvest took it over", /^≈ \$46\.85 \(best\)$/.test(await P(`document.querySelector('.exchange-button[data-exchange=DOGE]').getAttribute('data-original-title')`)) && !(await P(`document.querySelector('.exchange-button[data-exchange=DOGE]').hasAttribute('title')`)), await P(`hintOf(document.querySelector('.exchange-button[data-exchange=DOGE]'))`));
   check("highlight survives Bitvest re-colouring at 1M", (await P(`${btn("DOGE")}.className`)).includes("bvplus-convert-best") && (await P(`${btn("DOGE")}.className`)).includes("green"), await P(`${btn("DOGE")}.className`));
 
   await P("document.querySelector('.bvplus-compare-btn').click()");
@@ -396,7 +415,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
 
   await setSelect("Currency", "MYR");
   await sleep(600);
-  check("Malaysian ringgit offered and used", /^≈ RM\s?93\.7[0-9] \(best\)$|MYR\s?93\.7/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+  check("Malaysian ringgit offered and used", /^≈ RM\s?93\.7[0-9] \(best\)$|MYR\s?93\.7/.test(await P(`hintOf(${btn("DOGE")})`)), await P(`hintOf(${btn("DOGE")})`));
   await setSelect("Currency", "CAD");
   await sleep(500);
   await setSelect("Price source", "kraken");
@@ -409,15 +428,15 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("highlight cleared without prices", !(await P(`!!document.querySelector('.bvplus-convert-best')`)));
   await setSelect("Currency", "EUR");
   await sleep(600);
-  check("Kraken prices in EUR", /^≈ €?\s?19\.1|19,1/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+  check("Kraken prices in EUR", /^≈ €?\s?19\.1|19,1/.test(await P(`hintOf(${btn("DOGE")})`)), await P(`hintOf(${btn("DOGE")})`));
   await setSelect("Price source", "coinbase");
   await setSelect("Currency", "NGN");
   await sleep(600);
-  check("Coinbase prices in Nigerian naira", /NGN|₦/.test(await P(`${btn("DOGE")}.title`)), await P(`${btn("DOGE")}.title`));
+  check("Coinbase prices in Nigerian naira", /NGN|₦/.test(await P(`hintOf(${btn("DOGE")})`)), await P(`hintOf(${btn("DOGE")})`));
 
   await toggle("Highlight best convert");
   await sleep(200);
-  check("highlight switch removes glow and tooltips", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-convert-worst')`)) && (await P(`${btn("DOGE")}.title`)) === "");
+  check("highlight switch removes glow and tooltips", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-convert-worst')`)) && (await P(`hintOf(${btn("DOGE")})`)) === "");
   await toggle("Compare button on Account tab");
   await sleep(200);
   check("Compare row switch removes the row", !(await P(`!!document.querySelector('.bvplus-compare-row')`)));
