@@ -30,6 +30,8 @@ feature stays out of the way instead of erroring.
 **Settings**
 - **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
 - **Eye icons in Friends list** (on) and **Right-click menu item** (on).
+- **Open My Bets by default** (on): the bet feed in the footer opens on My Bets
+  instead of All Bets (logged in only; a tab you pick yourself is left alone).
 - **Alert even when Bitvest is in focus** (off).
 - **Silent alerts** (off): no Windows sound with alerts (Chrome and Edge; in
   Firefox, mute browser alerts in Windows' notification settings).
@@ -49,6 +51,7 @@ src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar ba
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
+src/mybets.js        Open the bet feed on My Bets
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count

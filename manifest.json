@@ -37,6 +37,7 @@
         "src/core.js",
         "src/favicon.js",
         "src/quests.js",
+        "src/mybets.js",
         "src/friends.js",
         "src/chatwatch.js",
         "src/pms.js",

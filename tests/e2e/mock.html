@@ -29,6 +29,11 @@
   </div></div>
   <div class="closed section help"><div class="title">Help</div></div>
 </div>
+<div class="live-results-container"><div class="sidebar-table live-results"><div class="bet-select bv-feed-tabs">
+  <div class="filter active" data-filter="all" role="button">All Bets</div>
+  <div class="filter" data-filter="self" role="button">My Bets</div>
+  <div class="filter" data-filter="high" role="button">High Rollers</div>
+</div></div></div>
 <div class="contextMenu" style="display: none;"><div class="title">Username</div>
   <div data-act="mention" class="item bv-mention">@Mention</div>
   <div class="context-content"><div data-act="pm" class="item">Send PM</div></div>
@@ -58,6 +63,17 @@
         `<div data-action='remove' data-username='${n}' class='action'><i class='icon-friend-remove'></i></div></div></div>`);
   }
   renderFriends();
+
+  // Like Bitvest, bind the feed tabs' handlers directly, and a little late.
+  window.feedClicks = [];
+  setTimeout(() => {
+    document.querySelectorAll(".bet-select .filter").forEach((f) =>
+      f.addEventListener("click", () => {
+        document.querySelectorAll(".bet-select .filter").forEach((x) => x.classList.remove("active"));
+        f.classList.add("active");
+        feedClicks.push(f.dataset.filter);
+      }));
+  }, 1000);
 
   window.mock = {
     setFriend(name, status) {

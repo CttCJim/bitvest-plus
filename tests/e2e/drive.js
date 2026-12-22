@@ -48,6 +48,11 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   for (let i = 0; i < 40 && !(await P("!!document.querySelector('[data-tab=bvplus]')")); i++) await sleep(250);
   check("Plus tab injected", await P("!!document.querySelector('[data-tab=bvplus]')"));
 
+  // --- My Bets default (on by default; the site's handler binds late)
+  for (let i = 0; i < 20 && !(await P("feedClicks.length")); i++) await sleep(200);
+  check("feed opens on My Bets", (await P("document.querySelector('.bet-select .filter.active')?.dataset.filter")) === "self", await P("feedClicks.join()"));
+  check("My Bets clicked once it took", (await P("feedClicks.length")) === 1, await P("feedClicks.join()"));
+
   const rows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-heading, .section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   results.push("      panel: " + rows.join(" | "));
 
@@ -199,6 +204,12 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await toggle("Eye icons in Friends list");
   await sleep(100);
   check("eye icons come back", (await P("document.querySelectorAll('.bvplus-eye').length")) === 3);
+
+  await toggle("Open My Bets by default");
+  await sleep(200);
+  await send("Page.reload", {}, ps);
+  await sleep(3000);
+  check("with the switch off, the feed stays on All Bets", (await P("document.querySelector('.bet-select .filter.active')?.dataset.filter")) === "all", await P("feedClicks.join()"));
 
   console.log(results.join("\n"));
   const failed = results.filter((r) => r.startsWith("FAIL")).length;
