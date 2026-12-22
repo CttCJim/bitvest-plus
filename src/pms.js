@@ -1,0 +1,159 @@
+// Bitvest Plus: PM alerts and flashing.
+//
+// PMs arrive in the Inbox room (.chat-section.chat-3). A received one has a
+// .pm-participants b.pm without .pm-outgoing; data-chat-author is the sender.
+// While the tab isn't in focus, a new PM can:
+// - pop up a desktop alert (PM alerts),
+// - flash the tab's title and badge its favicon with the count (Flash tab on new PMs),
+// - flash the window's taskbar button (Flash taskbar on new PMs),
+// - show the count on the extension's toolbar button (PM count on toolbar button).
+// Each is its own switch. Flashing stops as soon as you return to the tab.
+(() => {
+  "use strict";
+
+  const B = BVPlus;
+  const { ext, settings, define, onChange, el, switchRow, addRow, onStart } = B;
+
+  const INBOX = ".chat-section.chat-3 .chat-container";
+  const FLASH_MS = 1000;
+
+  define("pmAlerts", false);
+  define("pmFlashTab", false);
+  define("pmFlashTaskbar", false);
+  define("pmBadge", false); // unread count on the toolbar button
+
+  const seen = new Set();
+  let unread = 0;
+  let lastFrom = "";
+  let flashTimer = 0;
+  let flashPhase = false;
+  let savedTitle = null;
+  let attention = false;
+
+  const msgId = (row) => Number(/^chat_(\d+)$/.exec(row.id || "")?.[1] || 0);
+  const isIncoming = (row) => !!row.querySelector(".pm-participants b.pm:not(.pm-outgoing)");
+
+  // ------------------------------------------------------------- flashing
+
+  // Browsers slow timers in background tabs (Chrome to once a minute after
+  // five minutes hidden), so every phase still shows the alert: the title
+  // alternates between two versions that both carry the unread count, and
+  // the favicon's count badge stays on until you come back.
+  function tick() {
+    flashPhase = !flashPhase;
+    if (!settings.pmFlashTab) return;
+    savedTitle ??= document.title;
+    document.title = flashPhase ? `(${unread}) PM from ${lastFrom}` : `(${unread}) ${savedTitle}`;
+  }
+
+  function startFlash() {
+    if (settings.pmFlashTab) {
+      B.favicon?.alert(unread);
+      flashPhase = false;
+      tick(); // shows the new count straight away
+      if (!flashTimer) flashTimer = setInterval(tick, FLASH_MS);
+    }
+    if (settings.pmFlashTaskbar && !attention) {
+      attention = true;
+      ext.runtime.sendMessage({ type: "attention", on: true }).catch(() => {});
+    }
+    showBadge();
+  }
+
+  // The unread count on the extension's toolbar button (this tab only).
+  let badgeShown = false;
+  function showBadge() {
+    const count = settings.pmBadge ? unread : 0;
+    if (!count && !badgeShown) return;
+    badgeShown = count > 0;
+    ext.runtime.sendMessage({ type: "badge", count }).catch(() => {});
+  }
+
+  function stopFlash() {
+    clearInterval(flashTimer);
+    flashTimer = 0;
+    if (savedTitle !== null) {
+      document.title = savedTitle;
+      savedTitle = null;
+    }
+    B.favicon?.alert(0);
+    if (attention) {
+      attention = false;
+      ext.runtime.sendMessage({ type: "attention", on: false }).catch(() => {});
+    }
+  }
+
+  function seenByUser() {
+    if (!B.isFocused()) return;
+    unread = 0;
+    stopFlash();
+    showBadge();
+  }
+
+  // ---------------------------------------------------------------- PMs
+
+  function handle(row) {
+    const id = msgId(row);
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    if (!isIncoming(row)) return;
+    const from = B.cleanName(row.dataset.chatAuthor) || "someone";
+    const text = row.querySelector(".pm-body")?.textContent.trim() || "";
+
+    if (settings.pmAlerts) {
+      B.notify({ key: `pm:${id}`, slot: `pm:${from.toLowerCase()}`, title: `PM from ${from}`, message: text });
+    }
+    if (!B.isFocused()) {
+      unread += 1;
+      lastFrom = from;
+      startFlash();
+    }
+  }
+
+  onStart(() => {
+    const inbox = document.querySelector(INBOX);
+    if (!inbox) return; // not logged in, or Bitvest changed its chat
+    for (const row of inbox.querySelectorAll(".msg")) seen.add(msgId(row));
+    new MutationObserver((muts) => {
+      for (const m of muts)
+        for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains("msg")) handle(n);
+    }).observe(inbox, { childList: true });
+
+    window.addEventListener("focus", seenByUser);
+    document.addEventListener("visibilitychange", seenByUser);
+  });
+
+  // Switching a flash off mid-flash stops that part straight away.
+  onChange("pmFlashTab", (on) => {
+    if (on) return;
+    clearInterval(flashTimer);
+    flashTimer = 0;
+    if (savedTitle !== null) document.title = savedTitle;
+    savedTitle = null;
+    B.favicon?.alert(0);
+  });
+  onChange("pmBadge", showBadge);
+  onChange("pmFlashTaskbar", (on) => {
+    if (!on && attention) {
+      attention = false;
+      ext.runtime.sendMessage({ type: "attention", on: false }).catch(() => {});
+    }
+  });
+
+  addRow("utilities", () =>
+    switchRow("pmAlerts", "PM alerts", "Desktop alert when you get a PM and the Bitvest tab isn't in focus.")
+  );
+  addRow("utilities", () =>
+    switchRow("pmFlashTab", "Flash tab on new PMs", "Flash the tab's title and show the unread count on its icon until you come back.")
+  );
+  addRow("utilities", () =>
+    switchRow("pmFlashTaskbar", "Flash taskbar on new PMs", "Flash the browser's taskbar button until you come back.")
+  );
+  addRow("utilities", () =>
+    switchRow(
+      "pmBadge",
+      "PM count on toolbar button",
+      "Show how many PMs are waiting on the Bitvest Plus button next to the address bar (pin it to see it)."
+    )
+  );
+})();

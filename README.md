@@ -6,17 +6,36 @@ just above Help, with GitHub and Patreon links in its title bar.
 
 ## Features
 
-**Utilities**
-- **Quest Auto-Start** (off by default): starts your daily quests as soon as
-  Bitvest allows it. It watches the quest timer the site already updates, so it
-  makes no requests of its own, and it clicks only the site's own Start button.
-  One open tab handles each start, a failed start waits 5 minutes before retrying,
-  and a status line shows what it's doing.
+Every feature, and every change Bitvest Plus makes to Bitvest's own pages, has
+its own switch in the Plus panel, so anything that clashes with a Bitvest update
+can be turned off on its own. If an element a feature relies on is missing, the
+feature stays out of the way instead of erroring.
+
+**Utilities** (all off by default)
+- **Quest Auto-Start**: starts your daily quests as soon as Bitvest allows it. It
+  watches the quest timer the site already updates (no requests of its own) and
+  clicks only the site's own Start button. One open tab handles each start, a
+  failed start waits 5 minutes before retrying, and a status line shows progress.
+- **Friend online alerts**: a desktop alert when a friend you're watching comes
+  online. Pick friends with the eye beside their PM icon in Friends, or with
+  Watch / Unwatch in the chat right-click menu.
+- **Chat watch**: a desktop alert when someone on your watch list chats in a
+  public room. Edit the list in a Bitvest-style popup, or right-click a name in chat.
+- **PM alerts**: a desktop alert for a PM while the Bitvest tab isn't in focus.
+- **Flash tab on new PMs**: the tab title alternates with "(N) PM from X" and the
+  favicon shows a red unread-count badge until you come back.
+- **Flash taskbar on new PMs**: flashes the browser's taskbar button.
+- **PM count on toolbar button**: the unread count on the Bitvest Plus button.
 
 **Settings**
-- **Bitvest Plus tab icon** (on by default): shows the Bitvest Plus icon as the
-  page's favicon.
+- **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
+- **Eye icons in Friends list** (on) and **Right-click menu item** (on).
+- **Alert even when Bitvest is in focus** (off).
+- **Silent alerts** (off): no Windows sound with alerts (Chrome and Edge; in
+  Firefox, mute browser alerts in Windows' notification settings).
 
+Alerts go through a background script that drops duplicates, so several open
+Bitvest tabs give one alert per event, and clicking an alert brings that tab forward.
 Settings live in extension storage and stay in step across open bitvest tabs.
 
 On desktop the side menu is sized for 13 tabs, so the extension shares its
@@ -25,18 +44,36 @@ height between 14 to keep Help visible (see `src/content.css`).
 ## Layout
 
 ```
-manifest.json      Extension manifest (shared by Chrome and Firefox)
-src/core.js        Shared settings and UI helpers (BVPlus); loaded first
-src/favicon.js     Favicon swap
-src/quests.js      Quest Auto-Start
-src/panel.js       Side-menu tab and Plus panel, built from the features' rows; loaded last
-src/content.css    Styles for the tab and panel
-icons/icon.svg     Source icon; icon-16/32/48/128.png are rendered from it
+manifest.json        Extension manifest (shared by Chrome and Firefox)
+src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar badge
+src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
+src/favicon.js       Favicon swap and unread-count badge
+src/quests.js        Quest Auto-Start
+src/friends.js       Friend online alerts and the Friends-list eyes
+src/chatwatch.js     Chat watch and its watch-list popup
+src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
+src/contextmenu.js   Watch / Unwatch in the chat right-click menu
+src/panel.js         Side-menu tab and Plus panel, built from the features' rows; loaded last
+src/content.css      Styles
+icons/icon.svg       Source icon; icon-16/32/48/128.png are rendered from it
+tests/e2e/           End-to-end test (see below)
 ```
 
 A new feature is a new file between `core.js` and `panel.js` in the manifest. It
 calls `BVPlus.define()` for its settings, `BVPlus.addRow("utilities" | "settings", ...)`
 for its panel row, and `BVPlus.onStart()` to run once settings are loaded.
+
+## Testing
+
+```
+bash tests/e2e/run.sh
+```
+
+Loads the real unpacked extension in headless Microsoft Edge, points `bitvest.io`
+at a local stand-in page with Bitvest's structure (`tests/e2e/mock.html`), and
+drives it over the DevTools protocol: friend logins, chat lines, PMs, the menu,
+the popup and every switch. Alerts are recorded rather than shown, so a run makes
+no real notifications or sounds. Needs Node 22+, openssl and Edge.
 
 ## How the side menu works
 

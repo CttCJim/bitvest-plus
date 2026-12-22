@@ -5,3 +5,4 @@
 web-ext-artifacts/
 .DS_Store
 Thumbs.db
+tests/e2e/*.pem

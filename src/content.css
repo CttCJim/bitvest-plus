@@ -156,3 +156,160 @@
   font-style: normal;
   opacity: 1;
 }
+
+/* Button under a utility switch (e.g. "Edit watch list"). */
+.section.bvplus .bvplus-row-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  width: auto;
+  padding: 2px 10px;
+}
+
+/* Eye toggle beside each friend's PM icon in the Friends list. The site
+   gives each icon a third of the row; with the eye, four share it. */
+.friend-list div.actions.bvplus-has-eye > div.action {
+  width: 25%;
+}
+.friend-list .action.bvplus-eye svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentColor;
+  vertical-align: middle;
+  opacity: 0.45;
+}
+.friend-list .action.bvplus-eye.bvplus-eye-on svg {
+  opacity: 1;
+}
+
+/* Our item in Bitvest's right-click user menu. */
+.contextMenu .bvplus-cm-item {
+  white-space: nowrap;
+}
+.contextMenu .bvplus-cm-item svg {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 5px;
+  fill: currentColor;
+  vertical-align: -0.15em;
+}
+
+/* Popup modelled on Bitvest's #modal-back / #info-box. Theme colours are
+   copied from the site's own popup when ours opens; these are fallbacks. */
+.bvplus-modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0, 12, 24, 0.4);
+  font-family: "open sans", sans-serif;
+  font-size: 15px;
+}
+.bvplus-modal-box {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 20px);
+  max-width: 460px;
+  padding: 31px 0 58px;
+  border-radius: 3px;
+  background: #f3f3f3;
+  color: #333;
+  box-shadow: rgba(0, 12, 24, 0.6) 0 0 35px 0, #000 0 0 2px 0 inset;
+  text-align: left;
+}
+.bvplus-modal-title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 32px;
+  line-height: 31px;
+  background: #3b4e74;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  border-radius: 3px 3px 0 0;
+}
+.bvplus-modal-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.bvplus-modal-content {
+  padding: 8px 12px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+.bvplus-modal-buttons {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 8px;
+  text-align: right;
+  box-sizing: border-box;
+}
+.bvplus-modal-ok {
+  height: 40px;
+  min-width: 100px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Watch-list editor inside the popup. */
+.bvplus-watch-intro {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  font-weight: normal;
+  opacity: 0.8;
+}
+.bvplus-namelist {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 3px;
+}
+.bvplus-namelist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-weight: 600;
+}
+.bvplus-namelist li + li {
+  border-top: 1px solid rgba(127, 127, 127, 0.2);
+}
+.bvplus-namelist .bvplus-namelist-empty {
+  font-weight: normal;
+  font-style: italic;
+  opacity: 0.7;
+}
+.bvplus-name-remove {
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font-size: 14px;
+}
+.bvplus-name-remove:hover {
+  opacity: 1;
+}
+.bvplus-name-row {
+  display: flex;
+  gap: 8px;
+}
+.bvplus-name-row .bvplus-name-input {
+  flex: 1;
+  min-width: 0;
+}
+.bvplus-name-row .bvplus-name-add {
+  width: auto;
+  padding: 0 16px;
+}

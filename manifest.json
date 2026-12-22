@@ -9,9 +9,24 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
+  "action": {
+    "default_title": "Bitvest Plus",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
   "permissions": [
-    "storage"
+    "storage",
+    "notifications"
   ],
+  "background": {
+    "service_worker": "src/background.js",
+    "scripts": [
+      "src/background.js"
+    ]
+  },
   "content_scripts": [
     {
       "matches": [
@@ -22,6 +37,10 @@
         "src/core.js",
         "src/favicon.js",
         "src/quests.js",
+        "src/friends.js",
+        "src/chatwatch.js",
+        "src/pms.js",
+        "src/contextmenu.js",
         "src/panel.js"
       ],
       "css": [

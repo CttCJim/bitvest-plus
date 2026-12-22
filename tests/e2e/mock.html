@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html><head><title>Bitvest Mock</title></head>
+<body class="light logged-in">
+<!-- Stand-in for bitvest.io: same structure the extension relies on. -->
+<span class="self-username">Tester</span>
+<div class="side-tabs">
+  <div data-tab="chat" class="tab active"><i></i>Chat</div>
+  <div data-tab="friends" class="tab"><i></i>Friends</div>
+  <div data-tab="faucet" class="tab"><i></i>Rewards</div>
+  <div data-tab="help" class="tab"><i></i>Help</div>
+</div>
+<div class="tab-container">
+  <div class="section chat">
+    <div class="channel active" data-channel="1">General</div>
+    <div class="channel" data-channel="2">Family</div>
+    <div class="channel" data-channel="3">Inbox</div>
+    <div class="chat-section chat-1"><div class="chat-container">
+      <div id="chat_100" data-chat-author="Promo" class="msg"><span class="chat-time">1:00</span><a href="#user,Promo"><b data-name="Promo">Promo</b></a>: old backlog line</div>
+    </div></div>
+    <div class="chat-section inactive chat-2"><div class="chat-container"></div></div>
+    <div class="chat-section inactive chat-3"><div class="chat-container">
+      <div id="chat_90" data-chat-author="Kody" class="msg"><span class="pm-participants"><a href="#user,Kody"><b data-name="Kody" class="superuser pm">From: Kody:</b></a></span> <span class="pm-body">old pm</span></div>
+    </div></div>
+  </div>
+  <div class="closed section friends"><div class="friend-list"><div id="accepted_friends"></div></div></div>
+  <div class="closed section faucet"><div class="rewards-tabs quest-section">
+    <span class="quest-time-remaining">5:00</span>
+    <form><input type="hidden" name="act" value="start_quest"><button type="button" class="submit">Start</button></form>
+  </div></div>
+  <div class="closed section help"><div class="title">Help</div></div>
+</div>
+<div class="contextMenu" style="display: none;"><div class="title">Username</div>
+  <div data-act="mention" class="item bv-mention">@Mention</div>
+  <div class="context-content"><div data-act="pm" class="item">Send PM</div></div>
+</div>
+<div id="modal-back" style="display:none"><div id="info-box" style="background-color: rgb(243, 243, 243)">
+  <div class="info-title" style="background-color: rgb(59, 78, 116); color: white">Info</div>
+  <div class="info-content"></div><div class="info-buttons"><button class="info-ok" style="background-color: rgb(30, 135, 210); color: white">OK</button></div>
+</div></div>
+<script>
+  // Records whether the site's own delegated handlers ever see our elements.
+  window.siteLeaks = [];
+  document.body.addEventListener("click", (e) => {
+    const cm = e.target.closest(".contextMenu .item");
+    if (cm) siteLeaks.push("contextMenu:" + (cm.dataset.act || "?"));
+    const fa = e.target.closest(".friend-list .action");
+    if (fa) siteLeaks.push("friend:" + (fa.dataset.action || "?"));
+  });
+
+  let friends = [["Kody", "offline"], ["Alice", "offline"], ["Bob", "active"]];
+  function renderFriends() {
+    const root = document.getElementById("accepted_friends");
+    root.innerHTML = "";
+    for (const [n, s] of friends)
+      root.insertAdjacentHTML("beforeend",
+        `<div class='${s}'><div class='friend'><b>${n}</b></div><div class='actions'>` +
+        `<div data-action='chat' data-username='${n}' class='action'><i class='icon-chat'></i></div>` +
+        `<div data-action='remove' data-username='${n}' class='action'><i class='icon-friend-remove'></i></div></div></div>`);
+  }
+  renderFriends();
+
+  window.mock = {
+    setFriend(name, status) {
+      friends = friends.map(([n, s]) => [n, n === name ? status : s]);
+      renderFriends(); // the site rebuilds the whole list
+    },
+    chat(room, id, author, text) {
+      document.querySelector(`.chat-${room} .chat-container`).insertAdjacentHTML("beforeend",
+        `<div id="chat_${id}" data-chat-author="${author}" class="msg"><span class="chat-time">2:00</span>` +
+        `<a href="#user,${author}"><b data-name="${author}">${author}</b></a>: ${text}</div>`);
+    },
+    pm(id, author, text, outgoing) {
+      document.querySelector(".chat-3 .chat-container").insertAdjacentHTML("beforeend",
+        `<div id="chat_${id}" data-chat-author="${outgoing ? "Tester" : author}" class="msg"><span class="pm-participants">` +
+        `<a href="#user,${author}"><b data-name="${author}" class="superuser pm${outgoing ? " pm-outgoing" : ""}">${outgoing ? "To" : "From"}: ${author}:</b></a></span> ` +
+        `<span class="pm-body">${text}</span></div>`);
+    },
+    openMenu(name) {
+      const m = document.querySelector(".contextMenu");
+      m.querySelector(".title").textContent = name;
+      m.style.display = "block";
+    },
+  };
+</script>
+</body></html>

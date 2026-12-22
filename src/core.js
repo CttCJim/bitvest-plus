@@ -31,15 +31,21 @@
 
   function set(key, value) {
     settings[key] = value;
-    listeners.forEach((fn) => fn(key, value));
+    listeners.slice().forEach((fn) => fn(key, value));
     ext.storage.local.set({ [key]: value }).catch((err) =>
       console.warn("[Bitvest Plus] could not save settings", err)
     );
   }
 
   // Run fn(value) whenever `key` changes, here or in another bitvest tab.
+  // Returns a function that stops listening.
   function onChange(key, fn) {
-    listeners.push((k, v) => k === key && fn(v));
+    const listener = (k, v) => k === key && fn(v);
+    listeners.push(listener);
+    return () => {
+      const i = listeners.indexOf(listener);
+      if (i >= 0) listeners.splice(i, 1);
+    };
   }
 
   // Keep other open bitvest tabs in step when a setting changes in one.
@@ -48,7 +54,7 @@
     for (const [key, { newValue }] of Object.entries(changes)) {
       if (!(key in defaults) || settings[key] === newValue) continue;
       settings[key] = newValue ?? defaults[key];
-      listeners.forEach((fn) => fn(key, settings[key]));
+      listeners.slice().forEach((fn) => fn(key, settings[key]));
     }
   });
 
@@ -83,14 +89,122 @@
     );
   }
 
+  // ------------------------------------------------------------------ alerts
+
+  define("alertWhenFocused", false);
+  define("alertSilent", false); // read by the background script
+
+  function isFocused() {
+    return !document.hidden && document.hasFocus();
+  }
+
+  // Show a desktop alert through the background script. `key` identifies the
+  // event, so several bitvest tabs reporting it produce one alert; `slot`
+  // groups alerts that should replace each other (e.g. per sender).
+  function notify({ key, slot, title, message }) {
+    if (!settings.alertWhenFocused && isFocused()) return;
+    ext.runtime.sendMessage({ type: "notify", key, slot, title, message }).catch(() => {
+      // Extension reloaded or updated; this page's copy is orphaned.
+    });
+  }
+
+  // --------------------------------------------------------------- name lists
+  // Settings that hold usernames. Names keep their case for display and are
+  // compared case-insensitively.
+
+  const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+  function hasName(key, name) {
+    return settings[key].some((n) => sameName(n, name));
+  }
+
+  function setName(key, name, on) {
+    const list = settings[key].filter((n) => !sameName(n, name));
+    if (on) list.push(name);
+    list.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    set(key, list);
+  }
+
+  // Strips the "[TIP] " prefix Bitvest puts on tip senders.
+  const cleanName = (name) => (name || "").replace(/^\[TIP\]\s*/i, "").trim();
+
+  // ------------------------------------------------------------------- icons
+
+  const EYE_OPEN_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.1 1.2 11.4a1.1 1.1 0 0 0 0 1.2C2.7 14.9 6.5 19 12 19s9.3-4.1 10.8-6.4a1.1 1.1 0 0 0 0-1.2C21.3 9.1 17.5 5 12 5zm0 11.2A4.2 4.2 0 1 1 12 7.8a4.2 4.2 0 0 1 0 8.4zm0-6.4a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z"/></svg>';
+  const EYE_CLOSED_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 3.5 3.5 2.1l18.4 18.4-1.4 1.4-3.3-3.3A11.5 11.5 0 0 1 12 19C6.5 19 2.7 14.9 1.2 12.6a1.1 1.1 0 0 1 0-1.2 18 18 0 0 1 4.3-4.6zm5 5A4.2 4.2 0 0 0 12.5 16l-1.7-1.7a2.2 2.2 0 0 1-1.1-1.1zM12 5c5.5 0 9.3 4.1 10.8 6.4a1.1 1.1 0 0 1 0 1.2 18.4 18.4 0 0 1-3.1 3.6l-3.5-3.5A4.2 4.2 0 0 0 11.3 7.9L8.9 5.5A11 11 0 0 1 12 5z"/></svg>';
+
+  // ------------------------------------------------------------------- modal
+  // A popup that looks like Bitvest's own (#modal-back / #info-box). We don't
+  // reuse the site's element, since it resets it on close; instead the
+  // current theme's colours are copied from it each time ours opens.
+
+  function themeFrom(selector, props) {
+    const node = document.querySelector(selector);
+    if (!node) return {};
+    const cs = getComputedStyle(node);
+    return Object.fromEntries(props.map((p) => [p, cs.getPropertyValue(p)]));
+  }
+
+  function modal({ title, body, okLabel = "OK", onClose }) {
+    const close = () => {
+      back.remove();
+      window.removeEventListener("keydown", onKey, true);
+      onClose?.();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    };
+
+    const closeBtn = el("div", { className: "bvplus-modal-close", title: "Close" });
+    closeBtn.innerHTML = '<i class="icon-x"></i>';
+    closeBtn.addEventListener("click", close);
+    const ok = el("button", { type: "button", className: "btn blue bvplus-modal-ok", textContent: okLabel });
+    ok.addEventListener("click", close);
+
+    const box = el(
+      "div",
+      { className: "bvplus-modal-box" },
+      el("div", { className: "bvplus-modal-title" }, el("span", { textContent: title }), closeBtn),
+      el("div", { className: "bvplus-modal-content" }, body),
+      el("div", { className: "bvplus-modal-buttons" }, ok)
+    );
+    // role=dialog also makes Bitvest pause its keyboard shortcuts while open.
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", title);
+    const back = el("div", { className: "bvplus-modal-back" }, box);
+    back.addEventListener("mousedown", (e) => e.target === back && close());
+
+    Object.assign(box.style, themeFrom("#info-box", ["background-color", "color", "box-shadow"]));
+    Object.assign(
+      box.querySelector(".bvplus-modal-title").style,
+      themeFrom("#info-box .info-title", ["background-color", "color"])
+    );
+    Object.assign(ok.style, themeFrom("#info-box .info-ok", ["background-color", "color", "border"]));
+
+    document.body.append(back);
+    // On window, so it runs before Bitvest's own Escape handlers on document.
+    window.addEventListener("keydown", onKey, true);
+    return { close, box };
+  }
+
   // ---------------------------------------------------------------- features
   // Each feature adds rows to a panel group and an optional start function.
 
-  const groups = { utilities: [], settings: [] }; // arrays of () => Node
+  const groups = { utilities: [], settings: [] }; // rows: () => Node, in order
   const starters = [];
 
-  function addRow(group, buildRow) {
-    groups[group].push(buildRow);
+  // Rows show in `order`, then in the order they were added.
+  function addRow(group, buildRow, order = 50) {
+    buildRow.order = order;
+    const rows = groups[group];
+    rows.push(buildRow);
+    rows.sort((a, b) => a.order - b.order);
   }
 
   function onStart(fn) {
@@ -108,6 +222,25 @@
     }
   }
 
+  addRow(
+    "settings",
+    () =>
+      switchRow(
+        "alertSilent",
+        "Silent alerts",
+        "Desktop alerts without the Windows sound (Chrome and Edge). In Firefox, mute browser alerts in Windows' notification settings."
+      ),
+    91
+  );
+  addRow("settings", () =>
+    switchRow(
+      "alertWhenFocused",
+      "Alert even when Bitvest is in focus",
+      "Show desktop alerts while you're looking at the Bitvest tab, too."
+    ),
+    90
+  );
+
   globalThis.BVPlus = {
     ext,
     settings,
@@ -116,6 +249,14 @@
     onChange,
     el,
     switchRow,
+    isFocused,
+    notify,
+    hasName,
+    setName,
+    cleanName,
+    EYE_OPEN_SVG,
+    EYE_CLOSED_SVG,
+    modal,
     groups,
     addRow,
     onStart,
