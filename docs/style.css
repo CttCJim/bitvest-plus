@@ -383,3 +383,11 @@ section { padding: 88px 0; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* A lone card on the last row of three spans the row. */
+@media (min-width: 901px) {
+  .card:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

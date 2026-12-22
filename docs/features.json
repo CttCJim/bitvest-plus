@@ -1,0 +1,95 @@
+{
+  "_about": "The one list of Bitvest Plus features. scripts/sync-features.mjs writes the README's feature list and the website's feature cards from it, and fails if a row in the Plus panel (a switchRow or selectRow label in src/) isn't listed here, or if a name here no longer matches a panel row. Names must match the panel labels exactly.",
+
+  "utilities": [
+    {
+      "name": "Quest Auto-Start",
+      "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. One open tab handles each start, a failed start waits 5 minutes before retrying, and a status line shows progress."
+    },
+    {
+      "name": "Friend online alerts",
+      "details": "a desktop alert when a friend you're watching comes online. Pick friends with the eye beside their PM icon in Friends, or with Watch / Unwatch in the chat right-click menu."
+    },
+    {
+      "name": "Chat watch",
+      "details": "a desktop alert when someone on your watch list chats in a public room. Edit the list in a Bitvest-style popup, or right-click a name in chat."
+    },
+    {
+      "name": "PM alerts",
+      "details": "a desktop alert for a PM while the Bitvest tab isn't in focus."
+    },
+    {
+      "name": "Flash tab on new PMs",
+      "details": "the tab title alternates with \"(N) PM from X\" and the favicon shows a red unread-count badge until you come back."
+    },
+    {
+      "name": "Flash taskbar on new PMs",
+      "details": "flashes the browser's taskbar button."
+    },
+    {
+      "name": "PM count on toolbar button",
+      "details": "the unread count on the Bitvest Plus button."
+    },
+    {
+      "name": "Convert Comparison",
+      "details": "on the Account tab, the token convert worth the most at the current amount gets a green glow and the one worth the least a red outline (Bitvest's own tier colours stay), with the value in your currency on hover. A **Compare converts** row under Exchange opens a popup with all five converts and its own slider, so you can compare at any amount without moving Bitvest's. It only reads the amounts Bitvest has already worked out; it never presses a convert button. Prices are fetched by the extension at most once a minute."
+    }
+  ],
+
+  "settings": [
+    { "names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon." },
+    { "names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]] },
+    { "names": [["Open My Bets by default", "on"]], "details": "the bet feed in the footer opens on My Bets instead of All Bets (logged in only; a tab you pick yourself is left alone)." },
+    { "names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]] },
+    { "names": [["Price source", null]], "details": "CoinGecko (default), Coinbase or Kraken. These need no API key. Only the coin prices are requested; nothing about you or your account is sent." },
+    { "names": [["Currency", null]], "details": "32 currencies, including Malaysian ringgit and Nigerian naira, or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD, EUR, GBP and AUD for all five coins) are greyed out with \"(not available from …)\", and a warning shows if your saved currency isn't offered by the source you pick." },
+    { "names": [["Alert even when Bitvest is in focus", "off"]] },
+    { "names": [["Silent alerts", "off"]], "details": "no Windows sound with alerts in Chrome and Edge. Firefox can't silence a single alert, so there the switch is greyed out with a note on muting Firefox in Windows' notification settings." }
+  ],
+
+  "_cards": "Feature cards on the website. Every utility above must be named in some card's covers.",
+  "cards": [
+    {
+      "title": "Quest Auto-Start",
+      "covers": ["Quest Auto-Start"],
+      "icon": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.3 3.3-1.4 1.4-3.9-3.9V6h2z",
+      "text": "Starts your daily quests the moment they're available. It reads the timer Bitvest already shows and clicks only the site's own Start button. It sends no requests of its own."
+    },
+    {
+      "title": "Convert Comparison",
+      "covers": ["Convert Comparison", "Highlight best convert", "Compare button on Account tab", "Price source", "Currency"],
+      "icon": "M7 7h11l-3-3 1.4-1.4L21.8 8l-5.4 5.4L15 12l3-3H7zm10 10H6l3 3-1.4 1.4L2.2 16l5.4-5.4L9 12l-3 3h11z",
+      "text": "See which token convert is worth the most in your own currency. The best one glows green and the worst gets a red outline. A compare popup with its own slider shows all five at any amount."
+    },
+    {
+      "title": "Friend online alerts",
+      "covers": ["Friend online alerts", "Eye icons in Friends list", "Right-click menu item"],
+      "icon": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z",
+      "text": "A desktop alert when a friend you're watching logs in. Pick friends with the eye in your Friends list, or right-click a name in chat."
+    },
+    {
+      "title": "Chat watch",
+      "covers": ["Chat watch"],
+      "icon": "M4 4h16v12H7l-3 3zm4 5v2h8V9z",
+      "text": "Get pinged when someone on your watch list talks in a public room. Edit the list in a Bitvest-style popup."
+    },
+    {
+      "title": "PM alerts & flashing",
+      "covers": ["PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button"],
+      "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 0 0-4 0v.8A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
+      "text": "Desktop alerts for PMs while you're in another tab. The tab title and favicon flash, the taskbar button blinks, and the toolbar button shows your unread count."
+    },
+    {
+      "title": "My Bets by default",
+      "covers": ["Open My Bets by default"],
+      "icon": "M3 5h18v3H3zm0 5.5h18v3H3zM3 16h11v3H3z",
+      "text": "The bet feed in the footer opens on your own bets instead of All Bets. If you pick a tab yourself, it leaves that alone."
+    },
+    {
+      "title": "A switch for everything",
+      "covers": [],
+      "icon": "M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7zm10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+      "text": "Each feature, and each change it makes to Bitvest's pages, can be turned off on its own. If a Bitvest update moves something, that one feature steps aside quietly."
+    }
+  ]
+}

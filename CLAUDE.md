@@ -1,0 +1,21 @@
+# Bitvest Plus
+
+## Features must stay listed on the README and the website
+
+`docs/features.json` is the one list of features. The README's feature list
+(between the `features:start` / `features:end` markers) and the website's
+feature cards in `docs/index.html` (between `cards:start` / `cards:end`) are
+generated from it. Never edit those sections by hand.
+
+Whenever a change adds, removes, renames or changes what a feature or setting
+does (any `switchRow` / `selectRow` in `src/`), in the same change:
+
+1. Update `docs/features.json`. Names must match the panel labels exactly. A new
+   utility also needs a website card in `cards` (new, or added to an existing
+   card's `covers`).
+2. Run `node scripts/sync-features.mjs` to regenerate the README and site cards.
+3. Run `node scripts/sync-features.mjs --check`. It must pass.
+
+On every push to `main`, `.github/workflows/site.yml` regenerates both lists,
+commits any change, and deploys `docs/` to GitHub Pages. It fails if a panel row
+isn't in `features.json`, so a missed entry shows up as a failed run.
