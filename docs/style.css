@@ -245,7 +245,9 @@ section { padding: 88px 0; }
 /* ---------- Features ---------- */
 .features h2, .install h2 { font-size: clamp(30px, 3.6vw, 42px); text-align: center; }
 .section-lede { margin: 12px auto 44px; max-width: 36em; color: var(--muted); text-align: center; font-size: 17px; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+/* Cards wrap in rows of --cols, all the same width; a short last row is centred. */
+.grid { --cols: 3; --gap: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+.grid > .card { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); }
 .card {
   padding: 26px;
   border-radius: var(--radius);
@@ -370,12 +372,13 @@ section { padding: 88px 0; }
   .hero { grid-template-columns: 1fr; gap: 64px; }
   .mock { transform: none; }
   .toast { right: 8px; }
-  .grid { grid-template-columns: 1fr 1fr; }
+  .grid { --cols: 2; }
 }
 @media (max-width: 640px) {
   section { padding: 64px 0; }
   .nav nav a:not(.icon-link) { display: none; }
-  .grid, .promise { grid-template-columns: 1fr; }
+  .grid { --cols: 1; }
+  .promise { grid-template-columns: 1fr; }
   .promise-item + .promise-item { border-left: 0; border-top: 1px solid var(--line); }
   .support { flex-direction: column; text-align: center; }
 }
@@ -384,10 +387,3 @@ section { padding: 88px 0; }
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* A lone card on the last row of three spans the row. */
-@media (min-width: 901px) {
-  .card:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
-}
-@media (min-width: 641px) and (max-width: 900px) {
-  .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
