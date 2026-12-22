@@ -37,7 +37,7 @@
         "src/core.js",
         "src/favicon.js",
         "src/quests.js",
-        "src/mybets.js",
+        "src/feedtab.js",
         "src/convert.js",
         "src/friends.js",
         "src/chatwatch.js",

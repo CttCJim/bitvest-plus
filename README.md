@@ -65,8 +65,9 @@ feature stays out of the way instead of erroring.
 **Settings**
 - **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
 - **Eye icons in Friends list** (on) and **Right-click menu item** (on).
-- **Open My Bets by default** (on): the bet feed in the footer opens on My Bets
-  instead of All Bets (logged in only; a tab you pick yourself is left alone).
+- **Remember bet feed tab** (on): the bet feed in the footer opens on the tab
+  you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the
+  extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest.
 - **Highlight best convert** (on) and **Compare button on Account tab** (on).
 - **Price source**: CoinGecko (default), Coinbase or Kraken. These need no API
   key. Only the coin prices are requested; nothing about you or your account is
@@ -97,7 +98,7 @@ src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar ba
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
-src/mybets.js        Open the bet feed on My Bets
+src/feedtab.js       Remember the bet feed tab
 src/convert.js       Convert Comparison (highlight, Compare row and popup)
 src/page-bridge.js   Runs in the page itself to read the convert amounts Bitvest stores
 src/friends.js       Friend online alerts and the Friends-list eyes

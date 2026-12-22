@@ -39,7 +39,7 @@
   "settings": [
     { "names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon." },
     { "names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]] },
-    { "names": [["Open My Bets by default", "on"]], "details": "the bet feed in the footer opens on My Bets instead of All Bets (logged in only; a tab you pick yourself is left alone)." },
+    { "names": [["Remember bet feed tab", "on"]], "details": "the bet feed in the footer opens on the tab you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest." },
     { "names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]] },
     { "names": [["Price source", null]], "details": "CoinGecko (default), Coinbase or Kraken. These need no API key. Only the coin prices are requested; nothing about you or your account is sent." },
     { "names": [["Currency", null]], "details": "32 currencies, including Malaysian ringgit and Nigerian naira, or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD, EUR, GBP and AUD for all five coins) are greyed out with \"(not available from …)\", and a warning shows if your saved currency isn't offered by the source you pick." },
@@ -80,10 +80,10 @@
       "text": "Desktop alerts for PMs while you're in another tab. The tab title and favicon flash, the taskbar button blinks, and the toolbar button shows your unread count."
     },
     {
-      "title": "My Bets by default",
-      "covers": ["Open My Bets by default"],
+      "title": "Remembers your bet feed",
+      "covers": ["Remember bet feed tab"],
       "icon": "M3 5h18v3H3zm0 5.5h18v3H3zM3 16h11v3H3z",
-      "text": "The bet feed in the footer opens on your own bets instead of All Bets. If you pick a tab yourself, it leaves that alone."
+      "text": "The bet feed in the footer opens on whichever tab you picked last, whether that's All Bets, My Bets or High Rollers, instead of resetting every time you load Bitvest."
     },
     {
       "title": "A switch for everything",
