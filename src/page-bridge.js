@@ -1,10 +1,11 @@
 // Bitvest Plus page helper. Runs in the page's own JavaScript world (the
 // manifest's "world": "MAIN"), because only there can it use Bitvest's jQuery.
-// It does three things for the extension's other scripts, and only when asked:
+// It does these things for the extension's other scripts, and only when asked:
 // - reads the exact convert amounts Bitvest stored on each .exchange-button;
 // - runs a chat command (like "/tip name") through Bitvest's own hidden chat
 //   form, #nullChat, the same way the site's Friends-list tip button does;
 // - after the tip button opened the tip form, reports a tip Bitvest confirmed;
+// - after Quest Auto-Start clicked Start, reports Bitvest's answer;
 // - gives our hover text Bitvest's own tooltips (Bootstrap's, as Bitvest sets
 //   them up), built on first hover just as Bitvest builds its own.
 //
@@ -85,6 +86,34 @@
       document.dispatchEvent(new CustomEvent("bvplus:tip-sent", { detail: JSON.stringify(sent) }));
     });
   }
+
+  // Quests: Quest Auto-Start asks just before it clicks Start, and gets
+  // Bitvest's reply to that start_quest request (success and message).
+  let questArmed = false;
+  function watchQuests() {
+    const $ = window.jQuery;
+    if (watchQuests.done || typeof $ !== "function" || typeof $(document).ajaxSuccess !== "function") return;
+    watchQuests.done = true;
+    const isQuest = (opts) =>
+      typeof opts?.data === "string" && new URLSearchParams(opts.data).get("act") === "start_quest";
+    const report = (reply) => {
+      questArmed = false;
+      document.dispatchEvent(new CustomEvent("bvplus:quest-reply", { detail: JSON.stringify(reply) }));
+    };
+    $(document).ajaxSuccess((e, xhr, opts, reply) => {
+      if (!questArmed || !isQuest(opts)) return;
+      const ok = !!(reply && reply.success && reply.success !== -1 && reply.success !== "-1");
+      const msg = Array.isArray(reply?.msg) ? reply.msg[0] : reply?.msg;
+      report({ ok, msg: typeof msg === "string" ? msg.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "" });
+    });
+    $(document).ajaxError((e, xhr, opts) => {
+      if (questArmed && isQuest(opts)) report({ ok: false, msg: "no answer from Bitvest" });
+    });
+  }
+  document.addEventListener("bvplus:quest-watch", () => {
+    watchQuests();
+    questArmed = true;
+  });
 
   // ----------------------------------------------------------------- tooltips
   const TOOLTIP = "[data-bvplus-tooltip]";

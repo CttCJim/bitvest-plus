@@ -104,13 +104,14 @@
   const store = new WeakMap();
   // jQuery stand-in: .data(), and just enough of .val/.trigger/ajax hooks for
   // the page helper. Enter in a form sends it, as on Bitvest.
-  const ajaxHooks = { send: [], success: [] };
+  const ajaxHooks = { send: [], success: [], error: [] };
   const $ = (el) => ({
     data: (k, v) => (v === undefined ? store.get(el)?.[k] : (store.set(el, { ...store.get(el), [k]: v }), undefined)),
     val: (v) => (el.value = v),
     trigger: (ev) => ev.type === "keydown" && ev.keyCode === 13 && mockEnter(el.closest("form")),
     ajaxSend: (fn) => ajaxHooks.send.push(fn),
     ajaxSuccess: (fn) => ajaxHooks.success.push(fn),
+    ajaxError: (fn) => ajaxHooks.error.push(fn),
     // Bootstrap 3 tooltip, as far as Bitvest uses it: on setup the title moves
     // to data-original-title; enter() shows a .tooltip in <body>.
     tooltip: (opt) => {
@@ -171,6 +172,24 @@
       ajaxHooks.success.forEach((f) => f({}, xhr, { data }, reply));
     }, 50);
   };
+  // Bitvest's Start button: its delegated .submit handler posts the form,
+  // except while its quick login is still pending at page load. The reply
+  // comes from mock.questReply; a success resets the timer a moment later
+  // (or not, with mock.questTimerLate, as when the next poll is slow).
+  window.questStarts = 0;
+  document.body.addEventListener("click", (e) => {
+    const form = e.target.closest("form")?.querySelector('[name="act"][value="start_quest"]')?.form;
+    if (!form || !e.target.closest(".submit")) return;
+    if (document.documentElement.classList.contains("bv-fast-login")) return;
+    questStarts++;
+    const data = "act=start_quest&diff=0", xhr = {}, reply = mock.questReply;
+    ajaxHooks.send.forEach((f) => f({}, xhr, { data }));
+    setTimeout(() => {
+      if (reply === "error") return ajaxHooks.error.forEach((f) => f({}, xhr, { data }));
+      ajaxHooks.success.forEach((f) => f({}, xhr, { data }, reply));
+      if (reply.success && !mock.questTimerLate) mock.setQuestTimer("23:59");
+    }, 50);
+  });
   const tier = (n) => (n >= 1e6 ? ["green", 1.1] : n >= 75e4 ? ["teal", 1.04] : n >= 5e5 ? ["blue", 1] : n >= 25e4 ? ["purple", 0.96] : n >= 1e5 ? ["red", 0.6] : ["orange", 0.18333]);
   window.bh = (value) => {
     const n = Number(value);
@@ -190,6 +209,13 @@
   document.getElementById("exchange-tokens").addEventListener("input", (e) => bh(e.target.value));
 
   window.mock = {
+    questReply: { success: 1, msg: "Your quests have started." },
+    questTimerLate: false,
+    // Like Bitvest, only writes when the value changes.
+    setQuestTimer(text) {
+      const t = document.querySelector(".quest-time-remaining");
+      if (t.textContent !== text) t.textContent = text;
+    },
     setFriend(name, status) {
       friends = friends.map(([n, s]) => [n, n === name ? status : s]);
       renderFriends(); // the site rebuilds the whole list

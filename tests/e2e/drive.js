@@ -363,6 +363,63 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await forget();
   await clearNotes();
 
+  // --- Quest Auto-Start
+  const questStatus = () => statusOf("Quest Auto-Start");
+  const starts = () => P("questStarts");
+  const lookAgain = () => P("document.dispatchEvent(new Event('visibilitychange')), true"); // as when the tab comes back into view
+  const freshClaim = () => ev(ss, "chrome.storage.local.remove(['questClaimAt', 'questLastStartedAt']).then(() => true)");
+  await freshClaim();
+  check("Quest Auto-Start off by default", (await questStatus()) === "Off", await questStatus());
+  await toggle("Quest Auto-Start");
+  await sleep(200);
+  check("shows the time to the next quests", (await questStatus()) === "Next quests in 5:00.", await questStatus());
+  await toggle("Quest Auto-Start");
+  await P("document.body.classList.remove('logged-in'); mock.questReply = { success: 0, msg: 'not yet' }; true");
+  await toggle("Quest Auto-Start");
+  await sleep(200);
+  check("before Bitvest marks you logged in, it waits", (await questStatus()) === "Log in to Bitvest to use this.", await questStatus());
+  await P("document.body.classList.add('logged-in'); true");
+  await sleep(200);
+  check("and picks up as soon as Bitvest does", (await questStatus()) === "Next quests in 5:00.", await questStatus());
+  await P("document.documentElement.classList.add('bv-fast-login'); mock.setQuestTimer('0:00'); true");
+  await sleep(300);
+  check("waits while Bitvest finishes logging in", (await questStatus()).startsWith("Waiting for Bitvest to finish logging in") && (await starts()) === 0, await questStatus());
+  // Login done, but the timer already reads 0:00, so Bitvest never writes it
+  // again: only the regular look finds it.
+  await P("document.documentElement.classList.remove('bv-fast-login'); mock.questReply = { success: 0, msg: 'You must wait <b>2</b> hours.' }; true");
+  await lookAgain();
+  await sleep(400);
+  check("timer already at 0:00 still gets started", (await starts()) === 1, String(await starts()));
+  check("Bitvest's refusal shown", (await questStatus()).startsWith('Couldn\'t start quests: Bitvest said "You must wait 2 hours."'), await questStatus());
+  await lookAgain();
+  await sleep(300);
+  check("no retry straight after a refusal", (await starts()) === 1, String(await starts()));
+  // Switch off and on to retry now; this time it works, but the timer resets late.
+  await toggle("Quest Auto-Start");
+  await freshClaim();
+  await P("mock.questReply = { success: 1, msg: 'Your quests have started.' }; mock.questTimerLate = true; true");
+  await toggle("Quest Auto-Start");
+  await sleep(400);
+  check("started on switching on", (await starts()) === 2, String(await starts()));
+  check("waits for the timer after Bitvest said yes", (await questStatus()).startsWith("Quests started."), await questStatus());
+  await lookAgain();
+  await sleep(300);
+  check("no second start while the timer catches up", (await starts()) === 2, String(await starts()));
+  await P("mock.setQuestTimer('23:59'); true");
+  await sleep(200);
+  check("then shows the next time and when it started", /^Next quests in 23:59\. Last auto-started /.test(await questStatus()), await questStatus());
+  // Bitvest replaced the timer element: found again on the next look.
+  await P("(() => { const old = document.querySelector('.quest-time-remaining'); const n = old.cloneNode(); n.textContent = '1:02:30'; old.replaceWith(n); return true })()");
+  await lookAgain();
+  await sleep(200);
+  check("finds a replaced timer and reads H:MM:SS", (await questStatus()).startsWith("Next quests in 1:02:30."), await questStatus());
+  await P("mock.setQuestTimer('0:00:30'); true");
+  await sleep(200);
+  check("30 seconds left isn't ready yet", (await starts()) === 2 && (await questStatus()).startsWith("Next quests in 0:00:30."), await questStatus());
+  await toggle("Quest Auto-Start");
+  await P("mock.setQuestTimer('5:00'); mock.questTimerLate = false; true");
+  await freshClaim();
+
   // --- Chat timestamps
   const stampOf = (sel) => P(`document.querySelector(${JSON.stringify(sel)} + ' .bvplus-chat-time')?.textContent ?? null`);
   const expectStamp = (sec) => P(`'[' + new Date(${sec} * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '] '`);
