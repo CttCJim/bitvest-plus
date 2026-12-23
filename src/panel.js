@@ -98,7 +98,7 @@
       el(
         "div",
         { className: "title" },
-        "Bitvest Plus",
+        el("span", { className: "bvplus-title-text", textContent: "Bitvest Plus" }),
         el(
           "span",
           { className: "bvplus-corner" },

@@ -24,20 +24,31 @@
   fill: currentColor;
 }
 
-/* Brand icon links in the panel title bar's right-hand corner. The title is
-   absolutely positioned by the site, so it anchors this. Sizes are in em so
-   they follow the title's font size (larger on the mobile layout). */
+/* Panel title bar: the title sits in the middle while there's room, and moves
+   left to make way for the icons in a narrow panel (cut short with "…" only if
+   even that isn't enough). Sizes are in em so they follow the title's font
+   size (larger on the mobile layout). */
+.section.bvplus > .title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+}
+.section.bvplus > .title .bvplus-title-text {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .section.bvplus > .title .bvplus-corner {
-  position: absolute;
-  top: 0;
-  right: 0.35em;
-  bottom: 0;
+  grid-column: 3;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.1em;
+  padding: 0 0.35em 0 0.3em;
 }
 .section.bvplus .bvplus-icon-link {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 1.5em;

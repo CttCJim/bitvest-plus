@@ -395,6 +395,33 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   check("alpha notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-alpha')"));
   check("alpha notice wording", (await P("document.querySelector('.bvplus-alpha').textContent")) === "Alpha: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.", await P("document.querySelector('.bvplus-alpha').textContent"));
   check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && !document.querySelector('.bvplus-alpha button') })()"));
+  // The title bar at Bitvest's own sizes: [panel width, title font, title height].
+  // 340 is a normal window, 490 a wide one, 591 the mobile layout, 325 with a scrollbar.
+  const titleBar = (w, font, h) => P(`(() => {
+    const s = document.querySelector(".section.bvplus"), was = s.getAttribute("style"), t = s.querySelector(":scope > .title");
+    s.style.cssText = "position:relative;width:${w}px";
+    t.style.cssText = "position:absolute;top:0;left:0;width:100%;height:${h}px;font:700 ${font}px/${h}px Arial;text-align:center";
+    t.scrollIntoView({ block: "center" });
+    const text = t.querySelector(".bvplus-title-text"), range = document.createRange();
+    range.selectNodeContents(text);
+    const bar = t.getBoundingClientRect(), name = range.getBoundingClientRect(), icons = [...t.querySelectorAll(".bvplus-corner > *")];
+    const boxes = icons.map((i) => i.getBoundingClientRect());
+    const out = {
+      whole: text.scrollWidth <= text.clientWidth + 1 && name.left >= bar.left,
+      apart: name.right <= boxes[0].left && boxes.every((b, i) => !i || b.left >= boxes[i - 1].right),
+      inside: boxes.at(-1).right <= bar.right,
+      clickable: icons.length === 4 && icons.every((i, n) => i.contains(document.elementFromPoint(boxes[n].x + boxes[n].width / 2, boxes[n].y + boxes[n].height / 2))),
+      off: Math.abs((name.left + name.right) / 2 - (bar.left + bar.right) / 2),
+    };
+    was === null ? s.removeAttribute("style") : s.setAttribute("style", was);
+    t.removeAttribute("style");
+    return out;
+  })()`);
+  for (const [w, font, h] of [[325, 24, 40], [340, 24, 40], [355, 24, 40], [490, 24, 40], [591, 40, 80]]) {
+    const b = await titleBar(w, font, h);
+    check(`title bar at ${w}px: title whole, clear of four clickable icons`, b.whole && b.apart && b.inside && b.clickable, JSON.stringify(b));
+    if (w === 490) check("…and the title is centred where there's room", b.off < 1, String(b.off));
+  }
   const sentBefore = await P("chatCommands.length");
   await P("document.querySelector('.bvplus-bug-report').click(), true");
   await sleep(150);
@@ -1068,6 +1095,16 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   await P(`mock.setQuestList([["Win at 9x or higher on Foo", "0 / 52", "incomplete"], ["Satoshis won", "1 / 5", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"]]); true`);
   await sleep(400);
   check("Report button only on a quest type nobody has seen", JSON.stringify(await reportBtns()) === "[true,false,false]", JSON.stringify(await reportBtns()));
+  // Bitvest's rows with no quests in them read "None", "0 / 0".
+  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'None'; document.querySelector('.quest-1-value').textContent = '0 / 0'; true");
+  await sleep(300);
+  check("…and it goes when the row becomes empty", JSON.stringify(await reportBtns()) === "[false,false,false]", JSON.stringify(await reportBtns()));
+  await P(`mock.setQuestList([["None", "0 / 0", "incomplete"], ["None", "0 / 0", "incomplete"], ["None", "0 / 0", "incomplete"]]); true`);
+  await sleep(300);
+  check("no Report button on empty quest rows", JSON.stringify(await reportBtns()) === "[false,false,false]", JSON.stringify(await reportBtns()));
+  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 9x or higher on Foo'; document.querySelector('.quest-1-value').textContent = '0 / 52'; true");
+  await sleep(300);
+  check("…and it comes when an unknown quest fills the row", JSON.stringify(await reportBtns()) === "[true,false,false]", JSON.stringify(await reportBtns()));
   const pmsBefore = (await pms()).length;
   await P("document.querySelector('.quest-1 .bvplus-report').click(), true");
   await sleep(150);

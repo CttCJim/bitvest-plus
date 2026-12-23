@@ -1124,7 +1124,10 @@
 
   function paintReport(row, quest, nameCell, name, recipe) {
     let button = nameCell.querySelector(".bvplus-report");
-    if (!settings[KEY] || !name || recipe || knownType(name) || reported(name)) {
+    // With no quests yet, Bitvest's rows read "None" and "0 / 0".
+    const value = row.querySelector(`.quest-${quest}-value`)?.textContent || "";
+    const empty = !name || /^none$/i.test(name) || /\/\s*0\s*$/.test(value);
+    if (!settings[KEY] || empty || recipe || knownType(name) || reported(name)) {
       button?.remove();
       return;
     }
