@@ -66,6 +66,25 @@ feature stays out of the way instead of erroring.
   2 (default), 4 or 8 hours.
 - **Alarm sound**: a sound with each chain alarm (Bell by default), played in
   one Bitvest tab, with a Play it button to hear it.
+- **Quest assist**: an Assist button on daily quests with a known low-risk way
+  to finish them. It explains what it will set, and on Start fills in Bitvest's
+  own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it,
+  sized to what's left of the quest. It stops that Auto-Bet the moment the quest
+  turns complete, and never touches an Auto-Bet you started. It covers Dice,
+  Slots, Plinko, Bit Spin, Keno and Blackjack quests, and lets you pick where a
+  quest trades speed for cost (Keno winning bets: fastest or cheapest), and for
+  quests to bet or win an amount on Dice it lets you pick the bet size, showing
+  what the run will likely cost. Run all does every assistable quest in a row,
+  stricter goals first, with tick boxes, reading each one's progress again
+  before its turn. A Tip button gives the known setup for quests it can't run
+  yet, and the Quest guide shows every known quest type, with a number you
+  choose to try one. A quest type it has never seen gets a Report button
+  instead, which (after you confirm) PMs its name and progress to the author so
+  a setup can be worked out
+- **Custom rows**: (set purple rows, under Quest assist) some quests go much
+  faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
+  Spin 7.77x). Quest assist can set your purple row for the run and put yours
+  back afterwards, or stick to Bitvest's default rows.
 - **Faucet alerts**: one switch for knowing when your faucet can be claimed,
   with these options under it. It watches Bitvest's own Next Faucet countdown,
   Faucet Size and TOK balance, so it sends no requests.

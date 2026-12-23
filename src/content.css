@@ -82,6 +82,28 @@ button.bvplus-icon-link {
   font-weight: normal;
   cursor: pointer;
 }
+.bvplus-tip-note .bvplus-tip-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 4px 0 0 18px;
+}
+.bvplus-tip-note .bvplus-tip-mode {
+  width: auto;
+}
+.bvplus-tip-note .bvplus-tip-text {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.bvplus-tip-note .bvplus-tip-preview {
+  flex: 1 1 160px;
+  opacity: 0.75;
+  font-style: italic;
+}
+.bvplus-tip-note [hidden] {
+  display: none !important;
+}
 
 /* Settings */
 .section.bvplus .bvplus-heading {
@@ -284,6 +306,16 @@ button.bvplus-icon-link {
   min-width: 100px;
   font-size: 22px;
   font-weight: 700;
+}
+
+.bvplus-modal-cancel {
+  height: 40px;
+  min-width: 100px;
+  margin-right: 8px;
+  font-size: 18px;
+  background: rgba(127, 127, 127, 0.35);
+  color: inherit;
+  border: 0;
 }
 
 /* Watch-list editor inside the popup. */
@@ -766,4 +798,108 @@ body.light .bvplus-session-pop {
   flex: 1;
   overflow: auto;
   padding: 8px 10px;
+}
+
+/* Quest assist: the button on a quest's row, and its popup. */
+.bvplus-assist,
+.bvplus-report {
+  margin-left: 6px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 3px;
+  background: #1e87d2;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.bvplus-assist.bvplus-assist-tip {
+  background: #7f8c8d;
+}
+.bvplus-assist.bvplus-assist-running {
+  background: #2e9d4f;
+}
+.bvplus-report {
+  background: #8e44ad;
+}
+.bvplus-assist-list {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  font-weight: normal;
+}
+.bvplus-assist-note {
+  font-size: 12px;
+  font-weight: normal;
+  opacity: 0.8;
+}
+
+/* Quest guide and assist popups: label column + control. */
+.bvplus-field {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  font-weight: normal;
+}
+.bvplus-field[hidden] {
+  display: none;
+}
+.bvplus-field > span {
+  white-space: nowrap;
+  font-weight: 700;
+}
+.bvplus-field select,
+.bvplus-field input {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+.bvplus-field .bvplus-guide-count {
+  width: 110px;
+}
+.bvplus-guide-detail {
+  font-weight: normal;
+  min-height: 60px;
+  margin: 4px 0;
+}
+.bvplus-guide-detail p {
+  margin: 6px 0;
+}
+.bvplus-guide-start {
+  justify-self: start;
+  min-width: 100px;
+  height: 34px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.bvplus-guide {
+  padding-bottom: 48px; /* room for the popup's own Close button */
+}
+
+/* Quest assist: Run all. */
+.bvplus-runall {
+  margin: 4px 0;
+  text-align: right;
+}
+.bvplus-runall-button {
+  font-size: 12px;
+  line-height: 22px;
+  padding: 0 10px;
+}
+.bvplus-runall-item label {
+  font-weight: 700;
+}
+.bvplus-runall-item .bvplus-assist-list {
+  margin-top: 2px;
+}
+
+/* Quest guide button on the Quest assist row. */
+.section.bvplus .bvplus-guide-open {
+  align-self: flex-start;
+  width: auto;
+  margin: 6px 0 0;
+  padding: 2px 12px;
 }

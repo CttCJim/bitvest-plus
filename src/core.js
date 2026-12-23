@@ -353,7 +353,8 @@
     return Object.fromEntries(props.map((p) => [p, cs.getPropertyValue(p)]));
   }
 
-  function modal({ title, body, okLabel = "OK", onClose }) {
+  // With `cancelLabel`, a second button closes it without `onOk`.
+  function modal({ title, body, okLabel = "OK", onClose, onOk, cancelLabel }) {
     const close = () => {
       back.remove();
       window.removeEventListener("keydown", onKey, true);
@@ -374,14 +375,21 @@
     closeBtn.innerHTML = '<i class="icon-x"></i>';
     closeBtn.addEventListener("click", close);
     const ok = el("button", { type: "button", className: "btn blue bvplus-modal-ok", textContent: okLabel });
-    ok.addEventListener("click", close);
+    ok.addEventListener("click", () => {
+      close();
+      onOk?.();
+    });
+    const cancel = cancelLabel
+      ? el("button", { type: "button", className: "btn bvplus-modal-cancel", textContent: cancelLabel })
+      : null;
+    cancel?.addEventListener("click", close);
 
     const box = el(
       "div",
       { className: "bvplus-modal-box" },
       el("div", { className: "bvplus-modal-title" }, el("span", { textContent: title }), closeBtn),
       el("div", { className: "bvplus-modal-content" }, body),
-      el("div", { className: "bvplus-modal-buttons" }, ok)
+      el("div", { className: "bvplus-modal-buttons" }, ...(cancel ? [cancel] : []), ok)
     );
     // role=dialog also makes Bitvest pause its keyboard shortcuts while open.
     box.setAttribute("role", "dialog");

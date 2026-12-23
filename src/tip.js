@@ -2,10 +2,12 @@
 // to Patreon. It opens Bitvest's own tip form ("/tip DarkneSS") and leaves the
 // rest to you: currency, amount, PIN and the Send button are all Bitvest's.
 //
-// We add a note to that form with a "Send a thank-you PM" box (remembered).
-// If it's ticked and Bitvest confirms the tip to DarkneSS, we send one PM from
-// you to CttCJim and DarkneSS with "/pm CttCJim,DarkneSS ...". The page helper
-// (page-bridge.js) runs both commands and reports the confirmed tip.
+// We add a note to that form with a "Send a thank-you PM" box, and a choice of
+// the default message or your own (all remembered). If the box is ticked and
+// Bitvest confirms the tip to DarkneSS, we send one PM from you to CttCJim and
+// DarkneSS with "/pm CttCJim,DarkneSS ...", by itself. The page helper
+// (page-bridge.js) runs both commands and reports the confirmed tip, with the
+// message the form had when it was sent.
 (() => {
   "use strict";
 
@@ -17,6 +19,18 @@
   const FORM_WAIT_MS = 8000;
 
   define("tipThanks", true);
+  define("tipThanksMode", "default"); // or "custom"
+  define("tipThanksText", "");
+
+  const MAX_MESSAGE = 200;
+  const defaultMessage = (amount) => `I just tipped you${amount ? " " + amount : ""} from Bitvest Plus!`;
+  // One line, no leading "/" (so it can't become a chat command), not too long.
+  const cleanMessage = (text) =>
+    String(text || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^\/+\s*/, "")
+      .slice(0, MAX_MESSAGE);
 
   const COIN_SVG =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="19" text-anchor="middle" font-size="21" font-weight="700" font-family="Arial, sans-serif">\u20bf</text></svg>';
@@ -43,7 +57,22 @@
   function placeNote(form) {
     if (!form || form.querySelector("#bvplus-tip-note")) return;
     const box = el("input", { type: "checkbox", checked: settings.tipThanks });
-    box.addEventListener("change", () => set("tipThanks", box.checked));
+    const mode = el("select", { className: "side-input input-sm bvplus-select bvplus-tip-mode" });
+    mode.append(el("option", { value: "default", textContent: "Default message" }), el("option", { value: "custom", textContent: "My own message" }));
+    mode.value = settings.tipThanksMode === "custom" ? "custom" : "default";
+    const text = el("input", {
+      type: "text",
+      maxLength: MAX_MESSAGE,
+      placeholder: "Your message",
+      className: "side-input input-sm bvplus-tip-text",
+      value: settings.tipThanksText || "",
+    });
+    const preview = el("div", { className: "bvplus-tip-preview" });
+    const amount = () => {
+      const q = (form.querySelector("[name=quantity]")?.value || "").trim();
+      const c = (form.querySelector("[name=currency]")?.value || "").toUpperCase();
+      return q ? [q, c].filter(Boolean).join(" ") : "";
+    };
     const note = el(
       "div",
       { id: "bvplus-tip-note", className: "bvplus-tip-note" },
@@ -52,9 +81,36 @@
         "label",
         { className: "bvplus-tip-thanks" },
         box,
-        el("span", { textContent: ` Send a thank-you PM: after the tip goes through, Bitvest Plus sends a PM from you to ${THANK.join(" and ")}.` })
-      )
+        el("span", { textContent: ` Send a thank-you PM: after the tip goes through, Bitvest Plus sends it from you to ${THANK.join(" and ")} by itself.` })
+      ),
+      el("div", { className: "bvplus-tip-message" }, mode, text, preview)
     );
+    // The custom message the PM will carry, or "" for the default one; the
+    // page helper reads it off the note when the tip is sent.
+    const paint = () => {
+      const custom = mode.value === "custom";
+      text.hidden = !custom;
+      preview.hidden = custom;
+      preview.textContent = `"${defaultMessage(amount())}"`;
+      mode.disabled = text.disabled = !box.checked;
+      note.dataset.message = custom ? cleanMessage(text.value) : "";
+    };
+    box.addEventListener("change", () => {
+      set("tipThanks", box.checked);
+      paint();
+    });
+    mode.addEventListener("change", () => {
+      set("tipThanksMode", mode.value);
+      paint();
+      if (mode.value === "custom") text.focus();
+    });
+    text.addEventListener("input", () => {
+      set("tipThanksText", text.value);
+      paint();
+    });
+    form.addEventListener("input", paint); // amount and currency, for the preview
+    form.addEventListener("change", paint);
+    paint();
     const send = form.querySelector("button.submit");
     send ? send.before(note) : form.append(note);
   }
@@ -67,7 +123,7 @@
     if (!tip.ours || !tip.thanks || tip.rainbot) return;
     if (String(tip.username).toLowerCase() !== TIP_TO.toLowerCase()) return;
     const amount = [tip.quantity, String(tip.currency).toUpperCase()].filter(Boolean).join(" ");
-    command(`/pm ${THANK.join(",")} I just tipped you${amount ? " " + amount : ""} from Bitvest Plus!`);
+    command(`/pm ${THANK.join(",")} ${cleanMessage(tip.message) || defaultMessage(amount)}`);
   });
 
   corner.push(() => {

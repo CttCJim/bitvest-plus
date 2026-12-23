@@ -19,6 +19,14 @@
       "details": "a sound with each chain alarm (Bell by default), played in one Bitvest tab, with a Play it button to hear it."
     },
     {
+      "name": "Quest assist",
+      "details": "an Assist button on daily quests with a known low-risk way to finish them. It explains what it will set, and on Start fills in Bitvest's own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it, sized to what's left of the quest. It stops that Auto-Bet the moment the quest turns complete, and never touches an Auto-Bet you started. It covers Dice, Slots, Plinko, Bit Spin, Keno and Blackjack quests, and lets you pick where a quest trades speed for cost (Keno winning bets: fastest or cheapest), and for quests to bet or win an amount on Dice it lets you pick the bet size, showing what the run will likely cost. Run all does every assistable quest in a row, stricter goals first, with tick boxes, reading each one's progress again before its turn. A Tip button gives the known setup for quests it can't run yet, and the Quest guide shows every known quest type, with a number you choose to try one. A quest type it has never seen gets a Report button instead, which (after you confirm) PMs its name and progress to the author so a setup can be worked out"
+    },
+    {
+      "name": "Custom rows",
+      "details": "(set purple rows, under Quest assist) some quests go much faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit Spin 7.77x). Quest assist can set your purple row for the run and put yours back afterwards, or stick to Bitvest's default rows."
+    },
+    {
       "name": "Faucet alerts",
       "details": "one switch for knowing when your faucet can be claimed, with these options under it. It watches Bitvest's own Next Faucet countdown, Faucet Size and TOK balance, so it sends no requests."
     },
@@ -122,6 +130,12 @@
       "covers": ["Quest Auto-Start"],
       "icon": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.3 3.3-1.4 1.4-3.9-3.9V6h2z",
       "text": "Starts your daily quests the moment they're available. It reads the timer Bitvest already shows and clicks only the site's own Start button. It sends no requests of its own."
+    },
+    {
+      "title": "Quest assist",
+      "covers": ["Quest assist", "Custom rows"],
+      "icon": "M9 11.2 6.8 9 5.4 10.4 9 14l9-9-1.4-1.4zM19 19H5V5h10V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8h-2z",
+      "text": "Finish daily quests the low-risk way. An Assist button sets up Bitvest's Auto-Bet in tokens for Dice, Slots, Plinko, Bit Spin, Keno or Blackjack, starts it, and stops it the moment the quest is done. Run all does them one after another, and the Quest guide shows the setup for every known quest."
     },
     {
       "title": "Quest chain alarm",

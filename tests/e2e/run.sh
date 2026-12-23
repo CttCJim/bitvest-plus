@@ -23,7 +23,7 @@ for _ in $(seq 1 40); do curl -sk https://127.0.0.1:8443/ >/dev/null && break; s
   --ignore-certificate-errors --load-extension="$(cygpath -w "$EXT" 2>/dev/null || echo "$EXT")" \
   --window-size=1600,900 https://bitvest.io/ >/dev/null 2>&1 & EDGE_PID=$!
 
-timeout 120 node "$HERE/drive.js"; STATUS=$?
+timeout 480 node "$HERE/drive.js"; STATUS=$?
 kill "$EDGE_PID" "$SERVER" 2>/dev/null
 # Edge's child processes on Windows: stop only those using this run's profile.
 command -v powershell >/dev/null && powershell -NoProfile -Command \

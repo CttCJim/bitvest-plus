@@ -35,6 +35,19 @@
     <tr><td>Faucet Size</td><td><span class="faucet-next-full faucet-ordinary"><b>62%</b> (Full in 20:00)</span><b class="faucet-super-size" hidden>100%</b></td></tr>
   </tbody></table></div></div>
   <div class="closed section help"><div class="title">Help</div></div>
+  <div class="closed section auto_bet">
+    <select id="auto-game-select"><option value="bitdrop">Plinko</option><option value="dice">Dice</option><option value="slot">Slots</option><option value="keno">Keno</option><option value="bitspin">Bit Spin</option><option value="blackjack">Blackjack</option></select>
+    <select id="auto-currency-select"><option value="bitcoins">Bitcoin</option><option value="tokens">Tokens</option></select>
+    <input id="auto-start" type="number"><input id="auto-max" type="number"><input id="auto-delay" type="number"><input id="auto-bits" type="number" value="1">
+    <select id="auto-row"><option>red</option><option>orange</option><option>green</option><option>teal</option><option>blue</option><option>purple</option><option>high</option><option>low</option></select>
+    <input id="auto-loss" type="number" value="2"><input id="auto-win" type="number">
+    <select id="auto-win_def"><option value="profit">Profit</option><option value="hit">Any payout</option></select>
+    <select id="auto-even"><option value="win">win</option><option value="loss">loss</option><option value="repeat">repeat</option></select>
+    <input id="auto-games" type="number"><input id="auto-stop-wins" type="number"><input id="auto-stop-losses" type="number" value="7">
+    <input id="auto-stop-profit" type="number"><input id="auto-stop-loss" type="number"><input id="auto-stop-win_single" type="number"><input id="auto-stop-loss_single" type="number"><input id="auto-stop-multiplier" type="number">
+    <span id="auto-stop-reason"></span>
+    <button id="auto-start-button">Start Auto-Bet</button><button id="auto-stop-button">Stop Auto-Bet</button>
+  </div>
   <div class="closed section account"><table class="sidebar-table side-40-60"><tbody>
     <tr><td>Exchange</td><td>
       <label for="exchange-tokens" id="exchange-tokens-label">500K <small> +445%</small></label>
@@ -51,6 +64,15 @@
     <tr><td>Privacy</td><td><select><option value="0">Public</option><option value="1">Private</option></select></td></tr>
   </tbody></table></div>
 </div>
+<div class="game bitdrop active" data-game="bitdrop"><div class="custom"><span class="rtp"></span></div></div>
+<div class="game dice" data-game="dice"><input id="dice_chance" type="number" value="50"></div>
+<div class="game keno" data-game="keno">
+  <button data-mode="spot" class="keno-mode-select blue selected">Spot</button><button data-mode="tb" class="keno-mode-select blue">Top Bottom</button>
+  <div class="ui-playarea"><div class="top-half" data-side="top"></div><div class="bottom-half" data-side="bottom"></div></div>
+</div>
+<div class="game slot" data-game="slot"><div class="custom"><span class="rtp"></span></div></div>
+<div class="game bitspin" data-game="bitspin"><div class="custom"><span class="rtp"></span></div></div>
+<div class="game blackjack" data-game="blackjack"></div>
 <div class="live-results-container"><div class="sidebar-table live-results"><div class="bet-select bv-feed-tabs">
   <div class="filter active" data-filter="all" role="button" tabindex="0">All Bets</div>
   <div class="filter" data-filter="self" role="button" tabindex="0">My Bets</div>
@@ -172,7 +194,9 @@
   function mockEnter(form) {
     if (!form || form.id !== "nullChat") return;
     const text = form.message.value;
-    form.message.value = "";
+    // Like Bitvest: after a /pm, the box keeps "/pm Name " for the next one.
+    const pm = /^(\/pm \S+ )/i.exec(text);
+    form.message.value = pm ? pm[1] : "";
     chatCommands.push(text);
     if (/^\/tip /i.test(text)) showTipForm(text.slice(5).trim());
   }
@@ -236,6 +260,79 @@
   bh(500000);
   document.getElementById("exchange-tokens").addEventListener("input", (e) => bh(e.target.value));
 
+  // Bitvest's Auto-Bet: switching game or currency takes a moment; Start
+  // records what it would bet with; Stop (or mock.autoFinish) ends it.
+  window.autoStarts = [];
+  window.autoStops = 0;
+  const $$ = (id) => document.getElementById(id);
+  $$("auto-game-select").addEventListener("change", (e) => {
+    const g = e.target.value;
+    setTimeout(() => document.querySelectorAll(".game").forEach((x) => x.classList.toggle("active", x.dataset.game === g)), 150);
+  });
+  $$("auto-currency-select").addEventListener("change", (e) => {
+    const want = e.target.value;
+    e.target.value = window.mockCurrency || "bitcoins"; // Bitvest shows the current coin until it has switched
+    if (!window.mockCurrencyLocked) setTimeout(() => { window.mockCurrency = want; $$("auto-currency-select").value = want; }, 100);
+  });
+  $$("auto-start-button").addEventListener("click", () => {
+    const b = $$("auto-start-button");
+    if (b.disabled) return;
+    const v = (id) => $$(id).value;
+    autoStarts.push({
+      game: document.querySelector(".game.active")?.dataset.game, currency: window.mockCurrency || "bitcoins", chance: v("dice_chance"),
+      start: v("auto-start"), row: v("auto-row"), win: v("auto-win"), loss: v("auto-loss"), win_def: v("auto-win_def"),
+      games: v("auto-games"), wins: v("auto-stop-wins"), losses: v("auto-stop-losses"),
+      bits: v("auto-bits"), even: v("auto-even"),
+      purple: mock.row(document.querySelector(".game.active")?.dataset.game),
+      keno: { mode: document.querySelector(".keno-mode-select.selected")?.dataset.mode, marked: document.querySelectorAll(".keno-cell.marked").length, top: !!document.querySelector(".top-half.marked") },
+    });
+    b.textContent = "Running!";
+    b.disabled = true;
+  });
+  // Purple rows (Customize prizes) for Slots, Plinko and Bit Spin. Bitvest's
+  // handler checks the row when any value changes; mock.rowInvalid makes the
+  // payback "too high".
+  const rows = { slot: [100, 200, 999, 100, 200, 500, 100, 200, 200, 50, 200, 200, 0, 60, 150, 0, 20, 107, 0, 20, 100, 0, 0, 60], bitdrop: [2, 2, 2, 2, 2, 2, 2, 2, 0.9, 0, 0, 0, 0, 0, 1, 2, 2], bitspin: [2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 1.72, 0] };
+  window.rowChanges = 0;
+  for (const [g, vals] of Object.entries(rows)) {
+    const box = document.querySelector(`.game.${g} .custom`);
+    vals.forEach((v) => {
+      const input = document.createElement("input");
+      input.className = "prize";
+      input.type = "number";
+      input.value = String(v);
+      input.addEventListener("change", () => {
+        rowChanges++;
+        document.querySelector(`.game.${g} .rtp`).classList.toggle("invalid", !!window.mockRowInvalid);
+      });
+      box.append(input);
+    });
+  }
+  // Keno: 80 cells, the top half 1-40; mousedown marks (up to 10), the mode
+  // buttons clear the board, a click on a half marks it in Top/Bottom mode.
+  const half = (side, from) => { const h = document.querySelector(`.keno .${side}-half`); for (let i = from; i < from + 40; i++) { const c = document.createElement("div"); c.className = `keno-cell ${side}`; c.dataset.cell = String(i); h.append(c); } };
+  half("top", 1); half("bottom", 41);
+  const clearKeno = () => { document.querySelectorAll(".keno-cell, .top-half, .bottom-half").forEach((x) => x.classList.remove("marked")); };
+  document.querySelectorAll(".keno-mode-select").forEach((b) => b.addEventListener("click", () => {
+    if (window.mockKenoStuck) return;
+    document.querySelectorAll(".keno-mode-select").forEach((x) => x.classList.toggle("selected", x === b));
+    clearKeno();
+  }));
+  document.querySelectorAll(".keno-cell").forEach((c) => c.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || document.querySelector(".keno-mode-select.selected").dataset.mode !== "spot") return;
+    if (c.classList.contains("marked")) c.classList.remove("marked");
+    else if (document.querySelectorAll(".keno-cell.marked").length < 10) c.classList.add("marked");
+  }));
+  document.querySelectorAll(".top-half, .bottom-half").forEach((h) => h.addEventListener("click", (e) => {
+    if (e.target !== h && !h.contains(e.target)) return;
+    if (document.querySelector(".keno-mode-select.selected").dataset.mode !== "tb") return;
+    clearKeno();
+    h.classList.add("marked");
+  }));
+
+  const autoEnd = () => { $$("auto-start-button").textContent = "Start Auto-Bet"; $$("auto-start-button").disabled = false; };
+  $$("auto-stop-button").addEventListener("click", () => { if ($$("auto-start-button").disabled) { autoStops++; autoEnd(); } });
+
   // Bitvest's list of your recent bets (newest last), as its bet feed keeps it.
   window.result_store = { all: [], self: [], high: [], rare: [], big: [] };
   window.mock = {
@@ -248,6 +345,18 @@
     questTimerLate: false,
     setQuestBreak(text) {
       document.querySelector(".quest-time-break").textContent = text;
+    },
+    autoFinish: () => autoEnd(),
+    row: (g) => [...document.querySelectorAll(`.game.${g} input.prize`)].map((i) => Number(i.value)),
+    setRow(g, vals) { document.querySelectorAll(`.game.${g} input.prize`).forEach((i, n) => (i.value = String(vals[n]))); },
+    autoRunMine() { $$("auto-start-button").textContent = "Running!"; $$("auto-start-button").disabled = true; },
+    // Quest rows with names and progress: [[name, "0 / 42", "incomplete"], ...]
+    setQuestList(list) {
+      document.querySelector(".quest-rows").innerHTML = list
+        .map(([name, value, st], i) => `<tr class="quest-${i + 1} ${st}"><td class="quest-${i + 1}-name">${name}</td><td class="quest-${i + 1}-value">${value}</td></tr>`).join("");
+    },
+    setQuestState(n, st) {
+      document.querySelector(`.quest-rows .quest-${n}`).className = `quest-${n} ${st}`;
     },
     // Today's quest rows: e.g. ["complete", "incomplete", ...]; [] for none.
     setQuestRows(states) {

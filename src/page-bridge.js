@@ -50,8 +50,15 @@
       if (tries > 0) setTimeout(() => chatCommand(text, tries - 1), 500);
       return true;
     }
+    const before = input.value;
     $(input).val(text);
     $(input).trigger($.Event("keydown", { keyCode: 13, which: 13 }));
+    // After a /pm, Bitvest leaves "/pm Name " in the chat box, so your next
+    // chat message would go to them too: put back what was there before.
+    if (/^\/pm /i.test(text))
+      setTimeout(() => {
+        if (/^\/pm \S+ $/i.test(input.value)) $(input).val(before);
+      }, 1500);
     return true;
   }
 
@@ -71,6 +78,7 @@
       pending.set(xhr, {
         ours: !!note,
         thanks: !!note?.querySelector("input[type=checkbox]")?.checked,
+        message: note?.dataset.message || "",
         username: f.get("username") || "",
         currency: f.get("currency") || "",
         quantity: f.get("quantity") || "",

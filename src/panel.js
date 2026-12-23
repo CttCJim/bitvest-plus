@@ -48,20 +48,26 @@
 
   // Top of the panel: these features are early, and where to report bugs.
   function alphaNotice() {
-    const button = el("button", {
-      type: "button",
-      className: "bvplus-link-button bvplus-bug-report",
-      textContent: "Report a bug",
-      onclick: () => BVPlus.startBugReport(),
-    });
-    BVPlus.hint(button, "Starts a PM to DarkneSS in chat. You write it and send it.");
     return el(
       "div",
       { className: "bvplus-alpha" },
       el("b", { textContent: "Alpha: " }),
-      "these features are new and not guaranteed to work. ",
-      button
+      "All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred."
     );
+  }
+
+  // Report a bug, first in the title bar: starts a PM to the author in chat.
+  // A bug glyph drawn in currentColor, like the other title-bar icons.
+  const BUG_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-2.81a5.99 5.99 0 0 0-1.82-1.96L17 4.41 15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81A5.99 5.99 0 0 0 12 21a5.99 5.99 0 0 0 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20zm-6 8h-4v-2h4zm0-4h-4v-2h4z"/></svg>';
+  function bugButton() {
+    const button = el("button", { type: "button", className: "bvplus-icon-link bvplus-bug-report" });
+    button.innerHTML = BUG_SVG;
+    BVPlus.hint(button, "Report a bug (starts a PM to DarkneSS in chat; you write it and send it)");
+    button.dataset.placement = "bottom"; // title bar: tooltip below, not off screen
+    button.setAttribute("aria-label", "Report a bug");
+    button.addEventListener("click", () => BVPlus.startBugReport());
+    return button;
   }
 
   // A headed group of rows, e.g. Utilities or Settings. Empty groups are skipped.
@@ -96,6 +102,7 @@
         el(
           "span",
           { className: "bvplus-corner" },
+          bugButton(),
           iconLink("Bitvest Plus on GitHub", REPO_URL, GITHUB_SVG, "bvplus-github"),
           iconLink("Support CttCJim on Patreon", PATREON_URL, PATREON_SVG, "bvplus-patreon"),
           ...corner.map((build) => build())
