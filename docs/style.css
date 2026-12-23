@@ -373,7 +373,17 @@ section { padding: 88px 0; }
 }
 .support h2 { font-size: 26px; }
 .support p { margin: 6px 0 0; color: var(--muted); }
-.support > div { flex: 1; }
+.support { flex-wrap: wrap; }
+.support > div:not(.crypto) { flex: 1; }
+.crypto { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
+.coin { display: flex; gap: 18px; align-items: center; text-align: left; }
+.coin .qr { flex: none; border-radius: 10px; background: #fff; padding: 6px; }
+.coin-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.coin-body b { color: var(--gold); }
+.addr { display: block; padding: 8px 10px; word-break: break-all; user-select: all; font-size: 14px; }
+.coin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-small { padding: 7px 14px; font-size: 14px; font-family: inherit; cursor: pointer; }
+.coin-body small { color: var(--muted); font-size: 12.5px; }
 
 /* ---------- Footer ---------- */
 .foot {
@@ -402,6 +412,8 @@ section { padding: 88px 0; }
   .promise { grid-template-columns: 1fr; }
   .promise-item + .promise-item { border-left: 0; border-top: 1px solid var(--line); }
   .support { flex-direction: column; text-align: center; }
+  .coin { flex-direction: column; text-align: center; }
+  .coin-actions { justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

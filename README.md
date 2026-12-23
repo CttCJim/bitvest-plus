@@ -32,8 +32,14 @@ just above Help, with GitHub and Patreon links in its title bar.
 ## Support development
 
 Bitvest Plus is free and built in spare time. If it's useful to you, you can
-**[support it on Patreon](https://www.patreon.com/CttCJim)**, or tip in crypto
-on Bitvest itself with the **₿** button in the Plus panel's title bar.
+**[support it on Patreon](https://www.patreon.com/CttCJim)**, send crypto to
+the author's wallet, or tip on Bitvest itself with the **₿** button in the Plus
+panel's title bar.
+
+| Coin | Address |
+|---|---|
+| Bitcoin (BTC) | `bc1qvpps6u463zgkfhsvj8022q8kk2sn9gr7j7p3f2` |
+| Litecoin (LTC) | `LLk2CKx7ytFjNbf9Zh6LBrrsMC4GxVftns` |
 
 ## Features
 

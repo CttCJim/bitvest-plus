@@ -238,12 +238,40 @@
     <img src="icon.svg" alt="" width="64" height="64">
     <div>
       <h2>Enjoying it?</h2>
-      <p>Bitvest Plus is free and built in spare time. If it saves you a few clicks, a Patreon pledge keeps new features coming. Or tip in crypto right on Bitvest: the <b>₿</b> button in the Plus panel opens Bitvest's tip form for the author.</p>
+      <p>Bitvest Plus is free and built in spare time. If it saves you a few clicks, a Patreon pledge keeps new features coming. You can also send crypto straight to the author's wallet below, or tip on Bitvest itself: the <b>₿</b> button in the Plus panel opens Bitvest's tip form for the author.</p>
     </div>
     <a class="btn btn-patreon" href="https://www.patreon.com/CttCJim">
       <svg viewBox="0 0 1080 1080" aria-hidden="true"><path d="M1033.05,324.45c-0.19-137.9-107.59-250.92-233.6-291.7c-156.48-50.64-362.86-43.3-512.28,27.2C106.07,145.41,49.18,332.61,47.06,519.31c-1.74,153.5,13.58,557.79,241.62,560.67c169.44,2.15,194.67-216.18,273.07-321.33c55.78-74.81,127.6-95.94,216.01-117.82C929.71,603.22,1033.27,483.3,1033.05,324.45z"/></svg>
       Support on Patreon
     </a>
+
+    <!-- Crypto donation addresses: one .coin per currency -->
+    <div class="crypto">
+      <div class="coin">
+        <img class="qr" src="btc-qr.svg" alt="QR code for the Bitcoin address" width="112" height="112">
+        <div class="coin-body">
+          <b>Bitcoin (BTC)</b>
+          <code class="addr">bc1qvpps6u463zgkfhsvj8022q8kk2sn9gr7j7p3f2</code>
+          <div class="coin-actions">
+            <button type="button" class="btn btn-ghost btn-small" data-copy="bc1qvpps6u463zgkfhsvj8022q8kk2sn9gr7j7p3f2">Copy address</button>
+            <a class="btn btn-ghost btn-small" href="bitcoin:bc1qvpps6u463zgkfhsvj8022q8kk2sn9gr7j7p3f2">Open in wallet</a>
+          </div>
+          <small>Send only BTC to this address. Native SegWit (bc1…), on the Bitcoin network.</small>
+        </div>
+      </div>
+      <div class="coin">
+        <img class="qr" src="ltc-qr.svg" alt="QR code for the Litecoin address" width="112" height="112">
+        <div class="coin-body">
+          <b>Litecoin (LTC)</b>
+          <code class="addr">LLk2CKx7ytFjNbf9Zh6LBrrsMC4GxVftns</code>
+          <div class="coin-actions">
+            <button type="button" class="btn btn-ghost btn-small" data-copy="LLk2CKx7ytFjNbf9Zh6LBrrsMC4GxVftns">Copy address</button>
+            <a class="btn btn-ghost btn-small" href="litecoin:LLk2CKx7ytFjNbf9Zh6LBrrsMC4GxVftns">Open in wallet</a>
+          </div>
+          <small>Send only LTC to this address, on the Litecoin network.</small>
+        </div>
+      </div>
+    </div>
   </section>
 
 </main>
@@ -263,6 +291,32 @@
       document.querySelectorAll('.steps').forEach(function (p) {
         p.hidden = p.dataset.panel !== tab.dataset.for;
       });
+    });
+  });
+  // Copy buttons for the donation addresses. If the clipboard API is blocked,
+  // select the address and try the older copy command; failing that, leave it
+  // selected for Ctrl+C.
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var label = btn.textContent;
+    var show = function (text) {
+      btn.textContent = text;
+      setTimeout(function () { btn.textContent = label; }, 2000);
+    };
+    var fallback = function () {
+      var code = btn.closest('.coin-body').querySelector('.addr');
+      var range = document.createRange();
+      range.selectNodeContents(code);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      show(ok ? 'Copied' : 'Press Ctrl+C');
+    };
+    btn.addEventListener('click', function () {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(btn.dataset.copy).then(function () { show('Copied'); }, fallback);
+      } else fallback();
     });
   });
   // Default the install tab to Firefox for Firefox visitors
