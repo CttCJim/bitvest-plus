@@ -71,14 +71,15 @@ feature stays out of the way instead of erroring.
   own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it,
   sized to what's left of the quest. It stops that Auto-Bet the moment the quest
   turns complete, and never touches an Auto-Bet you started. It covers Dice,
-  Slots, Plinko, Bit Spin, Keno, Roulette and Blackjack quests (on Roulette it
-  clears the board and places the chips itself), and lets you pick where a quest
-  trades speed for cost (Keno winning bets: fastest or cheapest), and for quests
-  to bet or win an amount on Dice it lets you pick the bet size, showing what
-  the run will likely cost. Run all does every assistable quest in a row,
-  stricter goals first, with tick boxes, reading each one's progress again
-  before its turn. A Tip button gives the known setup for quests it can't run
-  yet, and the Quest guide shows every known quest type, with a number you
+  Slots, Plinko, Bit Spin, Keno, Roulette, Mines and Blackjack quests (on
+  Roulette it clears the board and places the chips itself, and on Mines it sets
+  the board size and mine count and marks the tiles), and lets you pick where a
+  quest trades speed for cost (Keno winning bets: fastest or cheapest), and for
+  quests to bet or win an amount on Dice or Mines it lets you pick the bet size,
+  showing what the run will likely cost. Run all does every assistable quest in
+  a row, stricter goals first, with tick boxes, reading each one's progress
+  again before its turn. A Tip button gives the known setup for quests it can't
+  run yet, and the Quest guide shows every known quest type, with a number you
   choose to try one. A quest type it has never seen gets a Report button
   instead, which (after you confirm) PMs its name and progress to the author so
   a setup can be worked out

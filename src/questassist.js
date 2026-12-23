@@ -18,7 +18,8 @@
 // Each Auto-Bet round (Bitvest's L0) plays the active game with #auto-row as
 // its row: Slots spins prize_slot[row] over #auto-bits lines, Plinko drops
 // #auto-bits bits on .play.<row>, Bit Spin spins .spin.<row>, Keno plays the
-// board as it's marked with #auto-row as the payline, and Blackjack plays
+// board as it's marked with #auto-row as the payline, Mines plays the marked
+// tiles with #auto-row as the mine count, and Blackjack plays
 // its own Auto-Bet strategy. So Quest assist sets the board first (Keno's
 // mode and marks; a purple row, put back afterwards) and the rest through
 // the Auto-Bet fields.
@@ -139,6 +140,53 @@
       ],
       dice: { chance: DICE_MAX },
       auto,
+    };
+  }
+
+  // Mines. Every payout is 0.985 / the chance of the marked tiles all being
+  // safe, rounded down to 3 decimals (read off Bitvest's pay tables for every
+  // board and mine count), so each setup loses about 1.5% of what's bet, and
+  // the likeliest win swings least: 1 mine on 7x7, 1 tile marked. (Blue, the
+  // fewest-mines colour, is 2 mines on 7x7; 1 is a custom count there.)
+  const MINES_SAFEST = { side: 7, mines: 1, tiles: 1 };
+  const MINES_P = 48 / 49;
+  const MINES_M = 1.005;
+  const minesBoard = (m, extra) =>
+    `Board: ${m.side}x${m.side}, ${s(m.mines, "mine")}, Marked mode with ${s(m.tiles, "tile")} marked (${extra})`;
+  const minesRounds = (left, c, mines, extra, unit, auto) => ({
+    game: "mines",
+    mines,
+    lines: [`Game: Mines, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, minesBoard(mines, extra), `Auto-Bet stops after ${s(left, unit)}`],
+    auto,
+  });
+
+  // Bet or win an amount on Mines: as wagerPlan does on Dice, and "win" counts
+  // the same way (what a winning round pays back, stake included).
+  function minesWagerPlan(kind, left, c, o) {
+    const bet = Math.max(1, Math.floor(Number(o.bet) || niceBet(left)));
+    const n = Math.ceil(left / bet); // rounds, or winning rounds
+    const q = 1 - MINES_P;
+    const win = kind === "win";
+    const mean = n * bet * (win ? q / MINES_P - (MINES_M - 1) : 1 - MINES_P * MINES_M);
+    const sd = bet * Math.sqrt(n * q) * (win ? 1 / MINES_P : MINES_M * Math.sqrt(MINES_P));
+    const lo = mean - 2 * sd;
+    const hi = mean + 2 * sd;
+    const clean = MINES_P ** n; // chance of no losing round at all
+    return {
+      game: "mines",
+      mines: MINES_SAFEST,
+      bet: c.amount(bet),
+      lines: [
+        `Game: Mines, in ${c.label}`,
+        `Bet: ${c.many(fmt(bet))} a round, no increase on win or loss`,
+        minesBoard(MINES_SAFEST, "98% of rounds win, the most Mines allows, paying 1.005x"),
+        win ? `Auto-Bet stops after ${fmt(n)} win${n === 1 ? "" : "s"} (about ${fmt(n / MINES_P)} rounds)` : `Auto-Bet stops after ${fmt(n)} round${n === 1 ? "" : "s"} (${c.many(fmt(n * bet))} wagered)`,
+        `Cost: about ${c.many(fmt(mean))} on average, 1.5% of what's wagered, whatever the bet size`,
+        clean >= 0.05
+          ? `${Math.round(clean * 100)}% chance of no losing round at all (a small profit); each losing round costs ${c.many(fmt(bet))}, and 19 runs in 20 cost under ${c.many(fmt(hi))}`
+          : `19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+      ],
+      auto: win ? { win_def: "profit", "stop-wins": n } : { games: n },
     };
   }
 
@@ -585,6 +633,60 @@
       }),
     },
 
+    // ------------------------------------------------------------- Mines
+    {
+      // 3x3 is the smallest board: with 1 mine, all 8 safe tiles come up 1
+      // round in 9. Every win is a cleared board, so Stop after wins fits.
+      name: "Clear a whole board on Mines",
+      match: /^clear a whole board on mines$/i,
+      order: 10,
+      plan: (left, c) =>
+        minesRounds(left, c, { side: 3, mines: 1, tiles: 8 }, "every safe tile: 1 round in 9 clears it, the best chance on any board, paying 8.865x", "cleared board", { win_def: "profit", "stop-wins": left }),
+    },
+    {
+      // The likeliest of all setups paying 5x or more: 231 in 1,176. Every
+      // win pays 5.014x, so Stop after wins counts only rounds that qualify.
+      name: "Win at 5x or higher on Mines",
+      match: /^win at 5x or higher on mines$/i,
+      order: 12,
+      plan: (left, c) =>
+        minesRounds(left, c, { side: 7, mines: 27, tiles: 2, pays: 5 }, "19.6% of rounds win, paying 5.014x, the closest Mines gets to 5x from above", "win", { win_def: "profit", "stop-wins": left }),
+    },
+    {
+      name: "Mines rounds on a 5x5 board",
+      match: /^mines rounds on a 5x5 board$/i,
+      order: 30,
+      plan: (left, c) => minesRounds(left, c, { side: 5, mines: 1, tiles: 1 }, "96% of rounds win, paying 1.026x", "round", { games: left }),
+    },
+    {
+      name: "Mines rounds on a 7x7 board",
+      match: /^mines rounds on a 7x7 board$/i,
+      order: 32,
+      plan: (left, c) => minesRounds(left, c, MINES_SAFEST, "98% of rounds win, paying 1.005x", "round", { games: left }),
+    },
+    {
+      name: "Winning rounds on Mines",
+      match: /^winning rounds on mines$/i,
+      order: 36,
+      plan: (left, c) => minesRounds(left, c, MINES_SAFEST, "98% of rounds win, the most Mines allows, paying 1.005x", "win", { win_def: "profit", "stop-wins": left }),
+    },
+    {
+      name: "Mines rounds played",
+      match: /^mines rounds played$/i,
+      order: 45,
+      plan: (left, c) => minesRounds(left, c, MINES_SAFEST, "98% of rounds win, the most Mines allows, paying 1.005x", "round", { games: left }),
+    },
+    ...[
+      ["Win on Mines (TOK, satoshis if BTC is enabled)", /^win on mines \(tok, satoshis if btc is enabled\)$/i, "win", 73],
+      ["Bet on Mines (TOK, satoshis if BTC is enabled)", /^bet on mines \(tok, satoshis if btc is enabled\)$/i, "bet", 77],
+    ].map(([name, match, kind, order]) => ({
+      name,
+      match,
+      order,
+      betSize: true,
+      plan: (left, c, o) => minesWagerPlan(kind, left, c, o),
+    })),
+
     {
       name: "Satoshis bet",
       match: /^satoshis bet$/i,
@@ -608,12 +710,6 @@
       betSize: true,
       plan: (left, c, o) => wagerPlan(kind, left, only ? COINS[only] : c, o, only),
     })),
-    // Known setups Quest assist can't run yet: shown as advice.
-    ...[
-      ["Mines rounds on a 5x5 board", /^mines rounds on a 5x5 board$/i, "Mines, 5x5 board, marked mode, Blue (fewest mines), select 1 square, 1 TOK; play as many rounds as the quest needs."],
-      ["Mines rounds on a 7x7 board", /^mines rounds on a 7x7 board$/i, "Mines, 7x7 board: probably like the 5x5 setup (marked mode, fewest mines, 1 square, 1 TOK)."],
-      ["Mines rounds played", /^mines rounds played$/i, "Mines, marked mode, the colour with the fewest mines, 1 square, 1 TOK; play as many rounds as the quest needs."],
-    ].map(([name, match, text]) => ({ name, match, tipOnly: true, tip: [text, "Quest assist can't set this one up for you yet."] })),
   ];
 
   // Quest types seen so far with no low-risk setup known yet.
@@ -623,12 +719,7 @@
     "Win satoshis or TOK on Keno",
     "Bet satoshis or TOK on Keno",
     "Bet satoshis or TOK on Blackjack",
-    "Bet on Mines (TOK, satoshis if BTC is enabled)",
-    "Clear a whole board on Mines",
     "Win satoshis or TOK on Blackjack",
-    "Win on Mines (TOK, satoshis if BTC is enabled)",
-    "Winning rounds on Mines",
-    "Win at 5x or higher on Mines",
     "Reach 21 with 3+ cards in Blackjack",
   ];
 
@@ -676,7 +767,7 @@
   // Purple rows: Bitvest's "Customize prizes" inputs (.game.<g> input.prize)
   // are the purple row of Slots, Plinko (bitdrop) and Bit Spin. Its own
   // handlers check each value and work out the payback when one changes.
-  const GAME_NAMES = { dice: "Dice", slot: "Slots", bitdrop: "Plinko", bitspin: "Bit Spin", keno: "Keno", blackjack: "Blackjack", roulette: "Roulette" };
+  const GAME_NAMES = { dice: "Dice", slot: "Slots", bitdrop: "Plinko", bitspin: "Bit Spin", keno: "Keno", blackjack: "Blackjack", roulette: "Roulette", mines: "Mines" };
   const rowInputs = (game) => [...document.querySelectorAll(`.game.${game} input.prize`)];
   function readRow(game) {
     const inputs = rowInputs(game);
@@ -742,6 +833,62 @@
     if (placed.length && (placed.length !== spots.length || !spots.every(([k]) => placed.some((e) => e.dataset.receive === k)))) throw fail();
   }
 
+  // Mines' board. In Marked mode a click on a tile only marks it, and
+  // Auto-Bet then plays the marked tiles; but in Manual mode, or with a round
+  // open, a click can bet or play a tile. So tiles are clicked only in the
+  // same breath as seeing Marked on and no round open. Changing the board
+  // clears the marks. The mine count is stepped with Bitvest's own - and +;
+  // #mines-row then names it (a colour, or "purple" for a count with none),
+  // and Auto-Bet plays the count its row stands for, so the rows must match.
+  const minesNow = () => {
+    const game = document.querySelector(".game.mines");
+    const tiles = game.querySelectorAll(".mines-cell.marked").length;
+    return {
+      side: Math.sqrt(game.querySelectorAll(".mines-cell").length),
+      mines: parseInt(game.querySelector(".mines-count-shown")?.textContent, 10),
+      tiles,
+      marked: !!game.querySelector('.mines-mode-btn[data-mode="marked"].active'),
+      open: !!game.querySelector(".v-header.is-playing, .play-mines.cashing"),
+      // What the marked tiles pay, once Bitvest has loaded this board's pay table.
+      pays: parseFloat((game.querySelector(`.mines-paytable .row[data-step="${tiles}"] .right`)?.textContent || "").replace(/,/g, "")),
+    };
+  };
+  const minesReady = (m) => {
+    const now = minesNow();
+    return now.marked && !now.open && now.side === m.side && now.mines === m.mines && now.tiles === m.tiles && now.pays >= (m.pays || 1);
+  };
+  const minesOpenError = () => new Error("You have a Mines round open. Finish it first, then start this again.");
+
+  async function setMines(m, bet) {
+    const game = document.querySelector(".game.mines");
+    const size = game?.querySelector(`.v-seg-btn[data-side="${m.side}"]`);
+    const mode = game?.querySelector('.mines-mode-btn[data-mode="marked"]');
+    const fewer = game?.querySelector(".mines-less");
+    const more = game?.querySelector(".mines-more");
+    if (!size || !mode || !fewer || !more || !$id("mines-row") || !$id("mines_bet"))
+      throw new Error("Bitvest's Mines board isn't what Quest assist expects, so nothing was started.");
+    // Opening Mines asks Bitvest for a round left open; give that a moment.
+    await sleep(500);
+    const place = () => {
+      if (minesNow().open) throw minesOpenError();
+      mode.click();
+      setValue("mines_bet", bet); // a big bet left here would limit the marks
+      if (minesNow().side !== m.side) size.click();
+      for (let i = 0; i < 50 && minesNow().mines !== m.mines; i++) (minesNow().mines > m.mines ? fewer : more).click();
+      if (minesNow().tiles) game.querySelector(".mines-clear")?.click();
+      const now = minesNow();
+      if (!now.marked || now.open || now.tiles || now.side !== m.side || now.mines !== m.mines) return;
+      for (const cell of [...game.querySelectorAll(".mines-cell")].slice(0, m.tiles)) cell.click();
+    };
+    // Bitvest ignores clicks for a second after a round, and loads a board's
+    // pay table when it's picked: so try again until it has all taken.
+    for (let i = 0; i < 6 && !minesReady(m); i++) {
+      place();
+      await waitFor(() => minesReady(m), 1000);
+    }
+    if (!minesReady(m)) throw new Error("Bitvest's Mines board didn't take the setup, so nothing was started.");
+  }
+
   // Everything Quest assist sets, so nothing left over from your own
   // Auto-Bet settings (increases, stops, delays) changes the plan.
   const AUTO_DEFAULTS = {
@@ -793,9 +940,12 @@
       }
       if (plan.keno) await setKeno(plan.keno);
       if (plan.roulette) await setRoulette(plan.roulette, coin);
+      if (plan.mines) await setMines(plan.mines, bet);
       if (plan.dice) setValue("dice_chance", plan.dice.chance);
       for (const [k, v] of Object.entries({ ...AUTO_DEFAULTS, start: bet, ...plan.auto })) setValue(`auto-${k}`, v);
+      if (plan.mines) setValue("auto-row", $id("mines-row").value);
       await sleep(50);
+      if (plan.mines && minesNow().open) throw minesOpenError();
       // Last look before betting: the chosen currency and bet, the right
       // game and row, nothing else running.
       if (
@@ -803,13 +953,21 @@
         $id("auto-start").value !== bet ||
         activeGame() !== plan.game ||
         (plan.auto.row && $id("auto-row").value !== plan.auto.row) ||
+        (plan.mines && (!minesReady(plan.mines) || $id("auto-row").value !== $id("mines-row").value)) ||
         (plan.custom && !sameRow(readRow(plan.custom.game), plan.custom.values)) ||
         autoRunning()
       )
         throw new Error("Something changed while setting up, so nothing was started.");
       $id("auto-start-button").click();
-      if (!(await waitFor(autoRunning, 2000))) {
-        const why = ($id("auto-stop-reason")?.textContent || "").trim();
+      const whyNot = () => ($id("auto-stop-reason")?.textContent || "").trim();
+      let started = await waitFor(autoRunning, 2000);
+      // Mines can ask for another press while it's still loading.
+      for (let i = 0; plan.mines && !started && i < 3 && /press start again in a moment/i.test(whyNot()) && minesReady(plan.mines); i++) {
+        $id("auto-start-button").click();
+        started = await waitFor(autoRunning, 2000);
+      }
+      if (!started) {
+        const why = whyNot();
         throw new Error(why || "Bitvest didn't start the Auto-Bet.");
       }
     } catch (err) {

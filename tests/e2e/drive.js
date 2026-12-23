@@ -882,8 +882,8 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   check("…labels in their own column, so nothing wraps", await P("[...document.querySelectorAll('.bvplus-guide .bvplus-field > span')].every(s => s.getBoundingClientRect().height < 24)"));
   await guidePick("General", "Tokens won");
   check("…says when no setup is known", /No low-risk setup/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
-  await guidePick("Mines", "Mines rounds on a 5x5 board");
-  check("…shows advice for known setups it can't run yet", /marked mode/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
+  await guidePick("General", "Satoshis bet");
+  check("…shows advice for known setups it won't run", /low-risk way/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
   await guidePick("Keno", "Winning bets on Keno");
   check("…with the player's choice where a quest has one", (await P("document.querySelectorAll('.bvplus-guide .bvplus-assist-choice option').length")) === 2 && /Top\/Bottom mode.*Blue/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")));
   await guidePick("Dice", "Roll a 98 or higher on Dice");
@@ -897,7 +897,7 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   await sleep(900);
   // Run all
   const runAllShown = () => P("!!document.querySelector('.bvplus-runall-button')");
-  await P(`mock.setQuestList([["Winning bets on Dice", "40 / 42", "incomplete"], ["Hit 25x or higher on Dice", "1 / 3", "incomplete"], ["Roll a 98 or higher on Dice", "0 / 2", "incomplete"], ["Tokens won", "0 / 9", "incomplete"], ["Mines rounds played", "0 / 5", "incomplete"]]); true`);
+  await P(`mock.setQuestList([["Winning bets on Dice", "40 / 42", "incomplete"], ["Hit 25x or higher on Dice", "1 / 3", "incomplete"], ["Roll a 98 or higher on Dice", "0 / 2", "incomplete"], ["Tokens won", "0 / 9", "incomplete"], ["Satoshis bet", "0 / 5", "incomplete"]]); true`);
   await sleep(400);
   check("Run all shows with two or more assists", await runAllShown());
   await P("document.querySelector('.bvplus-runall-button').click(), true");
@@ -1059,6 +1059,70 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   check("refuses if the board doesn't take the chips", (await autoStartsNow()).length === nR && /Roulette board didn't take the chips/.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-ok");
   await P("mockRoulette.stuck = false; mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
+  // Mines: the board size, mine count and marked tiles set first; tiles only
+  // ever clicked in Marked mode with no round open (elsewhere a click bets).
+  const endMines = async (n) => {
+    await P(`mock.autoFinish(); mock.setQuestState(${n}, 'complete'); true`);
+    await sleep(900);
+  };
+  await P(`mockMines.marks = [3, 4]; mockMines.paint(); mock.setQuestList([["Clear a whole board on Mines", "1 / 4", "incomplete"], ["Win at 5x or higher on Mines", "0 / 12", "incomplete"], ["Mines rounds on a 5x5 board", "0 / 394", "incomplete"], ["Mines rounds on a 7x7 board", "10 / 210", "incomplete"], ["Winning rounds on Mines", "0 / 90", "incomplete"]]); true`);
+  await sleep(400);
+  check("Assist on the Mines quests", JSON.stringify(await assistBtns()) === JSON.stringify(["Assist", "Assist", "Assist", "Assist", "Assist"]), JSON.stringify(await assistBtns()));
+  text = await startAssist(1);
+  st = await lastStart();
+  check("Clear a board: 3x3, 1 mine, all 8 safe tiles marked, stop after 3 wins", /3x3, 1 mine, Marked mode with 8 tiles marked.*1 round in 9.*stops after 3 cleared boards/s.test(text) && has(st, { game: "mines", currency: "tokens", start: "1", win_def: "profit", wins: "3", games: "", mines: { side: 3, mines: 1, tiles: 8 } }), text + " " + JSON.stringify(st));
+  await endMines(1);
+  text = await startAssist(2);
+  st = await lastStart();
+  check("5x on Mines: 7x7, 27 mines, 2 tiles, stop after 12 wins", /7x7, 27 mines.*2 tiles marked.*5\.014x.*stops after 12 wins/s.test(text) && has(st, { row: "purple", win_def: "profit", wins: "12", mines: { side: 7, mines: 27, tiles: 2 } }), text + " " + JSON.stringify(st));
+  await endMines(2);
+  await startAssist(3);
+  st = await lastStart();
+  check("5x5 rounds: Blue (1 mine), 1 tile, 394 games", has(st, { row: "blue", games: "394", wins: "", mines: { side: 5, mines: 1, tiles: 1 } }), JSON.stringify(st));
+  await endMines(3);
+  await startAssist(4);
+  st = await lastStart();
+  check("7x7 rounds: 1 mine (not Blue's 2), 1 tile, 200 games", has(st, { row: "purple", games: "200", mines: { side: 7, mines: 1, tiles: 1 } }), JSON.stringify(st));
+  await endMines(4);
+  await P("mockMines.loading = 1; true");
+  await startAssist(5);
+  st = await lastStart();
+  check("Winning rounds: 7x7, 1 mine, stop after 90 wins (pressing again if Mines is still loading)", has(st, { wins: "90", games: "", win_def: "profit", mines: { side: 7, mines: 1, tiles: 1 } }), JSON.stringify(st));
+  await endMines(5);
+  await P(`mock.setQuestList([["Mines rounds played", "0 / 60", "incomplete"], ["Bet on Mines (TOK, satoshis if BTC is enabled)", "0.00K / 474.28K", "incomplete"], ["Win on Mines (TOK, satoshis if BTC is enabled)", "0.00K / 300.00K", "incomplete"]]); true`);
+  await sleep(400);
+  await startAssist(1);
+  st = await lastStart();
+  check("Mines rounds played: 60 games on the safest board", has(st, { games: "60", mines: { side: 7, mines: 1, tiles: 1 } }), JSON.stringify(st));
+  await endMines(1);
+  text = await startAssist(2);
+  st = await lastStart();
+  check("Bet on Mines: 200 TOK a round for 2,372 rounds, costing about 1.5%", /200 TOK a round.*2,372 rounds \(474,400 TOK wagered\).*about 7,35\d TOK on average, 1\.5%/s.test(text) && has(st, { currency: "tokens", start: "200", games: "2372", wins: "", mines: { side: 7, mines: 1, tiles: 1 } }), text + " " + JSON.stringify(st));
+  await endMines(2);
+  text = await startAssist(3);
+  st = await lastStart();
+  check("Win on Mines: 200 TOK a round, stops after 1,500 wins", /1,500 wins \(about 1,531 rounds\).*about 4,750 TOK on average/s.test(text) && has(st, { start: "200", wins: "1500", games: "", mines: { side: 7, mines: 1, tiles: 1 } }), text + " " + JSON.stringify(st));
+  await endMines(3);
+  // Refusals: a board that won't take the marks; a round left open.
+  const refuseMines = async (setup) => {
+    await P(`${setup}; mock.setQuestState(1, 'incomplete'); true`);
+    for (let i = 0; i < 30 && (await assistBtns())[0] !== "Assist"; i++) await sleep(200);
+    const n = (await autoStartsNow()).length;
+    await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
+    await sleep(150);
+    await modalBtn(".bvplus-modal-ok");
+    for (let i = 0; i < 50 && !/nothing was started|round open/.test((await modalText()) || ""); i++) await sleep(200);
+    const out = { text: await modalText(), started: (await autoStartsNow()).length - n };
+    await modalBtn(".bvplus-modal-ok");
+    return out;
+  };
+  let no = await refuseMines("mockMines.stuck = true; mockMines.marks = []; mockMines.paint()");
+  check("refuses if the Mines board doesn't take the setup", no.started === 0 && /Mines board didn't take the setup/.test(no.text), JSON.stringify(no));
+  no = await refuseMines("mockMines.stuck = false; mockMines.open = true; mockMines.paint()");
+  check("refuses while you have a Mines round open", no.started === 0 && /Mines round open/.test(no.text), JSON.stringify(no));
+  check("…and never clicked a tile where that would bet", (await P("mockMines.bets")) === 0, String(await P("mockMines.bets")));
+  await P("mockMines.open = false; mockMines.paint(); mock.setQuestState(1, 'complete'); true");
   await sleep(900);
   await P(`mock.setQuestList([["Games played", "65 / 165", "incomplete"]]); true`);
   await sleep(400);
