@@ -394,6 +394,7 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   // --- Alpha notice and bug report
   check("alpha notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-alpha')"));
   check("alpha notice wording", (await P("document.querySelector('.bvplus-alpha').textContent")) === "Alpha: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.", await P("document.querySelector('.bvplus-alpha').textContent"));
+  check("unofficial notice is the last thing in the panel", await P("(() => { const d = document.querySelector('.section.bvplus').lastElementChild; return d.classList.contains('bvplus-disclaimer') && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
   check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && !document.querySelector('.bvplus-alpha button') })()"));
   // The title bar at Bitvest's own sizes: [panel width, title font, title height].
   // 340 is a normal window, 490 a wide one, 591 the mobile layout, 325 with a scrollbar.
@@ -1034,12 +1035,17 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   await P("mock.autoFinish(); true");
   await sleep(4200);
   await ev(ss, "chrome.storage.local.set({ questAssistRows: 'custom' }).then(() => true)");
-  await P(`mock.setQuestList([["Blackjack hands played", "10 / 50", "incomplete"], ["Mark 10 numbers in Keno", "0 / 79", "incomplete"]]); true`);
+  await P(`mock.setQuestList([["Blackjack hands played", "10 / 50", "incomplete"], ["Mark 10 numbers in Keno", "0 / 79", "incomplete"], ["Natural Blackjacks", "0 / 8", "incomplete"]]); true`);
   await sleep(400);
   await startAssist(1);
   st = await lastStart();
   check("Blackjack hands played: Games to play 40", has(st, { game: "blackjack", games: "40", start: "1" }), JSON.stringify(st));
   await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
+  text = await startAssist(3);
+  st = await lastStart();
+  check("Natural Blackjacks: 1 hand in 21, a safety limit of 1,375 hands", /1 hand in 21.*1,375 only as a safety limit/s.test(text) && has(st, { game: "blackjack", games: "1375" }), text + " " + JSON.stringify(st));
+  await P("mock.autoFinish(); mock.setQuestState(3, 'complete'); true");
   await sleep(900);
   await startAssist(2);
   st = await lastStart();

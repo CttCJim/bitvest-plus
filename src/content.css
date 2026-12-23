@@ -622,6 +622,15 @@ body.bvplus-chat-times .chat-container .chat-time {
 }
 
 /* Alpha notice at the top of the Plus panel, with the bug-report link. */
+/* Bottom of the panel: not Bitvest's own. */
+.section.bvplus .bvplus-disclaimer {
+  margin: 12px 12px 10px;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: normal;
+  line-height: 1.4;
+  opacity: 0.7;
+}
 .section.bvplus .bvplus-alpha {
   margin: 8px 10px 4px;
   padding: 7px 10px;

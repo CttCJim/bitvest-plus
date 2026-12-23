@@ -490,6 +490,27 @@
 
     // --------------------------------------------------------- Blackjack
     {
+      // An ace and a ten-value card as the first two: 2 × 4/13 × 1/13 of
+      // hands (about 4.7%), whatever the strategy. Before Doubles and Hands
+      // played in Run all: its hands count for those too.
+      name: "Natural Blackjacks",
+      match: /^natural blackjacks?$/i,
+      order: 20,
+      plan: (left, c) => {
+        const n = cap(left, 0.0473);
+        return {
+          game: "blackjack",
+          lines: [
+            `Game: Blackjack, in ${c.label}`,
+            `Bet: ${c.betText}, no increase on win or loss`,
+            "Plays your Blackjack Auto-Bet strategy as it's set; a natural (an ace and a ten-value card first) comes on about 1 hand in 21, whatever the strategy",
+            capLine(n),
+          ],
+          auto: { games: n },
+        };
+      },
+    },
+    {
       name: "Doubles in Blackjack",
       match: /^doubles in blackjack$/i,
       order: 30,

@@ -113,7 +113,11 @@
       ...group("Utilities", groups.utilities),
       ...group("Chat utilities", groups.chat),
       ...group("Settings", groups.settings),
-      ...bottom.flatMap((build) => build())
+      ...bottom.flatMap((build) => build()),
+      el("p", {
+        className: "bvplus-disclaimer",
+        textContent: "Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.",
+      })
     );
     container.append(section);
 
