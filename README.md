@@ -39,7 +39,7 @@ panel's title bar.
 | Coin | Address |
 |---|---|
 | Bitcoin (BTC) | `bc1qvpps6u463zgkfhsvj8022q8kk2sn9gr7j7p3f2` |
-| Litecoin (LTC) | `LLk2CKx7ytFjNbf9Zh6LBrrsMC4GxVftns` |
+| Litecoin (LTC) | `ltc1qt3y5mced8ltr7686ngtf4lyge3cuxp445rwj9y` |
 
 ## Features
 
