@@ -298,6 +298,10 @@
   <p><a href="https://github.com/CttCJim/bitvest-plus">GitHub</a> · <a href="https://www.patreon.com/CttCJim">Support on Patreon</a> · <a href="https://github.com/CttCJim/bitvest-plus/issues">Report a bug</a></p>
 </footer>
 
+<a class="to-top" href="#top" aria-label="Back to top" title="Back to top">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.6 4.3 13.3l1.4 1.4L11 9.4V20h2V9.4l5.3 5.3 1.4-1.4z"/></svg>
+</a>
+
 <script>
   // Install tabs
   document.querySelectorAll('.tabs [role=tab]').forEach(function (tab) {
@@ -335,6 +339,16 @@
         navigator.clipboard.writeText(btn.dataset.copy).then(function () { show('Copied'); }, fallback);
       } else fallback();
     });
+  });
+  // Back-to-top button: shows once the hero has scrolled away
+  var toTop = document.querySelector('.to-top');
+  var showToTop = function () { toTop.classList.toggle('shown', window.scrollY > 600); };
+  window.addEventListener('scroll', showToTop, { passive: true });
+  showToTop();
+  toTop.addEventListener('click', function (e) {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    history.replaceState(null, '', location.pathname + location.search);
   });
   // Default the install tab to Firefox for Firefox visitors
   if (/firefox/i.test(navigator.userAgent)) {
