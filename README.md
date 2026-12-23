@@ -5,10 +5,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0-ffc425?style=flat-square" alt="Version 0.1.0">
+  <img src="https://img.shields.io/github/manifest-json/v/CttCJim/bitvest-plus?style=flat-square&label=alpha&color=ffc425" alt="Current version">
   <img src="https://img.shields.io/badge/Chrome%20%C2%B7%20Edge-supported-5476d6?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome and Edge supported">
   <img src="https://img.shields.io/badge/Firefox%20128%2B-supported-5476d6?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 128+ supported">
   <img src="https://img.shields.io/badge/Manifest-V3-3a5ea6?style=flat-square" alt="Manifest V3">
+  <a href="https://www.patreon.com/CttCJim"><img src="https://img.shields.io/badge/Patreon-support-ff424d?style=flat-square&logo=patreon&logoColor=white" alt="Support on Patreon"></a>
 </p>
 
 <p align="center">
@@ -27,6 +28,12 @@ just above Help, with GitHub and Patreon links in its title bar.
 
 > Bitvest Plus is an unofficial, fan-made extension. It is not made by, endorsed
 > by or affiliated with Bitvest.
+
+## Support development
+
+Bitvest Plus is free and built in spare time. If it's useful to you, you can
+**[support it on Patreon](https://www.patreon.com/CttCJim)**, or tip in crypto
+on Bitvest itself with the **₿** button in the Plus panel's title bar.
 
 ## Features
 

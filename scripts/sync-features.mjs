@@ -114,6 +114,21 @@ function replaceBetween(file, start, end, body) {
     console.log(`updated ${file}`);
   }
 }
+// The site shows the version from manifest.json.
+const version = JSON.parse(read("manifest.json")).version;
+{
+  const file = "docs/index.html";
+  const text = read(file);
+  const next = text.replace(/(<!-- version -->)[^<]*(<!-- \/version -->)/g, `$1${version}$2`);
+  if (!/<!-- version -->/.test(text)) problems.push(`${file} is missing its <!-- version --> marker.`);
+  else if (next !== text) {
+    if (check) problems.push(`${file} shows an old version. Run: node scripts/sync-features.mjs`);
+    else {
+      writeFileSync(join(root, file), next);
+      console.log(`updated ${file} (version ${version})`);
+    }
+  }
+}
 replaceBetween("README.md", "<!-- features:start (generated from docs/features.json) -->", "<!-- features:end -->", readmeList);
 replaceBetween("docs/index.html", "<!-- cards:start (generated from docs/features.json) -->", "    <!-- cards:end -->", cards);
 

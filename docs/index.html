@@ -20,6 +20,7 @@
   <nav>
     <a href="#features">Features</a>
     <a href="#install">Install</a>
+    <a class="nav-patreon" href="https://www.patreon.com/CttCJim"><svg viewBox="0 0 1080 1080" aria-hidden="true"><path d="M1033.05,324.45c-0.19-137.9-107.59-250.92-233.6-291.7c-156.48-50.64-362.86-43.3-512.28,27.2C106.07,145.41,49.18,332.61,47.06,519.31c-1.74,153.5,13.58,557.79,241.62,560.67c169.44,2.15,194.67-216.18,273.07-321.33c55.78-74.81,127.6-95.94,216.01-117.82C929.71,603.22,1033.27,483.3,1033.05,324.45z"/></svg><span>Patreon</span></a>
     <a class="icon-link" href="https://github.com/CttCJim/bitvest-plus" title="Source on GitHub" aria-label="Source on GitHub">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
     </a>
@@ -30,12 +31,12 @@
 
   <section class="hero">
     <div class="hero-copy">
-      <p class="eyebrow">Free browser extension · Chrome · Edge · Firefox</p>
+      <p class="eyebrow"><span class="pill">Alpha v<!-- version -->0.6.0<!-- /version --></span> Free for Chrome · Edge · Firefox</p>
       <h1>Bitvest, <span class="gold">plus</span> the bits you wished it had.</h1>
-      <p class="lede">Bitvest Plus adds a <strong>Plus</strong> tab to bitvest.io's side menu. It starts your daily quests, tells you when friends come online, and flashes the tab when a PM arrives. Every feature has its own switch.</p>
+      <p class="lede">Bitvest Plus adds a <strong>Plus</strong> tab to bitvest.io's side menu. It starts your daily quests and warns you before your quest chain runs out. It tells you when your faucet is ready, when tips and rain land, and when friends come online. It also tracks your sessions and finds your best token convert. Every feature has its own switch.</p>
       <div class="cta">
         <a class="btn btn-gold" href="#install">Get Bitvest Plus</a>
-        <a class="btn btn-ghost" href="https://github.com/CttCJim/bitvest-plus">View source</a>
+        <a class="btn btn-patreon" href="https://www.patreon.com/CttCJim"><svg viewBox="0 0 1080 1080" aria-hidden="true"><path d="M1033.05,324.45c-0.19-137.9-107.59-250.92-233.6-291.7c-156.48-50.64-362.86-43.3-512.28,27.2C106.07,145.41,49.18,332.61,47.06,519.31c-1.74,153.5,13.58,557.79,241.62,560.67c169.44,2.15,194.67-216.18,273.07-321.33c55.78-74.81,127.6-95.94,216.01-117.82C929.71,603.22,1033.27,483.3,1033.05,324.45z"/></svg>Support on Patreon</a>
       </div>
     </div>
 
@@ -49,25 +50,26 @@
           <span></span>
         </div>
         <div class="mock-panel">
-          <div class="mock-title">Bitvest Plus</div>
+          <div class="mock-title">Bitvest Plus<span class="mock-icons"><i></i><i></i><i></i></span></div>
+          <div class="mock-alpha"><b>Alpha:</b> features are new. <u>Report a bug</u></div>
           <div class="mock-heading">Utilities</div>
           <label class="row">
             <span><b>Quest Auto-Start</b><small>Starts daily quests as soon as Bitvest allows it.</small><em class="status">Next quest in 3h 12m</em></span>
             <input type="checkbox" class="switch" checked>
           </label>
           <label class="row">
-            <span><b>Friend online alerts</b><small>Alert when a watched friend comes online.</small></span>
+            <span><b>Quest chain alarm</b><small>Warns you before your quest chain runs out.</small></span>
             <input type="checkbox" class="switch" checked>
           </label>
           <label class="row">
-            <span><b>Flash tab on new PMs</b><small>Title and favicon flash until you look.</small></span>
+            <span><b>Faucet alerts</b><small>Know the moment your faucet can be claimed.</small></span>
             <input type="checkbox" class="switch">
           </label>
         </div>
       </div>
       <div class="toast" aria-hidden="true">
         <img src="icon.svg" alt="" width="32" height="32">
-        <span><b>Bitvest Plus</b>A friend you watch is online</span>
+        <span><b>Bitvest Plus</b>Your faucet is ready to claim</span>
       </div>
     </div>
   </section>
@@ -219,6 +221,17 @@
       <li>If Firefox asks, allow access to bitvest.io.</li>
       <li>Open bitvest.io and look for <b>Plus</b> in the side menu. Firefox removes temporary add-ons when it restarts.</li>
     </ol>
+
+    <div class="notes">
+      <div>
+        <b>Updating</b>
+        <span>When a new version is out, the Plus tab gets a red dot and the panel shows a notice. Download the .zip again, replace the old folder, then click reload on the extensions page.</span>
+      </div>
+      <div>
+        <b>It's an alpha</b>
+        <span>Features are new and Bitvest can change under them. Found a bug? Click <b>Report a bug</b> at the top of the Plus panel, or <a href="https://github.com/CttCJim/bitvest-plus/issues">open an issue on GitHub</a>.</span>
+      </div>
+    </div>
   </section>
 
   <section class="support">
@@ -237,7 +250,7 @@
 
 <footer class="foot">
   <p>Bitvest Plus is an unofficial, fan-made extension. It is not made by, endorsed by or affiliated with Bitvest.</p>
-  <p><a href="https://github.com/CttCJim/bitvest-plus">GitHub</a> · <a href="https://www.patreon.com/CttCJim">Patreon</a></p>
+  <p><a href="https://github.com/CttCJim/bitvest-plus">GitHub</a> · <a href="https://www.patreon.com/CttCJim">Support on Patreon</a> · <a href="https://github.com/CttCJim/bitvest-plus/issues">Report a bug</a></p>
 </footer>
 
 <script>
