@@ -1203,6 +1203,63 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   check("the BTC warning gives the whole stake: all 20 Slots lines", /0\.00000020 BTC \(20 satoshis\) a game/.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-cancel");
   await ev(ss, "chrome.storage.local.set({ questAssistCoin: 'tokens' }).then(() => true)");
+  // The same on Keno: Top/Bottom Blue, a smaller recommended bet, the range.
+  await P(`mock.setQuestList([["Bet satoshis or TOK on Keno", "0.00K / 1.01M", "incomplete"], ["Win satoshis or TOK on Keno", "0.00K / 644.30K", "incomplete"], ["bet satoshis or tok on keno", "0 / 5000", "incomplete"]]); true`);
+  await sleep(400);
+  check("Assist on the Keno bet and win quests", JSON.stringify((await assistBtns()).slice(0, 3)) === JSON.stringify(["Assist", "Assist", "Assist"]), JSON.stringify(await assistBtns()));
+  const tbTop = { mode: "tb", marked: 0, top: true };
+  const openAssist = async (n) => {
+    await P(`document.querySelector('.quest-${n} .bvplus-assist').click(), true`);
+    await sleep(150);
+    return modalText();
+  };
+  const setBet = async (v) => {
+    await P(`(() => { const b = document.querySelector('.bvplus-modal-box .bvplus-assist-bet'); b.value = '${v}'; b.dispatchEvent(new Event('input')); return true })()`);
+    await sleep(100);
+    return modalText();
+  };
+  const okAssist = async () => {
+    const n = (await autoStartsNow()).length;
+    await modalBtn(".bvplus-modal-ok");
+    await sleep(300);
+    if (await btcWarning()) await modalBtn(".bvplus-modal-ok");
+    for (let i = 0; i < 25 && (await autoStartsNow()).length === n; i++) await sleep(150);
+    return lastStart();
+  };
+  const finishAssist = async (n) => {
+    await P(`mock.autoFinish(); mock.setQuestState(${n}, 'complete'); true`);
+    await sleep(900);
+  };
+  text = await openAssist(1);
+  check("Bet on Keno: 1/10,000 of the target recommended", (await P("document.querySelector('.bvplus-modal-box .bvplus-assist-bet').value")) === "100" && /100 TOK a bet \(the recommended size\).*Top\/Bottom.*Blue.*10,100 bets \(1,010,000 TOK wagered\)/s.test(text), text);
+  check("…with the average cost and the 19-in-20 range", /about 17,200 TOK on average, 1\.7%.*19 runs in 20 end between a profit of 70,435 TOK and a cost of 104,835 TOK/s.test(text), text);
+  text = await setBet(1000);
+  check("…a bigger bet: fewer bets, same average, a visibly wider range", /1,000 TOK a bet \(the recommended size is 100 TOK; this swings about 3\.2 times as much\).*1,010 bets.*about 17,200 TOK on average.*a profit of 259,926 TOK and a cost of 294,326 TOK/s.test(text), text);
+  st = await okAssist();
+  check("…started at 1,000 TOK a bet for 1,010 bets, Top/Bottom Blue", has(st, { game: "keno", currency: "tokens", row: "blue", start: "1000", games: "1010", wins: "", keno: tbTop }), JSON.stringify(st));
+  await finishAssist(1);
+  // 644,300 / (0.98297 x 50) = 13,110 bets expected; the limit is well over it.
+  text = await openAssist(2);
+  st = await okAssist();
+  check("Win on Keno: 50 TOK a bet, about 13,110 bets, a safety limit of 15,670", /50 TOK a bet \(the recommended size\).*About 13,110 bets on average.*15,670 only as a safety limit.*about 11,163 TOK on average/s.test(text) && has(st, { game: "keno", row: "blue", start: "50", games: "15670", wins: "", keno: tbTop }), text + " " + JSON.stringify(st));
+  await P("mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
+  check("…and the run is stopped when the quest completes", !(await P("document.querySelector('#auto-start-button').disabled")));
+  await P("mock.autoFinish(); mock.setQuestState(2, 'incomplete'); true");
+  for (let i = 0; i < 30 && (await assistBtns())[1] !== "Assist"; i++) await sleep(200);
+  await openAssist(2);
+  text = await setBet(500);
+  st = await okAssist();
+  check("…at 500 TOK a bet: 1,311 expected, a limit of 2,135", /About 1,311 bets on average/.test(text) && has(st, { start: "500", games: "2135", row: "blue" }), text + " " + JSON.stringify(st));
+  await finishAssist(2);
+  await openAssist(3);
+  await P("(() => { const s = document.querySelector('.bvplus-modal-box .bvplus-assist-coin'); s.value = 'bitcoins'; s.dispatchEvent(new Event('change')); return true })()");
+  await sleep(100);
+  text = await modalText();
+  st = await okAssist();
+  check("Bet on Keno in BTC: satoshis, never under 1 a bet", /Keno, in BTC.*1 satoshis a bet \(the recommended size\).*5,000 bets/s.test(text) && has(st, { game: "keno", currency: "bitcoins", start: "0.00000001", games: "5000" }), text + " " + JSON.stringify(st));
+  await ev(ss, "chrome.storage.local.set({ questAssistCoin: 'tokens' }).then(() => true)");
+  await finishAssist(3);
   // A quest type we've never seen: a Report button that PMs it to the author.
   const reportBtns = () => P("[1,2,3].map(n => !!document.querySelector(`.quest-${n} .bvplus-report`))");
   await P(`mock.setQuestList([["Win at 9x or higher on Foo", "0 / 52", "incomplete"], ["Satoshis won", "1 / 5", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"]]); true`);
