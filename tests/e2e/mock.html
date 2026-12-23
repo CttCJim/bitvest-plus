@@ -36,7 +36,7 @@
   </tbody></table></div></div>
   <div class="closed section help"><div class="title">Help</div></div>
   <div class="closed section auto_bet">
-    <select id="auto-game-select"><option value="bitdrop">Plinko</option><option value="dice">Dice</option><option value="slot">Slots</option><option value="keno">Keno</option><option value="bitspin">Bit Spin</option><option value="blackjack">Blackjack</option><option value="roulette">Roulette</option></select>
+    <select id="auto-game-select"><option value="bitdrop">Plinko</option><option value="dice">Dice</option><option value="slot">Slots</option><option value="keno">Keno</option><option value="bitspin">Bit Spin</option><option value="blackjack">Blackjack</option><option value="roulette">Roulette</option><option value="mines">Mines</option></select>
     <select id="auto-currency-select"><option value="bitcoins">Bitcoin</option><option value="tokens">Tokens</option></select>
     <input id="auto-start" type="number"><input id="auto-max" type="number"><input id="auto-delay" type="number"><input id="auto-bits" type="number" value="1">
     <select id="auto-row"><option>red</option><option>orange</option><option>green</option><option>teal</option><option>blue</option><option>purple</option><option>high</option><option>low</option></select>
@@ -73,11 +73,24 @@
 <div class="game slot" data-game="slot"><div class="custom"><span class="rtp"></span></div></div>
 <div class="game bitspin" data-game="bitspin"><div class="custom"><span class="rtp"></span></div></div>
 <div class="game blackjack" data-game="blackjack"></div>
+<select id="bj-auto-insurance"><option value="no">Never</option><option value="table" selected>Table</option></select>
+<select id="bj-auto-next-bet-from"><option value="opening">Opening</option><option value="total" selected>Total</option></select>
 <div class="game roulette" data-game="roulette">
   <div class="board"><div class="bets"></div></div>
   <div class="chips"><div class="chip" data-int="1" data-chip="0.00000001"></div><div class="chip selected" data-int="5" data-chip="0.00000005"></div><div class="chip" data-int="10" data-chip="0.00000010"></div></div>
   <button class="clear">Clear</button>
   <span class="roulette_bet">0</span>
+</div>
+<div class="game mines" data-game="mines">
+  <div class="v-header"></div>
+  <button class="v-seg-btn" data-side="3">3×3</button><button class="v-seg-btn" data-side="4">4×4</button><button class="v-seg-btn" data-side="5">5×5</button><button class="v-seg-btn" data-side="6">6×6</button><button class="v-seg-btn" data-side="7">7×7</button>
+  <div class="mines-playarea" id="mines-board"></div>
+  <div class="mines-paytable"><div class="mines-ladder" id="mines-ladder"></div><div class="mines-ladder-top" id="mines-ladder-top"></div><div class="mines-count-shown right">5</div></div>
+  <button type="button" class="mines-less">−</button><button type="button" class="mines-more">+</button>
+  <select id="mines-row"><option>red</option><option>orange</option><option selected>green</option><option>teal</option><option>blue</option><option>purple</option></select>
+  <button class="mines-clear" disabled></button><input id="mines_bet" type="number">
+  <button type="button" class="mines-mode-btn active" data-mode="manual">Manual</button><button type="button" class="mines-mode-btn" data-mode="marked">Marked</button>
+  <button class="play-mines">Start!</button>
 </div>
 <div class="live-results-container"><div class="sidebar-table live-results"><div class="bet-select bv-feed-tabs">
   <div class="filter active" data-filter="all" role="button" tabindex="0">All Bets</div>
@@ -283,6 +296,7 @@
   $$("auto-start-button").addEventListener("click", () => {
     const b = $$("auto-start-button");
     if (b.disabled) return;
+    if (document.querySelector(".game.active")?.dataset.game === "mines" && !mockMines.autoReady()) return;
     const v = (id) => $$(id).value;
     autoStarts.push({
       game: document.querySelector(".game.active")?.dataset.game, currency: window.mockCurrency || "bitcoins", chance: v("dice_chance"),
@@ -291,6 +305,7 @@
       bits: v("auto-bits"), even: v("auto-even"),
       purple: mock.row(document.querySelector(".game.active")?.dataset.game),
       roulette: { ...mockRoulette.bet },
+      mines: { side: mockMines.side, mines: mockMines.plays(v("auto-row")), tiles: mockMines.marks.length },
       keno: { mode: document.querySelector(".keno-mode-select.selected")?.dataset.mode, marked: document.querySelectorAll(".keno-cell.marked").length, top: !!document.querySelector(".top-half.marked") },
     });
     b.textContent = "Running!";
@@ -377,7 +392,81 @@
     h.classList.add("marked");
   }));
 
-  const autoEnd = () => { $$("auto-start-button").textContent = "Start Auto-Bet"; $$("auto-start-button").disabled = false; };
+  // Mines, like Bitvest's: a side button changes the board (which clears the
+  // marks, and loads its pay table a moment later); - and + step the mine
+  // count, named by #mines-row and #auto-row (a colour, or purple if it has
+  // none); clicks on tiles mark them in Marked mode, but BET in Manual mode or
+  // with a round open (mockMines.bets counts those); for a second after a
+  // round, clicks on tiles do nothing. Auto-Bet plays #auto-row's mine count.
+  // mockMines.stuck: tiles don't take marks. .open: a round left open.
+  // .loading: how many Starts get "still loading".
+  const MINES_ROWS = { 3: { red: 7, orange: 4, green: 3, teal: 2, blue: 1 }, 4: { red: 12, orange: 6, green: 3, teal: 2, blue: 1 }, 5: { red: 19, orange: 10, green: 5, teal: 3, blue: 1 }, 6: { red: 28, orange: 14, green: 7, teal: 4, blue: 1 }, 7: { red: 38, orange: 20, green: 10, teal: 6, blue: 2 } };
+  window.mockMines = {
+    side: 5, mines: 5, mode: "manual", marks: [], bets: 0, stuck: false, open: false, loading: 0, quietUntil: 0, loaded: 5,
+    plays: (row) => MINES_ROWS[mockMines.side][row] || mockMines.mines,
+    autoReady() {
+      const why = mockMines.loading-- > 0 ? "Mines is still loading. Press Start again in a moment." : mockMines.open ? "Finish your round before starting Auto-Bet." : !mockMines.marks.length ? "Mark the tiles to play on the Mines board first." : "";
+      $$("auto-stop-reason").textContent = why;
+      return !why;
+    },
+    paint() {
+      const m = mockMines, g = document.querySelector(".game.mines"), n = m.side ** 2;
+      const board = $$("mines-board");
+      if (board.children.length !== n) board.innerHTML = Array.from({ length: n }, (_, i) => `<div class="mines-cell" data-tile="${i}"></div>`).join("");
+      [...board.children].forEach((c, i) => c.classList.toggle("marked", m.marks.includes(i)));
+      g.querySelector(".mines-count-shown").textContent = String(m.mines);
+      let rows = [];
+      for (let k = 1, p = 1; m.loaded === m.side && k <= n - m.mines; k++) {
+        p *= (n - m.mines - k + 1) / (n - k + 1);
+        rows.push(`<div class="row" data-step="${k}"><div class="left">${k}</div><div class="right">${(Math.floor(985 / p + 1e-9) / 1000).toFixed(3)}x</div></div>`);
+      }
+      $$("mines-ladder-top").innerHTML = rows.pop() || "";
+      $$("mines-ladder").innerHTML = rows.join("");
+      g.querySelectorAll(".mines-mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === m.mode));
+      g.querySelector(".v-header").classList.toggle("is-playing", m.open);
+      g.querySelector(".play-mines").classList.toggle("cashing", m.open);
+      g.querySelector(".mines-clear").disabled = !m.marks.length;
+    },
+    count(n) {
+      mockMines.mines = Math.max(1, Math.min(mockMines.side ** 2 - 1, n));
+      const named = Object.entries(MINES_ROWS[mockMines.side]).find(([, v]) => v === mockMines.mines);
+      $$("mines-row").value = $$("auto-row").value = named ? named[0] : "purple";
+      mockMines.paint();
+    },
+  };
+  {
+    const m = mockMines, g = document.querySelector(".game.mines");
+    g.querySelectorAll(".v-seg-btn").forEach((b) => b.addEventListener("click", () => {
+      const side = Number(b.dataset.side);
+      if (m.open || side === m.side) return;
+      const row = $$("mines-row").value;
+      m.side = side;
+      m.marks = [];
+      setTimeout(() => { m.loaded = side; m.paint(); }, 300);
+      m.count(MINES_ROWS[side][row] || m.mines);
+    }));
+    g.querySelector(".mines-less").addEventListener("click", () => m.open || m.count(m.mines - 1));
+    g.querySelector(".mines-more").addEventListener("click", () => m.open || m.count(m.mines + 1));
+    g.querySelector(".mines-clear").addEventListener("click", () => { m.marks = []; m.paint(); });
+    g.querySelectorAll(".mines-mode-btn").forEach((b) => b.addEventListener("click", () => {
+      if (m.open) return;
+      m.mode = b.dataset.mode;
+      if (m.mode === "manual") m.marks = [];
+      m.paint();
+    }));
+    $$("mines-board").addEventListener("click", (e) => {
+      const cell = e.target.closest(".mines-cell");
+      if (!cell) return;
+      if (m.open || m.mode === "manual") return void m.bets++;
+      if (m.stuck || Date.now() < m.quietUntil) return;
+      const t = Number(cell.dataset.tile);
+      m.marks = m.marks.includes(t) ? m.marks.filter((x) => x !== t) : [...m.marks, t];
+      m.paint();
+    });
+    m.paint();
+  }
+
+  const autoEnd = () => { mockMines.quietUntil = Date.now() + 1000; $$("auto-start-button").textContent = "Start Auto-Bet"; $$("auto-start-button").disabled = false; };
   $$("auto-stop-button").addEventListener("click", () => { if ($$("auto-start-button").disabled) { autoStops++; autoEnd(); } });
 
   // Bitvest's list of your recent bets (newest last), as its bet feed keeps it.
