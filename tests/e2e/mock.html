@@ -50,9 +50,9 @@
   </tbody></table></div>
 </div>
 <div class="live-results-container"><div class="sidebar-table live-results"><div class="bet-select bv-feed-tabs">
-  <div class="filter active" data-filter="all" role="button">All Bets</div>
-  <div class="filter" data-filter="self" role="button">My Bets</div>
-  <div class="filter" data-filter="high" role="button">High Rollers</div>
+  <div class="filter active" data-filter="all" role="button" tabindex="0">All Bets</div>
+  <div class="filter" data-filter="self" role="button" tabindex="0">My Bets</div>
+  <div class="filter" data-filter="high" role="button" tabindex="0">High Rollers</div>
 </div></div></div>
 <div class="contextMenu" style="display: none;"><div class="title">Username</div>
   <div data-act="mention" class="item bv-mention">@Mention</div>
@@ -86,6 +86,22 @@
         `<div data-action='remove' data-username='${n}' class='action'><i class='icon-friend-remove'></i></div></div></div>`);
   }
   renderFriends();
+
+  // ?late-login: like a real load, the page is marked logged in a moment
+  // later, and the feed is re-rendered on All Bets then.
+  if (location.search.includes("late-login")) {
+    document.body.classList.remove("logged-in");
+    setTimeout(() => {
+      document.body.classList.add("logged-in");
+      document.querySelectorAll(".bet-select .filter").forEach((x) => x.classList.toggle("active", x.dataset.filter === "all"));
+      window.loggedInAt = Date.now();
+    }, 2500);
+  }
+  // Bitvest's keyboard handler: Enter on a tab clicks it by script.
+  document.addEventListener("keydown", (e) => {
+    const f = e.target.closest?.(".bet-select .filter");
+    if (f && e.key === "Enter") f.click();
+  });
 
   // Like Bitvest, bind the feed tabs' handlers directly, and a little late.
   window.feedClicks = [];

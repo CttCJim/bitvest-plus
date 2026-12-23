@@ -87,9 +87,15 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   };
   await sleep(1500);
   check("nothing saved yet: feed left on Bitvest's default", (await activeFeed()) === "all" && (await P("feedClicks.length")) === 0, await P("feedClicks.join()"));
+  const savedFeed = () => ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab ?? '')");
   await P("document.querySelector('.bet-select .filter[data-filter=high]').click()");
   await sleep(200);
-  check("a scripted click isn't saved", (await ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab ?? '')")) === "");
+  check("a click Bitvest makes by itself isn't saved", (await savedFeed()) === "");
+  await P("document.querySelector('.bet-select .filter[data-filter=high]').focus(); true");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 }, ps);
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 }, ps);
+  await sleep(200);
+  check("a pick made with the keyboard is saved", (await savedFeed()) === "high", await savedFeed());
   await realClick(".bet-select .filter[data-filter=self]");
   await sleep(300);
   check("your pick is saved", (await ev(ss, "chrome.storage.local.get('feedTab').then(r => r.feedTab)")) === "self");
@@ -97,6 +103,19 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   for (let i = 0; i < 30 && !(await P("window.feedClicks?.length")); i++) await sleep(200);
   check("feed reopens on the saved tab (My Bets)", (await activeFeed()) === "self", await P("feedClicks.join()"));
   check("saved tab clicked once it took", (await P("feedClicks.length")) === 1, await P("feedClicks.join()"));
+  // Logged in a moment after load, which puts the feed back on All Bets.
+  const pageUrl = await P("location.href");
+  await send("Page.navigate", { url: pageUrl.split("?")[0] + "?late-login" }, ps);
+  await sleep(1500);
+  for (let i = 0; i < 30 && !(await P("window.feedClicks !== undefined && document.readyState === 'complete'")); i++) await sleep(200);
+  check("My Bets waits until you're logged in", (await activeFeed()) === "all", await activeFeed());
+  for (let i = 0; i < 30 && !(await P("!!window.loggedInAt")); i++) await sleep(200);
+  await sleep(600);
+  check("My Bets opens once you're logged in, even after Bitvest resets the feed", (await activeFeed()) === "self", await activeFeed());
+  check("Bitvest's reset didn't overwrite your pick", (await savedFeed()) === "self", await savedFeed());
+  await send("Page.navigate", { url: pageUrl }, ps);
+  await sleep(1000);
+  for (let i = 0; i < 30 && !(await P("window.feedClicks?.length && document.readyState === 'complete'")); i++) await sleep(200);
   for (let i = 0; i < 40 && !(await P("!!document.querySelector('[data-tab=bvplus]')")); i++) await sleep(250);
 
   const rows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-heading, .section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
