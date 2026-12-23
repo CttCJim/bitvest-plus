@@ -600,6 +600,8 @@
     ...[
       ["Win satoshis or TOK on Dice", /^win satoshis or tok on dice$/i, "win", 70, null],
       ["Bet satoshis or TOK on Dice", /^bet satoshis or tok on dice$/i, "bet", 75, null],
+      ["Tokens won", /^tokens won$/i, "win", 71, "tokens"],
+      ["Satoshis won", /^satoshis won$/i, "win", 72, "bitcoins"],
       ["Tokens bet", /^tokens bet$/i, "bet", 80, "tokens"],
     ].map(([name, match, kind, order, only]) => ({
       name,
@@ -618,8 +620,6 @@
 
   // Quest types seen so far with no low-risk setup known yet.
   const NO_SETUP = [
-    "Satoshis won",
-    "Tokens won",
     "Win satoshis or TOK on Keno",
     "Bet satoshis or TOK on Keno",
     "Bet satoshis or TOK on Blackjack",
@@ -880,6 +880,29 @@
     });
   }
 
+  // The last stop before betting: if any of `runs` ([{ name, plan }]) will bet
+  // BTC, one more popup names them and asks. `go` starts them; Cancel doesn't.
+  function confirmBtc(runs, coin, go) {
+    const btc = runs.filter(({ plan }) => !plan.unavailable && (plan.coin || coin) === "bitcoins");
+    if (!btc.length) return go();
+    // The whole stake of one game: Slots bets each line, Plinko each bit.
+    const sats = (plan) => Math.round(Number(plan.bet || COINS.bitcoins.bet) * 1e8) * (plan.auto?.bits || 1);
+    const size = (n) => `${COINS.bitcoins.amount(n)} BTC (${n.toLocaleString("en-US")} satoshi${n === 1 ? "" : "s"}) a game`;
+    B.modal({
+      title: "Quest assist: bet real BTC?",
+      body: el(
+        "div",
+        { className: "bvplus-assist-btc" },
+        el("p", { textContent: "This will bet real bitcoin from your balance, not TOK, on:" }),
+        el("ul", { className: "bvplus-assist-list" }, ...btc.map(({ name, plan }) => el("li", { textContent: `${name}: ${size(sats(plan))}` }))),
+        el("p", { textContent: "You can lose it. Cancel starts nothing." })
+      ),
+      okLabel: "Bet BTC",
+      cancelLabel: "Cancel",
+      onOk: go,
+    });
+  }
+
   // What a plan is worked out from, besides the quest and coin.
   const context = (choice, bet) => ({
     choice: choice ?? null,
@@ -994,7 +1017,12 @@
       ),
       okLabel: "Start",
       cancelLabel: "Cancel",
-      onOk: () => runSeries(items.filter((i) => i.box.checked).map((i) => ({ ...i.q, choice: i.view.choice(), bet: i.view.bet() })), pick.value),
+      onOk: () => {
+        const coin = pick.value;
+        const ticked = items.filter((i) => i.box.checked);
+        const runs = ticked.map((i) => ({ ...i.q, choice: i.view.choice(), bet: i.view.bet() }));
+        confirmBtc(ticked.map((i) => ({ name: i.q.name, plan: i.view.plan() })), coin, () => runSeries(runs, coin));
+      },
     });
   }
 
@@ -1024,6 +1052,15 @@
 
   // ------------------------------------------------------------------ UI
 
+  // Runs one plan by itself; whatever stops it from starting goes in a popup.
+  async function startOne(quest, name, plan, coin) {
+    try {
+      await runQuest(quest, name, plan, coin);
+    } catch (err) {
+      B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
+    }
+  }
+
   function openAssist(quest, name, recipe) {
     const tip = tipOf(recipe);
     if (tip) {
@@ -1052,12 +1089,10 @@
       body,
       okLabel: "Start",
       cancelLabel: "Cancel",
-      onOk: async () => {
-        try {
-          await runQuest(quest, name, view.plan(), pick.value);
-        } catch (err) {
-          B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
-        }
+      onOk: () => {
+        const plan = view.plan();
+        const coin = pick.value;
+        confirmBtc([{ name, plan }], coin, () => startOne(quest, name, plan, coin));
       },
     });
   }
@@ -1144,16 +1179,13 @@
       ),
       okLabel: "Close",
     });
-    start.addEventListener("click", async () => {
+    start.addEventListener("click", () => {
       const { name } = current();
       if (!view) return;
       const plan = view.plan();
+      const picked = coin.value;
       dialog.close();
-      try {
-        await runQuest(null, name, plan, coin.value);
-      } catch (err) {
-        B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
-      }
+      confirmBtc([{ name, plan }], picked, () => startOne(null, name, plan, picked));
     });
     fillQuests();
     show();
