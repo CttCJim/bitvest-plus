@@ -97,9 +97,10 @@
   const DICE_P = 0.988;
   const DICE_M = 99 / 98.8;
   const fmt = (n) => Math.round(n).toLocaleString("en-US");
-  // About 1/1000 of what's left, rounded down to 1, 2 or 5 times a power of ten.
-  const niceBet = (left) => {
-    const x = Math.max(1, left / 1000);
+  // About 1/1000 of what's left (or 1/`parts`), rounded down to 1, 2 or 5
+  // times a power of ten.
+  const niceBet = (left, parts = 1000) => {
+    const x = Math.max(1, left / parts);
     const k = 10 ** Math.floor(Math.log10(x));
     return [5, 2, 1].map((f) => f * k).find((v) => v <= x);
   };
@@ -139,6 +140,57 @@
       ],
       dice: { chance: DICE_MAX },
       auto,
+    };
+  }
+
+  // The same quests on Keno: Top/Bottom, Blue, the best payback Keno has.
+  // From Bitvest's paytable (Is.tb.blue; 8 to 11 hits of 20 pay nothing) and
+  // 20 numbers drawn of 80, 40 marked: the average payout per bet and its
+  // standard deviation. One bet swings about 40 times as much as at Dice's
+  // 98.8%, so the recommended bet is a tenth of the Dice one. The deviation
+  // leans on rare 2000x and 5000x prizes, so the 19-in-20 range errs on the
+  // high side for costs, and the usual run costs a bit over the average.
+  const KENO_PAYS = 0.98297;
+  const KENO_SD = 4.36;
+  const KENO_PARTS = 10000;
+  function kenoWagerPlan(kind, left, c, o) {
+    const nice = niceBet(left, KENO_PARTS);
+    const bet = Math.max(1, Math.floor(Number(o.bet) || nice));
+    let n, mean, sd, stop, games;
+    if (kind === "bet") {
+      n = games = Math.ceil(left / bet);
+      mean = n * bet * (1 - KENO_PAYS);
+      sd = bet * KENO_SD * Math.sqrt(n);
+      stop = `Auto-Bet stops after ${fmt(n)} bet${n === 1 ? "" : "s"} (${c.many(fmt(n * bet))} wagered)`;
+    } else {
+      // Bitvest has no stop for a payout total: Games to play is a safety
+      // limit, 5 standard deviations and 20 bets over the expected number.
+      n = Math.ceil(left / (KENO_PAYS * bet));
+      mean = n * bet * (1 - KENO_PAYS);
+      sd = (bet * KENO_SD * Math.sqrt(n)) / KENO_PAYS;
+      games = Math.ceil(n + (5 * KENO_SD * Math.sqrt(n)) / KENO_PAYS + 20);
+      stop = `About ${fmt(n)} bet${n === 1 ? "" : "s"} on average. ${capLine(games)}`;
+    }
+    const lo = mean - 2 * sd;
+    const hi = Math.min(mean + 2 * sd, games * bet); // can't lose more than is bet
+    const times = bet / nice;
+    const size =
+      bet === nice
+        ? "the recommended size"
+        : `the recommended size is ${c.many(fmt(nice))}${times > 1 ? `; this swings about ${Math.sqrt(times).toFixed(1)} times as much` : ""}`;
+    return {
+      game: "keno",
+      keno: { mode: "tb" },
+      bet: c.amount(bet),
+      lines: [
+        `Game: Keno, in ${c.label}`,
+        `Bet: ${c.many(fmt(bet))} a bet (${size}), no increase on win or loss`,
+        "Board: Top/Bottom mode, top half marked, Blue payline (32% of bets win, 98.3% payback, the best Keno has)",
+        stop,
+        `Cost: about ${c.many(fmt(mean))} on average, 1.7% of what's wagered, whatever the bet size. Most runs cost a little more, as rare prizes of 2000x and up are part of that average`,
+        `About 19 runs in 20 end between ${lo < 0 ? `a profit of ${c.many(fmt(-lo))}` : `a cost of ${c.many(fmt(lo))}`} and a cost of ${c.many(fmt(hi))}. Keno swings far more than Dice: a smaller bet narrows this, a bigger one widens it but finishes sooner`,
+      ],
+      auto: { row: "blue", games },
     };
   }
 
@@ -487,6 +539,19 @@
         auto: { row: "blue", games: left },
       }),
     },
+    // Like the Dice ones below: the player picks the bet size, and Win goes
+    // before Bet in Run all.
+    ...[
+      ["Win satoshis or TOK on Keno", /^win satoshis or tok on keno$/i, "win", 71],
+      ["Bet satoshis or TOK on Keno", /^bet satoshis or tok on keno$/i, "bet", 76],
+    ].map(([name, match, kind, order]) => ({
+      name,
+      match,
+      order,
+      betSize: true,
+      betParts: KENO_PARTS,
+      plan: (left, c, o) => kenoWagerPlan(kind, left, c, o),
+    })),
 
     // ---------------------------------------------------------- Roulette
     // Bitvest's Roulette has one zero and pays 97.3% (36 back for 37 numbers).
@@ -620,8 +685,6 @@
   const NO_SETUP = [
     "Satoshis won",
     "Tokens won",
-    "Win satoshis or TOK on Keno",
-    "Bet satoshis or TOK on Keno",
     "Bet satoshis or TOK on Blackjack",
     "Bet on Mines (TOK, satoshis if BTC is enabled)",
     "Clear a whole board on Mines",
@@ -909,13 +972,13 @@
     }
     const leftNow = () => (typeof left === "function" ? left() : left);
     // Bet size, for wagering quests: starts at about 1/1000 of what's left
-    // and follows it until the player types their own.
+    // (or 1/`betParts`) and follows it until the player types their own.
     let bet = null;
     let betLabel = null;
     let betEdited = false;
     if (recipe.betSize) {
       bet = el("input", { type: "number", min: "1", step: "1", className: "side-input input-sm bvplus-assist-bet" });
-      bet.value = String(niceBet(leftNow()));
+      bet.value = String(niceBet(leftNow(), recipe.betParts));
       bet.addEventListener("input", () => {
         betEdited = true;
         fill();
@@ -928,7 +991,7 @@
     const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow()));
     const fill = () => {
       if (bet) {
-        if (!betEdited) bet.value = String(niceBet(leftNow()));
+        if (!betEdited) bet.value = String(niceBet(leftNow(), recipe.betParts));
         betLabel.textContent = `Bet (${plan().coin ? COINS[plan().coin].unit : COINS[coin.value].unit})`;
       }
       const p = plan();
