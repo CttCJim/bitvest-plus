@@ -130,7 +130,7 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
 
   check("chat features have their own Chat utilities section",
     at("Chat utilities") > at("Utilities") && at("Chat utilities") < at("Settings") &&
-    ["Friend online alerts", "Chat watch", "Chat timestamps", "PM notifications", "Tip & rain alerts"].every((n) => at(n) > at("Chat utilities") && at(n) < at("Settings")) &&
+    ["Friend online alerts", "Chat watch", "PM notifications", "Tip & rain alerts"].every((n) => at(n) > at("Chat utilities") && at(n) < at("Settings")) &&
     at("Quest Auto-Start") < at("Chat utilities") && at("Faucet alerts") < at("Chat utilities"),
     rows.join(" | "));
 
@@ -607,25 +607,6 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   if (!pmWasOn) await toggle("PM alerts");
   await clearNotes();
 
-  // --- Chat timestamps
-  const stampOf = (sel) => P(`document.querySelector(${JSON.stringify(sel)} + ' .bvplus-chat-time')?.textContent ?? null`);
-  const expectStamp = (sec) => P(`'[' + new Date(${sec} * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '] '`);
-  check("timestamps off by default", (await P("document.querySelectorAll('.bvplus-chat-time').length")) === 0);
-  await toggle("Chat timestamps");
-  await sleep(200);
-  const want = await expectStamp(1797970155);
-  check("backlog line gets its time before the name", (await stampOf("#chat_100")) === want && (await P("document.querySelector('#chat_100 .bvplus-chat-time').nextElementSibling.matches('[data-chat-sent-at]')")), (await stampOf("#chat_100")) + " vs " + want);
-  check("only the time: no date, no time zone", /^\[\d{1,2}:\d{2}( ?[AaPp]\.? ?[Mm]\.?)?\] $/.test(want), want);
-  check("reads like [time] Name: text", (await P("document.querySelector('#chat_100').innerText")).startsWith(want.trim() + " Promo: old backlog line") , await P("document.querySelector('#chat_100').innerText"));
-  check("Bitvest's own mm:ss time hidden meanwhile", (await P("getComputedStyle(document.querySelector('#chat_100 .chat-time')).display")) === "none");
-  await P("mock.chat(1, 600, 'Zed', 'new line', 1797971000)");
-  await sleep(200);
-  check("new chat line stamped", (await stampOf("#chat_600")) === (await expectStamp(1797971000)), await stampOf("#chat_600"));
-  check("PMs stamped before From/To", await P("document.querySelector('#chat_90 .bvplus-chat-time')?.nextElementSibling.classList.contains('pm-participants') === true"));
-  await toggle("Chat timestamps");
-  await sleep(200);
-  check("switch off: our times go, Bitvest's comes back", (await P("document.querySelectorAll('.bvplus-chat-time').length")) === 0 && (await P("getComputedStyle(document.querySelector('#chat_100 .chat-time')).display")) !== "none");
-
   // --- Update check
   const updStatus = () => statusOf("Check for updates");
   const checkNow = async () => {
@@ -901,8 +882,8 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   check("…labels in their own column, so nothing wraps", await P("[...document.querySelectorAll('.bvplus-guide .bvplus-field > span')].every(s => s.getBoundingClientRect().height < 24)"));
   await guidePick("General", "Tokens won");
   check("…says when no setup is known", /No low-risk setup/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
-  await guidePick("Roulette", "Win straight 7, 17 or 27 bets on Roulette");
-  check("…shows advice for known setups it can't run yet", /7, 17 and 27/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
+  await guidePick("Mines", "Mines rounds on a 5x5 board");
+  check("…shows advice for known setups it can't run yet", /marked mode/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
   await guidePick("Keno", "Winning bets on Keno");
   check("…with the player's choice where a quest has one", (await P("document.querySelectorAll('.bvplus-guide .bvplus-assist-choice option').length")) === 2 && /Top\/Bottom mode.*Blue/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")));
   await guidePick("Dice", "Roll a 98 or higher on Dice");
@@ -1051,6 +1032,33 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   st = await lastStart();
   check("Mark 10 in Keno: Spot mode, 10 marked, Blue, 79 games", has(st, { game: "keno", row: "blue", games: "79", keno: { mode: "spot", marked: 10, top: false } }), JSON.stringify(st));
   await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
+  // Roulette: the board cleared, 1 chip on each spot, Start Bet = the board's total.
+  await P(`mockRoulette.place("5", 10); mock.setQuestList([["Win straight 7, 17 or 27 bets on Roulette", "2 / 30", "incomplete"], ["Win red or black bets on Roulette", "0 / 40", "incomplete"]]); true`);
+  await sleep(400);
+  check("Assist on both Roulette quests", JSON.stringify((await assistBtns()).slice(0, 2)) === JSON.stringify(["Assist", "Assist"]), JSON.stringify(await assistBtns()));
+  text = await startAssist(1);
+  st = await lastStart();
+  check("7/17/27: the popup says it clears the board, 1 on each, Start Bet 3", /cleared, then 1 TOK on each of 7, 17 and 27 \(Start Bet 3 TOK.*stops after 28 wins/s.test(text), text);
+  check("…and bets exactly that: 3 TOK, your chips gone, Stop after 28 wins", has(st, { game: "roulette", currency: "tokens", start: "3", wins: "28" }) && JSON.stringify(st.roulette) === JSON.stringify({ 7: 1, 17: 1, 27: 1 }), JSON.stringify(st));
+  check("…leaving your chip choice as it was", (await P("document.querySelector('.game.roulette .chip.selected').dataset.int")) === "5");
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
+  text = await startAssist(2);
+  st = await lastStart();
+  check("Colour bets: 1 on Red and 1 on Black, Start Bet 2, even spins count as wins", /1 TOK on Red and 1 TOK on Black \(Start Bet 2 TOK/.test(text) && has(st, { game: "roulette", start: "2", wins: "40", even: "win" }) && Object.values(st.roulette).join() === "1,1" && Object.keys(st.roulette).every((k) => k.split(",").length === 18), text + " " + JSON.stringify(st));
+  await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
+  await P("mock.setQuestState(2, 'incomplete'); mockRoulette.stuck = true; true");
+  for (let i = 0; i < 30 && (await assistBtns())[1] !== "Assist"; i++) await sleep(200);
+  let nR = (await autoStartsNow()).length;
+  await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
+  await sleep(150);
+  await modalBtn(".bvplus-modal-ok");
+  await sleep(1200);
+  check("refuses if the board doesn't take the chips", (await autoStartsNow()).length === nR && /Roulette board didn't take the chips/.test(await modalText()), await modalText());
+  await modalBtn(".bvplus-modal-ok");
+  await P("mockRoulette.stuck = false; mock.setQuestState(2, 'complete'); true");
   await sleep(900);
   await P(`mock.setQuestList([["Games played", "65 / 165", "incomplete"]]); true`);
   await sleep(400);

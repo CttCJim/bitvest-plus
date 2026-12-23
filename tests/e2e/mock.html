@@ -36,7 +36,7 @@
   </tbody></table></div></div>
   <div class="closed section help"><div class="title">Help</div></div>
   <div class="closed section auto_bet">
-    <select id="auto-game-select"><option value="bitdrop">Plinko</option><option value="dice">Dice</option><option value="slot">Slots</option><option value="keno">Keno</option><option value="bitspin">Bit Spin</option><option value="blackjack">Blackjack</option></select>
+    <select id="auto-game-select"><option value="bitdrop">Plinko</option><option value="dice">Dice</option><option value="slot">Slots</option><option value="keno">Keno</option><option value="bitspin">Bit Spin</option><option value="blackjack">Blackjack</option><option value="roulette">Roulette</option></select>
     <select id="auto-currency-select"><option value="bitcoins">Bitcoin</option><option value="tokens">Tokens</option></select>
     <input id="auto-start" type="number"><input id="auto-max" type="number"><input id="auto-delay" type="number"><input id="auto-bits" type="number" value="1">
     <select id="auto-row"><option>red</option><option>orange</option><option>green</option><option>teal</option><option>blue</option><option>purple</option><option>high</option><option>low</option></select>
@@ -73,6 +73,12 @@
 <div class="game slot" data-game="slot"><div class="custom"><span class="rtp"></span></div></div>
 <div class="game bitspin" data-game="bitspin"><div class="custom"><span class="rtp"></span></div></div>
 <div class="game blackjack" data-game="blackjack"></div>
+<div class="game roulette" data-game="roulette">
+  <div class="board"><div class="bets"></div></div>
+  <div class="chips"><div class="chip" data-int="1" data-chip="0.00000001"></div><div class="chip selected" data-int="5" data-chip="0.00000005"></div><div class="chip" data-int="10" data-chip="0.00000010"></div></div>
+  <button class="clear">Clear</button>
+  <span class="roulette_bet">0</span>
+</div>
 <div class="live-results-container"><div class="sidebar-table live-results"><div class="bet-select bv-feed-tabs">
   <div class="filter active" data-filter="all" role="button" tabindex="0">All Bets</div>
   <div class="filter" data-filter="self" role="button" tabindex="0">My Bets</div>
@@ -284,11 +290,52 @@
       games: v("auto-games"), wins: v("auto-stop-wins"), losses: v("auto-stop-losses"),
       bits: v("auto-bits"), even: v("auto-even"),
       purple: mock.row(document.querySelector(".game.active")?.dataset.game),
+      roulette: { ...mockRoulette.bet },
       keno: { mode: document.querySelector(".keno-mode-select.selected")?.dataset.mode, marked: document.querySelectorAll(".keno-cell.marked").length, top: !!document.querySelector(".top-half.marked") },
     });
     b.textContent = "Running!";
     b.disabled = true;
   });
+  // Roulette, like Bitvest's: a spot per number plus Red and Black; the
+  // selected chip's value goes on a clicked spot; Clear empties the board;
+  // .roulette_bet shows the total (TOK whole, BTC to 8 places).
+  // mockRoulette.stuck: clicks on the board do nothing.
+  window.mockRoulette = { bet: {}, stuck: false };
+  {
+    const bets = document.querySelector(".game.roulette .bets");
+    const targets = [...Array(37).keys()].map(String).concat(["1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36", "2,4,6,8,10,11,13,15,17,20,22,24,26,28,29,31,33,35"]);
+    for (const t of targets) {
+      const d = document.createElement("div");
+      d.dataset.target = t;
+      d.dataset.type = t.includes(",") ? "color" : "straight";
+      const r = document.createElement("div");
+      r.dataset.receive = t;
+      d.append(r);
+      bets.append(d);
+    }
+    let chip = 5;
+    const paint = () => {
+      const tok = (window.mockCurrency || "bitcoins") === "tokens";
+      document.querySelectorAll(".game.roulette [data-receive]").forEach((r) => r.classList.toggle("active", (mockRoulette.bet[r.dataset.receive] || 0) > 0));
+      const total = Object.values(mockRoulette.bet).reduce((a, b) => a + b, 0);
+      document.querySelector(".roulette_bet").textContent = tok ? String(total) : (total / 1e8).toFixed(8);
+    };
+    document.querySelectorAll(".game.roulette .chip").forEach((c) => c.addEventListener("click", () => {
+      document.querySelectorAll(".game.roulette .chip").forEach((x) => x.classList.toggle("selected", x === c));
+      chip = Number(c.dataset.int);
+    }));
+    document.querySelector(".game.roulette .board").addEventListener("click", (e) => {
+      const spot = e.target.closest("[data-target]");
+      if (!spot || mockRoulette.stuck) return;
+      mockRoulette.bet[spot.dataset.target] = (mockRoulette.bet[spot.dataset.target] || 0) + chip;
+      paint();
+    });
+    document.querySelector(".game.roulette .clear").addEventListener("click", () => {
+      mockRoulette.bet = {};
+      paint();
+    });
+    mockRoulette.place = (t, n) => { mockRoulette.bet[t] = n; paint(); };
+  }
   // Purple rows (Customize prizes) for Slots, Plinko and Bit Spin. Bitvest's
   // handler checks the row when any value changes; mock.rowInvalid makes the
   // payback "too high".

@@ -71,10 +71,11 @@ feature stays out of the way instead of erroring.
   own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it,
   sized to what's left of the quest. It stops that Auto-Bet the moment the quest
   turns complete, and never touches an Auto-Bet you started. It covers Dice,
-  Slots, Plinko, Bit Spin, Keno and Blackjack quests, and lets you pick where a
-  quest trades speed for cost (Keno winning bets: fastest or cheapest), and for
-  quests to bet or win an amount on Dice it lets you pick the bet size, showing
-  what the run will likely cost. Run all does every assistable quest in a row,
+  Slots, Plinko, Bit Spin, Keno, Roulette and Blackjack quests (on Roulette it
+  clears the board and places the chips itself), and lets you pick where a quest
+  trades speed for cost (Keno winning bets: fastest or cheapest), and for quests
+  to bet or win an amount on Dice it lets you pick the bet size, showing what
+  the run will likely cost. Run all does every assistable quest in a row,
   stricter goals first, with tick boxes, reading each one's progress again
   before its turn. A Tip button gives the known setup for quests it can't run
   yet, and the Quest guide shows every known quest type, with a number you
@@ -115,10 +116,6 @@ feature stays out of the way instead of erroring.
 - **Chat watch**: a desktop alert when someone on your watch list chats in a
   public room. Edit the list in a Bitvest-style popup, or right-click a name in
   chat.
-- **Chat timestamps**: shows when each chat line and PM was sent in front of the
-  name, like "[12:55 PM] CttCJim: Hi" (time only, in your own clock format),
-  instead of only on hover. Bitvest's own short mm:ss time is hidden while it's
-  on.
 - **PM notifications**: (on) the switch for the four PM options below, which sit
   under it; turn it off to stop them all at once.
 - **PM alerts**: a desktop alert for a PM while the Bitvest tab isn't in focus.
@@ -195,7 +192,6 @@ src/convert.js       Convert Comparison (highlight, Compare row and popup)
 src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
-src/chattimes.js     Chat timestamps before each name
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
 src/contextmenu.js   Watch / Unwatch in the chat right-click menu
 src/tip.js           Tip button and thank-you PM

@@ -488,6 +488,47 @@
       }),
     },
 
+    // ---------------------------------------------------------- Roulette
+    // Bitvest's Roulette has one zero and pays 97.3% (36 back for 37 numbers).
+    {
+      // One chip on each: at most one wins a spin, so "Stop after wins" fits.
+      name: "Win straight 7, 17 or 27 bets on Roulette",
+      match: /^win straight 7,? ?17 or 27 bets on roulette$/i,
+      order: 10,
+      plan: (left, c) => ({
+        game: "roulette",
+        roulette: { 7: 1, 17: 1, 27: 1 },
+        bet: c.amount(3),
+        lines: [
+          `Game: Roulette, in ${c.label}`,
+          `Board: cleared, then ${c.many(1)} on each of 7, 17 and 27 (Start Bet ${c.many(3)}, the board's total)`,
+          "A spin wins 1 time in 12 or so (3 numbers in 37), paying 36 on the winning chip",
+          `Auto-Bet stops after ${s(left, "win")}; on average each win costs about ${c.label === "TOK" ? "1 TOK" : "1 satoshi"}`,
+        ],
+        auto: { win_def: "profit", "stop-wins": left },
+      }),
+    },
+    {
+      // Red and black, 1 each: on every spin but a zero one of them wins
+      // (back to even), so a break-even spin counts as a win here. The quest
+      // name hasn't been seen yet, so this matches the likely wordings.
+      name: "Win color bets on Roulette",
+      match: /^(?=.*\bwin)(?=.*\broulette\b)(?=.*\b(colou?rs?|red|black)\b).*$/i,
+      order: 20,
+      plan: (left, c) => ({
+        game: "roulette",
+        roulette: { "1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36": 1, "2,4,6,8,10,11,13,15,17,20,22,24,26,28,29,31,33,35": 1 },
+        bet: c.amount(2),
+        lines: [
+          `Game: Roulette, in ${c.label}`,
+          `Board: cleared, then ${c.many(1)} on Red and ${c.many(1)} on Black (Start Bet ${c.many(2)}, the board's total)`,
+          "One colour wins on every spin but a zero (36 in 37), so you only lose the 2 chips on a zero",
+          `Auto-Bet stops after ${s(left, "colour win")} (a spin that comes back even counts)`,
+        ],
+        auto: { win_def: "profit", even: "win", "stop-wins": left },
+      }),
+    },
+
     // --------------------------------------------------------- Blackjack
     {
       // An ace and a ten-value card as the first two: 2 × 4/13 × 1/13 of
@@ -569,7 +610,6 @@
     })),
     // Known setups Quest assist can't run yet: shown as advice.
     ...[
-      ["Win straight 7, 17 or 27 bets on Roulette", /^win straight 7,? ?17 or 27 bets on roulette$/i, "Roulette: put 1 TOK each on 7, 17 and 27 (3 TOK a spin); Auto-Bet with Stop after wins."],
       ["Mines rounds on a 5x5 board", /^mines rounds on a 5x5 board$/i, "Mines, 5x5 board, marked mode, Blue (fewest mines), select 1 square, 1 TOK; play as many rounds as the quest needs."],
       ["Mines rounds on a 7x7 board", /^mines rounds on a 7x7 board$/i, "Mines, 7x7 board: probably like the 5x5 setup (marked mode, fewest mines, 1 square, 1 TOK)."],
       ["Mines rounds played", /^mines rounds played$/i, "Mines, marked mode, the colour with the fewest mines, 1 square, 1 TOK; play as many rounds as the quest needs."],
@@ -636,7 +676,7 @@
   // Purple rows: Bitvest's "Customize prizes" inputs (.game.<g> input.prize)
   // are the purple row of Slots, Plinko (bitdrop) and Bit Spin. Its own
   // handlers check each value and work out the payback when one changes.
-  const GAME_NAMES = { dice: "Dice", slot: "Slots", bitdrop: "Plinko", bitspin: "Bit Spin", keno: "Keno", blackjack: "Blackjack" };
+  const GAME_NAMES = { dice: "Dice", slot: "Slots", bitdrop: "Plinko", bitspin: "Bit Spin", keno: "Keno", blackjack: "Blackjack", roulette: "Roulette" };
   const rowInputs = (game) => [...document.querySelectorAll(`.game.${game} input.prize`)];
   function readRow(game) {
     const inputs = rowInputs(game);
@@ -673,6 +713,33 @@
       mode.classList.contains("selected") &&
       (k.mode === "tb" ? !!keno.querySelector(".top-half.marked") : keno.querySelectorAll(".keno-cell.marked").length === k.spots);
     if (!ok) throw new Error("Bitvest's Keno board didn't take the setup, so nothing was started.");
+  }
+
+  // Roulette's board: Clear empties it; picking the "1" chip and clicking a
+  // spot ([data-target], e.g. "7", or a colour's numbers) adds 1 TOK there
+  // (1 satoshi in BTC). Auto-Bet bets what's on the board when it starts,
+  // scaled so the whole board costs the Start Bet: so Start Bet is set to
+  // the board's total, and every chip stays 1. Bitvest shows that total in
+  // .roulette_bet, and only spins when it matches the board.
+  async function setRoulette(board, coin) {
+    const game = document.querySelector(".game.roulette");
+    const fail = () => new Error("Bitvest's Roulette board didn't take the chips, so nothing was started.");
+    const clear = game?.querySelector(".clear");
+    const one = game?.querySelector('.chips .chip[data-int="1"]');
+    const spots = Object.keys(board).map((k) => [k, [...game.querySelectorAll(".board [data-target]")].find((e) => String(e.dataset.target) === k)]);
+    if (!clear || !one || spots.some(([, e]) => !e)) throw new Error("Bitvest's Roulette board isn't what Quest assist expects, so nothing was started.");
+    const chipBefore = game.querySelector(".chips .chip.selected");
+    clear.click();
+    one.click();
+    for (const [k, spot] of spots) for (let i = 0; i < board[k]; i++) spot.click();
+    if (chipBefore && chipBefore !== one) chipBefore.click(); // your chip, as you had it
+    await sleep(50);
+    const unit = coin === "tokens" ? 1 : 1e-8;
+    const total = Object.values(board).reduce((a, b) => a + b, 0) * unit;
+    const shown = Number((game.querySelector(".roulette_bet")?.textContent || "").replace(/^~/, "").replace(/,/g, ""));
+    if (!(Math.abs(shown - total) < unit / 2)) throw fail();
+    const placed = [...game.querySelectorAll("[data-receive].active")];
+    if (placed.length && (placed.length !== spots.length || !spots.every(([k]) => placed.some((e) => e.dataset.receive === k)))) throw fail();
   }
 
   // Everything Quest assist sets, so nothing left over from your own
@@ -725,6 +792,7 @@
         }
       }
       if (plan.keno) await setKeno(plan.keno);
+      if (plan.roulette) await setRoulette(plan.roulette, coin);
       if (plan.dice) setValue("dice_chance", plan.dice.chance);
       for (const [k, v] of Object.entries({ ...AUTO_DEFAULTS, start: bet, ...plan.auto })) setValue(`auto-${k}`, v);
       await sleep(50);
