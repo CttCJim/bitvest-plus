@@ -382,6 +382,16 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await forget();
   await clearNotes();
 
+  // --- Alpha notice and bug report
+  check("alpha notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-alpha')"));
+  const sentBefore = await P("chatCommands.length");
+  await P("document.querySelector('.bvplus-bug-report').click(), true");
+  await sleep(150);
+  check("Report a bug starts a PM to DarkneSS in the chat box", (await P("document.activeElement.classList.contains('chat-message-box') && document.activeElement.value")) === "/pm DarkneSS ", await P("document.activeElement.className + ' / ' + document.activeElement.value"));
+  check("…and sends nothing itself", (await P("chatCommands.length")) === sentBefore);
+  check("…on the Chat tab", await P("!document.querySelector('.section.chat').classList.contains('closed') && document.querySelector('.section.bvplus').classList.contains('closed')"));
+  await P("document.querySelector('.chat-section:not(.inactive) .chat-message-box').value = ''; document.querySelector('[data-tab=bvplus]').click(); true");
+
   // --- Quest Auto-Start
   const questStatus = () => statusOf("Quest Auto-Start");
   const starts = () => P("questStarts");

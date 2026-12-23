@@ -559,3 +559,20 @@ body.bvplus-chat-times .chat-container .chat-time {
 .section.bvplus .bvplus-group.bvplus-group-off .bvplus-group-children {
   opacity: 0.55;
 }
+
+/* Alpha notice at the top of the Plus panel, with the bug-report link. */
+.section.bvplus .bvplus-alpha {
+  margin: 8px 10px 4px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(230, 160, 30, 0.6);
+  background: rgba(241, 196, 15, 0.13);
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.45;
+}
+.section.bvplus .bvplus-alpha .bvplus-bug-report {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}

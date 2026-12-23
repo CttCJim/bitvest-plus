@@ -13,6 +13,7 @@
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
   const PATREON_URL = "https://www.patreon.com/CttCJim";
+  const BUG_REPORTS_TO = "DarkneSS"; // Bitvest account that takes bug reports
 
   // Plus glyph drawn in currentColor so it follows the site theme like the
   // other menu icons (which come from an icon font).
@@ -41,6 +42,38 @@
     a.setAttribute("aria-label", label);
     a.innerHTML = svg;
     return a;
+  }
+
+  // Opens Bitvest's chat and starts a PM to the author in the chat box. You
+  // write the report and send it yourself; nothing is sent for you.
+  function startBugReport() {
+    document.querySelector('.side-tabs .tab[data-tab="chat"]')?.click();
+    const box =
+      document.querySelector(".chat-section:not(.inactive) .chat-message-box") ||
+      [...document.querySelectorAll(".chat-message-box")].find((b) => b.offsetParent);
+    if (!box) return;
+    box.value = `/pm ${BUG_REPORTS_TO} `;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    box.focus();
+    box.setSelectionRange?.(box.value.length, box.value.length);
+  }
+
+  // Top of the panel: these features are early, and where to report bugs.
+  function alphaNotice() {
+    const button = el("button", {
+      type: "button",
+      className: "bvplus-link-button bvplus-bug-report",
+      textContent: "Report a bug",
+      onclick: startBugReport,
+    });
+    BVPlus.hint(button, `Starts a PM to ${BUG_REPORTS_TO} in chat. You write it and send it.`);
+    return el(
+      "div",
+      { className: "bvplus-alpha" },
+      el("b", { textContent: "Alpha: " }),
+      "these features are new and not guaranteed to work. ",
+      button
+    );
   }
 
   // A headed group of rows, e.g. Utilities or Settings. Empty groups are skipped.
@@ -80,6 +113,7 @@
           ...corner.map((build) => build())
         )
       ),
+      alphaNotice(),
       ...top.map((build) => build()),
       ...group("Utilities", groups.utilities),
       ...group("Settings", groups.settings)
