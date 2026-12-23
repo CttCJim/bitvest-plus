@@ -18,7 +18,7 @@ WORK="$(mktemp -d)"
 node "$HERE/server.js" & SERVER=$!
 # Wait for the stand-in server, or Edge loads an error page instead.
 for _ in $(seq 1 40); do curl -sk https://127.0.0.1:8443/ >/dev/null && break; sleep 0.25; done
-"$EDGE" --headless=new --disable-gpu --no-first-run --user-data-dir="$WORK/profile" \
+"$EDGE" --headless=new --mute-audio --disable-gpu --no-first-run --user-data-dir="$WORK/profile" \
   --remote-debugging-port=9334 --host-resolver-rules="MAP bitvest.io 127.0.0.1:8443" \
   --ignore-certificate-errors --load-extension="$(cygpath -w "$EXT" 2>/dev/null || echo "$EXT")" \
   --window-size=1600,900 https://bitvest.io/ >/dev/null 2>&1 & EDGE_PID=$!

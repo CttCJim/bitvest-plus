@@ -32,7 +32,94 @@ function alreadySeen(key) {
   return result;
 }
 
-async function notify({ key, slot, title, message }, tab) {
+// Recent alerts: the last ALERT_LOG_MAX alerts shown, for the Plus panel's
+// list, so a sound or popup can always be traced to its reason.
+const ALERT_LOG_MAX = 20;
+let logQueue = Promise.resolve();
+function logAlert(entry) {
+  logQueue = logQueue
+    .then(async () => {
+      const { alertLog = [] } = await ext.storage.local.get("alertLog");
+      alertLog.unshift(entry);
+      await ext.storage.local.set({ alertLog: alertLog.slice(0, ALERT_LOG_MAX) });
+    })
+    .catch(() => {});
+  return logQueue;
+}
+
+// ---------------------------------------------------------- session tracker
+// One session for all tabs, kept in extension storage ("session"), changed
+// only here, one change at a time, so tabs reporting the same bets can't
+// count them twice: a bet counts once its id is above the newest id already
+// counted for its game ("max"). "latest" is the newest id reported per game,
+// running or not; Start and Reset raise "max" to it (and to what the page
+// shows), so bets from before never count, wherever Start was pressed.
+const emptySession = () => ({ running: false, elapsed: 0, runStart: 0, max: {}, latest: {}, coins: {} });
+let sessionQueue = Promise.resolve();
+function changeSession(change) {
+  const run = async () => {
+    const { session = emptySession() } = await ext.storage.local.get("session");
+    change(session, Date.now());
+    await ext.storage.local.set({ session });
+    return session;
+  };
+  const result = sessionQueue.then(run);
+  sessionQueue = result.catch(() => {});
+  return result;
+}
+const raiseMax = (s, baseline = {}) => {
+  for (const [game, id] of Object.entries(baseline)) s.max[game] = Math.max(s.max[game] || 0, Number(id) || 0);
+};
+function sessionOp(msg) {
+  return changeSession((s, now) => {
+    s.latest ??= {};
+    if (msg.op === "start" && !s.running) {
+      s.running = true;
+      s.runStart = now;
+      raiseMax(s, s.latest);
+      raiseMax(s, msg.baseline);
+    } else if (msg.op === "stop" && s.running) {
+      s.elapsed += now - s.runStart;
+      s.running = false;
+    } else if (msg.op === "reset") {
+      Object.assign(s, { elapsed: 0, runStart: now, max: {}, coins: {} });
+      raiseMax(s, s.latest);
+      raiseMax(s, msg.baseline);
+    } else if (msg.op === "bets") {
+      for (const b of msg.bets || []) {
+        const id = Number(b.id);
+        if (!Number.isFinite(id)) continue;
+        s.latest[b.game] = Math.max(s.latest[b.game] || 0, id);
+        if (!s.running || id <= (s.max[b.game] || 0)) continue;
+        s.max[b.game] = id;
+        const coin = (s.coins[b.coin] ??= { bets: 0, wagered: 0, profit: 0, games: {} });
+        const game = (coin.games[b.game] ??= { bets: 0, wagered: 0, profit: 0 });
+        for (const t of [coin, game]) {
+          t.bets += 1;
+          t.wagered += b.bet;
+          t.profit += b.payout - b.bet;
+        }
+      }
+    }
+  });
+}
+
+// The session tracker in its own small window (no tabs or address bar). One
+// at a time: asking again brings it forward.
+async function openTrackerWindow() {
+  const { trackerWindow } = await ext.storage.session.get("trackerWindow");
+  if (trackerWindow) {
+    try {
+      await ext.windows.update(trackerWindow, { focused: true });
+      return;
+    } catch {} // it was closed
+  }
+  const { sessionWindowSize: size = { width: 400, height: 480 } } = await ext.storage.local.get("sessionWindowSize");
+  const win = await ext.windows.create({ url: ext.runtime.getURL("src/tracker.html"), type: "popup", ...size });
+  await ext.storage.session.set({ trackerWindow: win.id });
+}
+
+async function notify({ key, slot, title, message, feature = "", sound = "" }, tab) {
   if (key && (await alreadySeen(key))) return;
   // One notification per slot (e.g. per sender): a newer one replaces it.
   const id = `bvplus:${slot || key || Date.now()}`;
@@ -47,6 +134,14 @@ async function notify({ key, slot, title, message }, tab) {
   const { alertSilent = false } = await ext.storage.local.get("alertSilent");
   if (alertSilent && !IS_FIREFOX) options.silent = true;
   await ext.notifications.create(id, options);
+  await logAlert({
+    at: Date.now(),
+    title,
+    message: message || "",
+    feature,
+    sound: sound && sound !== "none" ? sound : "",
+    systemSound: !options.silent, // Windows may play its own alert sound
+  });
   if (tab) {
     const { targets = {} } = await ext.storage.session.get("targets");
     targets[id] = { tabId: tab.id, windowId: tab.windowId };
@@ -196,6 +291,14 @@ ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg?.type === "update") {
     checkUpdate(msg).then(sendResponse, (err) => sendResponse({ error: String(err.message || err) }));
+    return true;
+  }
+  if (msg?.type === "trackerWindow") {
+    openTrackerWindow().then(() => sendResponse(true), () => sendResponse(false));
+    return true;
+  }
+  if (msg?.type === "session") {
+    sessionOp(msg).then(() => sendResponse(true), () => sendResponse(false));
     return true;
   }
   if (msg?.type === "prices") {

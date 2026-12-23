@@ -10,6 +10,10 @@
   const { settings, define, onChange, el, switchRow, addRow, onStart } = B;
 
   define("chatTimes", false);
+  BVPlus.requires("chatTimes", [
+    [".chat-section .chat-container", "the chat"],
+    ["[data-chat-sent-at]", "the send time on chat messages"],
+  ], { loggedIn: false });
 
   const SENT = "[data-chat-sent-at]";
   const format = (seconds) => {
@@ -47,5 +51,5 @@
     onChange("chatTimes", apply);
   });
 
-  addRow("utilities", () => switchRow("chatTimes", "Chat timestamps", "Show the time before each name in chat, like [12:55 PM] Name: Hi."));
+  addRow("chat", () => switchRow("chatTimes", "Chat timestamps", "Show the time before each name in chat, like [12:55 PM] Name: Hi."));
 })();

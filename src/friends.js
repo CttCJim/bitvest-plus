@@ -14,6 +14,8 @@
 
   define("friendAlerts", false); // master switch for the alerts
   define("friendEyes", true); // eye icons in the Friends list
+  BVPlus.requires("friendAlerts", [["#accepted_friends", "the Friends list"]]);
+  BVPlus.requires("friendEyes", [["#accepted_friends", "the Friends list"]]);
   define("friendWatch", []); // usernames to alert for
 
   const status = el("span", { className: "bvplus-status" });
@@ -51,6 +53,7 @@
           slot: `friend:${key}`,
           title: `${name} is online`,
           message: state === "active" ? "Your friend just came online on Bitvest." : `Your friend is on Bitvest (${state}).`,
+          feature: "Friend online alerts",
         });
       }
     }
@@ -142,7 +145,7 @@
     isFriend: (name) => names.has(name.toLowerCase()),
   };
 
-  addRow("utilities", () =>
+  addRow("chat", () =>
     switchRow(
       "friendAlerts",
       "Friend online alerts",

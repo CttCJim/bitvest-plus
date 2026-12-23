@@ -14,6 +14,10 @@
   const INBOX_ROOM = "3";
 
   define("chatWatchOn", false);
+  BVPlus.requires("chatWatchOn", [
+    [".chat-section .chat-container", "the chat"],
+    [".channel[data-channel]", "the chat room tabs"],
+  ], { loggedIn: false });
   define("chatWatch", []); // usernames to alert for
 
   const status = el("span", { className: "bvplus-status" });
@@ -49,6 +53,7 @@
       slot: `chat:${author.toLowerCase()}`,
       title: `${author} in ${roomLabel(room)}`,
       message: messageText(row),
+      feature: "Chat watch",
     });
   }
 
@@ -146,7 +151,7 @@
 
   B.chatWatch = { openList };
 
-  addRow("utilities", () => {
+  addRow("chat", () => {
     const edit = el("button", { type: "button", className: "side-input blue input-sm bvplus-row-btn", textContent: "Edit watch list" });
     edit.addEventListener("click", (e) => {
       e.preventDefault(); // it sits inside the switch's label

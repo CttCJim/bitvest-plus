@@ -22,6 +22,12 @@
   const TOKEN_LIMIT = 200;
 
   define("faucetAlerts", false);
+  BVPlus.requires("faucetAlerts", [
+    [".faucet-available", "the Next Faucet countdown"],
+    [".faucet-next-full", "the Faucet Size"],
+    [".token-balance", "your TOK balance"],
+    ['.side-tabs .tab[data-tab="faucet"]', "the Rewards tab"],
+  ]);
   define("faucetReadyAlert", true);
   define("faucetFullAlert", false);
   define("faucetTabGlow", true);
@@ -62,7 +68,7 @@
 
   function alert(kind, title, message) {
     const key = `faucet:${kind}:${bucket()}`;
-    notify({ key, slot: "faucet", title, message });
+    notify({ key, slot: "faucet", title, message, feature: "Faucet alerts", sound: settings.faucetSound });
     if (settings.faucetSound !== "none" && (settings.alertWhenFocused || !isFocused())) {
       once(key).then((mine) => mine && playSound(settings.faucetSound));
     }

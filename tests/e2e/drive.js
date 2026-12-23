@@ -17,6 +17,8 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
+    // Accept confirm() dialogs (e.g. the session tracker's Reset).
+    if (d.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true }, d.sessionId);
   };
   const send = (method, params = {}, sessionId) =>
     new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params, sessionId })); });
@@ -124,6 +126,12 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("Convert Comparison sits in Settings, just above its options",
     at("Convert Comparison") > at("Settings") &&
     rows.slice(at("Convert Comparison"), at("Convert Comparison") + 5).join("|") === "Convert Comparison|Highlight best convert|Compare button on Account tab|Price source|Currency",
+    rows.join(" | "));
+
+  check("chat features have their own Chat utilities section",
+    at("Chat utilities") > at("Utilities") && at("Chat utilities") < at("Settings") &&
+    ["Friend online alerts", "Chat watch", "Chat timestamps", "PM notifications", "Tip & rain alerts"].every((n) => at(n) > at("Chat utilities") && at(n) < at("Settings")) &&
+    at("Quest Auto-Start") < at("Chat utilities") && at("Faucet alerts") < at("Chat utilities"),
     rows.join(" | "));
 
   const toggle = (label) =>
@@ -294,7 +302,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   const glow = () => P("document.querySelector('[data-tab=faucet]').classList.contains('bvplus-faucet-ready')");
   const faucetRows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   const fq = faucetRows.indexOf("Quest Auto-Start");
-  check("faucet group sits after Quest Auto-Start", faucetRows.slice(fq, fq + 7).join("|") === "Quest Auto-Start|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
+  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 10).join("|") === "Quest Auto-Start|Quest chain alarm|Warn when under|Alarm sound|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
   const group = (label) => `[...document.querySelectorAll('.bvplus-group')].find(g=>g.querySelector('.bvplus-group-head .bvplus-setting-label').textContent===${JSON.stringify(label)})`;
   check("group starts collapsed", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`));
   const seenKeys = () => ev(ss, "chrome.storage.session.get('seen').then(v => Object.keys(v.seen || {}))");
@@ -339,9 +347,9 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await P("mock.setFaucet('<b>Now!</b>')");
   await sleep(400);
   check("alert sound claimed once for the alert", (await seenKeys()).filter((k) => k.startsWith("once:faucet:ready:")).length === 1, (await seenKeys()).join());
-  check("Play it button shown with a sound picked", !(await P(`[...document.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`)));
+  check("Play it button shown with a sound picked", !(await P(`[...${group("Faucet alerts")}.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`)));
   await setSelect("Alert sound", "none");
-  check("Play it button hidden with No sound", await P(`[...document.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`));
+  check("Play it button hidden with No sound", await P(`[...${group("Faucet alerts")}.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`));
 
   // Over 200 TOK: Bitvest won't let you claim, so stay quiet.
   await P("mock.setFaucet('59 Seconds'); mock.setTokens('758,935.49')");
@@ -357,6 +365,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await P("mock.setFaucet('59 Seconds'); mock.setTokens('1.2K')");
   await sleep(100);
   await toggle("Not while over 200 TOK");
+  await sleep(400); // let the last alert's "seen" record land before clearing it
   await forget();
   await clearNotes();
   await P("mock.setFaucet('<b>Now!</b>')");
@@ -396,7 +405,7 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   const questStatus = () => statusOf("Quest Auto-Start");
   const starts = () => P("questStarts");
   const lookAgain = () => P("document.dispatchEvent(new Event('visibilitychange')), true"); // as when the tab comes back into view
-  const freshClaim = () => ev(ss, "chrome.storage.local.remove(['questClaimAt', 'questLastStartedAt']).then(() => true)");
+  const freshClaim = () => ev(ss, "chrome.storage.local.remove('questLastStartedAt').then(() => true)");
   await freshClaim();
   check("Quest Auto-Start off by default", (await questStatus()) === "Off", await questStatus());
   await toggle("Quest Auto-Start");
@@ -448,6 +457,125 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await toggle("Quest Auto-Start");
   await P("mock.setQuestTimer('5:00'); mock.questTimerLate = false; true");
   await freshClaim();
+
+  // --- Quest chain alarm (on by default)
+  const chainStatus = () => statusOf("Quest chain alarm");
+  const chainAlerts = () => ev(ss, "__alerts.filter(a => a.id === 'bvplus:chain').map(a => a.options.message)");
+  const redTab = () => P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.contains('bvplus-chain-risk')");
+  await ev(ss, "chrome.storage.local.set({ alertWhenFocused: false }).then(() => chrome.storage.local.remove('chainAlarmSent')).then(() => true)");
+  await clearNotes();
+  await sleep(200);
+  check("chain alarm on by default, chain safe", (await chainStatus()).startsWith("Chain safe."), await chainStatus());
+  await P("mock.setQuestRows(['complete', 'incomplete', 'complete', 'incomplete', 'incomplete']); mock.setQuestTimer('1:45'); true");
+  await sleep(400);
+  results.push("      page focused during chain alarm: " + (await P("!document.hidden && document.hasFocus()")));
+  check("warns when quests are left and time runs low", JSON.stringify(await chainAlerts()) === JSON.stringify(["3 quests left and 1 hour 45 min to finish, or you lose your 200.00% chain bonus."]), JSON.stringify(await chainAlerts()));
+  check("chain alarm shows even with focus alerts off", (await ev(ss, "chrome.storage.local.get('alertWhenFocused').then(v => v.alertWhenFocused)")) === false && (await chainAlerts()).length === 1);
+  check("Rewards tab glows red", await redTab());
+  check("status says what's at stake", (await chainStatus()) === "3 quests left, 1 hour 45 min to finish!", await chainStatus());
+  await P("document.querySelector('.quest-1').className = 'quest-1 complete x'; true");
+  await sleep(200);
+  check("same warning not repeated", (await chainAlerts()).length === 1, String((await chainAlerts()).length));
+  await P("mock.setQuestTimer('0:29'); true");
+  await sleep(400);
+  check("warns again under 30 minutes", (await chainAlerts()).length === 2 && (await chainAlerts())[1].includes("29 minutes"), JSON.stringify(await chainAlerts()));
+  await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); true");
+  await sleep(200);
+  check("all done: safe, glow off", !(await redTab()) && (await chainStatus()).startsWith("Chain safe. All quests done"), await chainStatus());
+  await P("mock.setQuestTimer('0:00'); mock.setQuestBreak('0:50'); true");
+  await sleep(400);
+  check("warns when the next set isn't started in time", (await chainAlerts()).at(-1) === "Start your next quests within 50 minutes, or you lose your 200.00% chain bonus.", JSON.stringify(await chainAlerts()));
+  check("…and glows red", await redTab());
+  await P("mock.setQuestBreak('35:59'); true");
+  await sleep(200);
+  check("a new set started: safe again", !(await redTab()) && (await chainStatus()).startsWith("Chain safe."), await chainStatus());
+  await P("mock.setQuestBreak('0:40'); true");
+  await sleep(200);
+  await toggle("Quest chain alarm");
+  await sleep(200);
+  check("switched off: no glow", !(await redTab()) && (await chainStatus()) === "Off", await chainStatus());
+  await toggle("Quest chain alarm");
+  await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); mock.setQuestTimer('5:00'); mock.setQuestBreak('35:00'); true");
+
+  // --- Recent alerts
+  const logLines = () => P("[...document.querySelectorAll('.bvplus-alert-entry')].map(e => e.querySelector('b').textContent + ' | ' + e.querySelector('small').textContent)");
+  const firstChain = (await logLines()).find((l) => l.startsWith("Quest chain at risk"));
+  check("Recent alerts lists the chain alarm, its feature and its sounds", firstChain === "Quest chain at risk | Quest chain alarm · with Bell sound" + ((await ev(ss, "chrome.storage.local.get('alertSilent').then(v => !!v.alertSilent)")) ? "" : " + Windows alert sound"), JSON.stringify((await logLines()).slice(0, 4)));
+  check("…with what it said", await P("[...document.querySelectorAll('.bvplus-alert-entry')].some(e => e.textContent.includes('Start your next quests within 50 minutes'))"));
+  check("newest first", (await logLines())[0].startsWith("Quest chain at risk"), (await logLines())[0]);
+  await P("[...document.querySelectorAll('.bvplus-alerts .bvplus-link-button')].find(b => b.textContent === 'Clear').click(), true");
+  await sleep(200);
+  check("Clear empties it", (await logLines()).length === 0 && !(await P("document.querySelector('.bvplus-alert-empty').hidden")));
+
+  // --- "Bitvest changed" warnings
+  const openPlus = () => P("document.querySelector('[data-tab=bvplus]').click(), true");
+  while ((await P("performance.now()")) < 16000) await sleep(500); // no checks while Bitvest builds the page
+  const shownWarnings = () => P("[...document.querySelectorAll('.bvplus-warning')].filter(w => !w.hidden).map(w => w.closest('.bvplus-setting').querySelector('.bvplus-setting-label').textContent)");
+  await openPlus();
+  await sleep(200);
+  check("no warnings while every page part is there", (await shownWarnings()).length === 0, JSON.stringify(await shownWarnings()));
+  await P("window.__break = document.querySelector('.quest-time-break'); __break.remove(); true");
+  await openPlus();
+  await sleep(200);
+  check("a missing part warns on its feature only", JSON.stringify(await shownWarnings()) === JSON.stringify(["Quest chain alarm"]), JSON.stringify(await shownWarnings()));
+  const warnText = () => P("[...document.querySelectorAll('.bvplus-warning')].find(w => !w.hidden)?.textContent");
+  check("the warning names the missing part", (await warnText()).includes("the quest Break timer not found"), await warnText());
+  await P("[...document.querySelectorAll('.bvplus-warning')].find(w => !w.hidden).querySelector('button').click(), true");
+  await sleep(150);
+  const version = await ev(ss, "chrome.runtime.getManifest().version");
+  check("its Report a bug starts a PM with the details", (await P("document.activeElement.value")) === `/pm DarkneSS Bitvest Plus ${version}: Quest chain alarm can't find the quest Break timer. `, await P("document.activeElement.value"));
+  await P("document.activeElement.value = ''; true");
+  await openPlus();
+  check("…without flipping the switch", (await P("[...document.querySelectorAll('.bvplus-setting')].find(r => r.querySelector('.bvplus-setting-label').textContent === 'Quest chain alarm').querySelector('input').checked")) === true);
+  await toggle("Quest chain alarm");
+  await sleep(100);
+  check("no warning while the feature is off", (await shownWarnings()).length === 0, JSON.stringify(await shownWarnings()));
+  await toggle("Quest chain alarm");
+  await P("document.querySelector('.quest-time-remaining').after(__break); true");
+  await openPlus();
+  await sleep(100);
+  check("warning goes once the part is back", (await shownWarnings()).length === 0, JSON.stringify(await shownWarnings()));
+  await ev(ss, "chrome.storage.local.set({ alertWhenFocused: true }).then(() => true)");
+  await clearNotes();
+
+  // --- Tip & rain alerts
+  const moneyAlerts = () => ev(ss, "__alerts.filter(a => /^bvplus:(tip|rain):/.test(a.id)).map(a => a.options.title)");
+  const pmAlertCount = () => ev(ss, "__alerts.filter(a => a.id.startsWith('bvplus:pm:')).length");
+  await clearNotes();
+  await P("mock.pm(9001, '[TIP] Kody', '<span class=\"chat-coin-rich\"><span>Tipped you </span><span>0.00020000 BTC</span><span>!</span></span>')");
+  await sleep(300);
+  check("tip alerts off by default", (await moneyAlerts()).length === 0);
+  await toggle("Tip & rain alerts");
+  const pmWasOn = await P("[...document.querySelectorAll('.bvplus-setting')].find(r => r.querySelector('.bvplus-setting-label').textContent === 'PM alerts').querySelector('input').checked");
+  if (!pmWasOn) await toggle("PM alerts");
+  await clearNotes();
+  await P("mock.pm(9002, '[TIP] Kody', '<span class=\"chat-coin-rich\"><span>Tipped you </span><span>0.00020000 BTC</span><span>!</span></span>')");
+  await sleep(300);
+  check("a tip to you alerts", JSON.stringify(await moneyAlerts()) === JSON.stringify(["Kody tipped you 0.00020000 BTC"]), JSON.stringify(await moneyAlerts()));
+  check("…instead of a PM alert", (await pmAlertCount()) === 0, String(await pmAlertCount()));
+  await P("mock.pm(9003, 'RainBot', 'Cool rained you 0.00100000 LTC!')");
+  await sleep(300);
+  check("a rain sent to you alerts", (await moneyAlerts()).at(-1) === "Cool rained on you: 0.00100000 LTC", JSON.stringify(await moneyAlerts()));
+  await P("mock.pm(9004, 'Kody', 'Tipped you 5 BTC!', true)");
+  await sleep(300);
+  check("tips you send aren't alerts", (await moneyAlerts()).length === 2);
+  await P("mock.chat(1, 9005, 'RainBot', '<b class=\"no-flag\">☔🌧️ @denny27 won 26,965, @Tester 9,991, @huu78 6,326! ☔🌧️</b>')");
+  await sleep(300);
+  check("RainBot's chat rain naming you alerts with your amount", (await moneyAlerts()).at(-1) === "You won 9,991 TOK in the rain", JSON.stringify(await moneyAlerts()));
+  await P("mock.chat(1, 9006, 'RainBot', '<b class=\"no-flag\">☔🌧️ @denny27 won 26,965, @anel 9,991, @huu78 6,326, @ffison 4,4</b>')");
+  await sleep(300);
+  check("a rain without your name: quiet by default", (await moneyAlerts()).length === 3, JSON.stringify(await moneyAlerts()));
+  await toggle("Every rain in chat");
+  await P("mock.chat(1, 9007, 'RainBot', '<b class=\"no-flag\">☔🌧️ @denny27 won 26,965, @anel 9,991, @huu78 6,326, @ffison 4,4</b>')");
+  await sleep(300);
+  check("…or an alert that says the list may be cut short", (await moneyAlerts()).at(-1) === "Rain in chat" && (await ev(ss, "__alerts.at(-1).options.message")).includes("cut the list short"), JSON.stringify(await moneyAlerts()));
+  await toggle("Every rain in chat");
+  await toggle("Tip & rain alerts");
+  await P("mock.pm(9008, '[TIP] Bob', 'Tipped you 1 DOGE!')");
+  await sleep(300);
+  check("with the switch off, tips go back to PM alerts", (await pmAlertCount()) === 1 && (await moneyAlerts()).length === 4, (await pmAlertCount()) + " / " + JSON.stringify(await moneyAlerts()));
+  if (!pmWasOn) await toggle("PM alerts");
+  await clearNotes();
 
   // --- Chat timestamps
   const stampOf = (sel) => P(`document.querySelector(${JSON.stringify(sel)} + ' .bvplus-chat-time')?.textContent ?? null`);
@@ -554,10 +682,8 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   await sleep(200);
   check("logged out: asks you to log in, sends nothing", /Log in to Bitvest/.test(await P("document.querySelector('.bvplus-modal-box')?.textContent || ''")) && (await P("chatCommands.length")) === 7, await P("chatCommands.join(' | ')"));
   await P("document.querySelector('.bvplus-modal-ok').click(); document.body.classList.add('logged-in')");
-  await toggle("Tip button");
-  await sleep(100);
-  check("Tip button switch hides it", await P("document.querySelector('.bvplus-tip').hidden"));
-  await toggle("Tip button");
+  check("title-bar buttons have hover text, shown below them", JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")) === JSON.stringify([["Bitvest Plus on GitHub", "bottom"], ["Support CttCJim on Patreon", "bottom"], ["Tip the author (opens Bitvest's tip form for DarkneSS)", "bottom"]]), JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")));
+  check("Tip button always shown, with no switch for it", !(await P("document.querySelector('.bvplus-tip').hidden")) && !(await P("[...document.querySelectorAll('.bvplus-setting-label')].some(l => l.textContent === 'Tip button')")));
 
   // --- Convert Comparison
   const btn = (c) => `document.querySelector('.exchange-button[data-exchange=${c}]')`;
@@ -652,6 +778,105 @@ const check = (name, ok, detail = "") => results.push(`${ok ? "PASS" : "FAIL"}  
   check("master switch removes everything", !(await P(`!!document.querySelector('.bvplus-convert-best, .bvplus-convert-worst, .bvplus-compare-row')`)));
   const calls = await ev(ss, "__priceCalls.length");
   results.push("      price requests made: " + calls);
+
+  // --- Session tracker
+  await send("Page.enable", {}, ps);
+  const sess = (sel) => P(`document.querySelector('.section.bvplus .bvplus-session ${sel}')?.textContent ?? null`);
+  const coinLine = (coin, root = ".section.bvplus") => P(`(() => { const d = [...document.querySelectorAll('${root} .bvplus-session-coin')].find(d => d.dataset.coin === '${coin}'); return d ? [...d.querySelector('summary').children].map(c => c.textContent).join(' ') : null })()`);
+  const sessBtn = (label) => P(`[...document.querySelectorAll('.section.bvplus .bvplus-session button')].find(b => b.textContent === '${label}').click(), true`);
+  await ev(ss, "chrome.storage.local.remove(['session', 'sessionPop']).then(() => true)");
+  await send("Page.reload", {}, ps);
+  for (let i = 0; i < 40 && !(await P("!!document.querySelector('.section.bvplus .bvplus-session')")); i++) await sleep(250);
+  check("session tracker shown, not started", (await sess(".bvplus-session-state")) === "Not started", await sess(".bvplus-session-state"));
+  await P("mock.bet('dice', 'btc', 0.0005, 0, 0, 100); true"); // before Start: never counted
+  await sleep(1200);
+  await sessBtn("Start");
+  await sleep(300);
+  check("Start runs it", (await sess(".bvplus-session-state")).startsWith("Running · 0:00:0"), await sess(".bvplus-session-state"));
+  await P("mock.bet('dice', 'btc', 0.0001, 0, 0.000198, 101); mock.bet('keno', 'tok', 0.00001, 0, 0, 50); mock.bet('dice', 'ltc', 0.01, 0, 0, 102); mock.bet('slot', 'tok', 0.0000009, 20, 0.0000054, 7); true");
+  await sleep(1800);
+  check("a coin's bets, wagered and profit (earlier bets left out)", (await coinLine("btc")) === "BTC 1 bet 0.0001 wagered +0.000098", await coinLine("btc"));
+  check("a loss shows as one", (await coinLine("ltc")) === "LTC 1 bet 0.01 wagered −0.01", await coinLine("ltc"));
+  check("TOK kept apart, in tokens, lines counted", (await coinLine("tok")) === "TOK 2 bets 2,800 wagered −2,260", await coinLine("tok"));
+  check("TOK under its own heading", await P("!!document.querySelector('.section.bvplus .bvplus-session-tokhead + .bvplus-session-coins [data-coin=tok]')"));
+  await P("document.querySelector('.section.bvplus [data-coin=tok]').open = true; true");
+  const games = await P("[...document.querySelectorAll('.section.bvplus [data-coin=tok] .bvplus-session-game')].map(g => [...g.children].map(c => c.textContent).join(' '))");
+  check("breakdown by game", JSON.stringify(games) === JSON.stringify(["Slot 1 bet 1,800 wagered −1,260", "Keno 1 bet 1,000 wagered −1,000"]), JSON.stringify(games));
+  await sleep(800);
+  // 0.000098 BTC × 45,373 − 0.01 LTC × 41.72 = 4.0294 USD = 0.0000888 BTC
+  check("combined profit/loss in BTC", /^\+0\.0000888\d* $/.test(await sess(".bvplus-session-total")), await sess(".bvplus-session-total"));
+  const localCur = await ev(ss, "chrome.storage.local.get('priceCurrency').then(v => v.priceCurrency || 'USD')");
+  await ev(ss, "chrome.storage.local.set({ priceCurrency: 'USD' }).then(() => true)");
+  await sleep(800);
+  await P("(() => { const s = document.querySelector('.section.bvplus .bvplus-session-unit'); s.value = 'USD'; s.dispatchEvent(new Event('change')); return true })()");
+  await sleep(300);
+  check("…or in your currency", (await sess(".bvplus-session-total")) === "+$4.03 ", await sess(".bvplus-session-total"));
+  await ev(ss, `chrome.storage.local.set({ priceCurrency: '${localCur}' }).then(() => true)`);
+  check("expanded breakdown stays open as totals update", await P("document.querySelector('.section.bvplus [data-coin=tok]').open"));
+  await send("Page.reload", {}, ps);
+  for (let i = 0; i < 40 && !(await P("!!document.querySelector('.section.bvplus .bvplus-session')")); i++) await sleep(250);
+  await P("mock.bet('dice', 'btc', 0.0001, 0, 0.000198, 101); true"); // the same bet, seen again after the reload
+  await sleep(1500);
+  check("still running after a reload, nothing counted twice", (await sess(".bvplus-session-state")).startsWith("Running") && (await coinLine("btc")) === "BTC 1 bet 0.0001 wagered +0.000098", (await sess(".bvplus-session-state")) + " / " + (await coinLine("btc")));
+  await sessBtn("Stop");
+  await sleep(300);
+  await P("mock.bet('dice', 'btc', 0.0001, 0, 0, 103); true");
+  await sleep(1500);
+  check("stopped: bets aren't counted", (await sess(".bvplus-session-state")).startsWith("Stopped") && (await coinLine("btc")) === "BTC 1 bet 0.0001 wagered +0.000098", (await coinLine("btc")));
+  await sessBtn("Start");
+  await P("mock.bet('dice', 'btc', 0.0002, 0, 0.0004, 104); true");
+  await sleep(1500);
+  check("started again: counts on from there", (await coinLine("btc")) === "BTC 2 bets 0.0003 wagered +0.000298", await coinLine("btc"));
+  await sessBtn("Reset");
+  await sleep(400);
+  check("Reset clears the totals and keeps running", (await coinLine("btc")) === null && (await sess(".bvplus-session-state")).startsWith("Running · 0:00:0"), (await coinLine("btc")) + " / " + (await sess(".bvplus-session-state")));
+  // Pop-out window: opens, drags, closes.
+  await sessBtn("Pop out");
+  await sleep(300);
+  check("pops out into its own window", await P("!!document.querySelector('.bvplus-session-pop .bvplus-session')"));
+  const before = await P("(() => { const r = document.querySelector('.bvplus-session-pophead').getBoundingClientRect(); return [r.x + 40, r.y + 10] })()");
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: before[0], y: before[1], button: "left", clickCount: 1 }, ps);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: before[0] - 200, y: before[1] - 150, button: "left", buttons: 1 }, ps);
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: before[0] - 200, y: before[1] - 150, button: "left", clickCount: 1 }, ps);
+  await sleep(300);
+  const after = await P("(() => { const r = document.querySelector('.bvplus-session-pophead').getBoundingClientRect(); return [r.x + 40, r.y + 10] })()");
+  check("the window can be dragged", Math.round(before[0] - after[0]) === 200 && Math.round(before[1] - after[1]) === 150, JSON.stringify([before, after]));
+  check("…and resized (CSS resize)", (await P("getComputedStyle(document.querySelector('.bvplus-session-pop')).resize")) === "both");
+  check("place remembered", (await ev(ss, "chrome.storage.local.get('sessionPop').then(v => v.sessionPop.open && Math.round(v.sessionPop.x))")) === Math.round(after[0] - 40));
+  await P("document.querySelector('.bvplus-session-close').click(), true");
+  await sleep(200);
+  check("closes", !(await P("!!document.querySelector('.bvplus-session-pop')")) && (await ev(ss, "chrome.storage.local.get('sessionPop').then(v => v.sessionPop.open)")) === false);
+  // Its own small browser window.
+  await sessBtn("Stop");
+  await P("mock.bet('dice', 'btc', 0.001, 0, 0, 300); true"); // made while stopped
+  await sleep(1500);
+  await sessBtn("Window");
+  let win;
+  for (let i = 0; i < 30 && !win; i++) {
+    win = (await send("Target.getTargets")).result.targetInfos.find((t) => t.url.endsWith("/src/tracker.html"));
+    if (!win) await sleep(200);
+  }
+  check("Window opens the tracker in its own window", !!win, win?.url);
+  if (win) {
+    const ws2 = await attach(win);
+    const W = (e) => ev(ws2, e);
+    for (let i = 0; i < 20 && !(await W("!!document.querySelector('.bvplus-session-state')")); i++) await sleep(200);
+    check("…showing the same session", (await W("document.querySelector('.bvplus-session-state').textContent")).startsWith("Stopped"), await W("document.querySelector('.bvplus-session-state')?.textContent"));
+    check("…without the Pop out and Window buttons", JSON.stringify(await W("[...document.querySelectorAll('.bvplus-session-buttons button')].map(b => b.textContent)")) === '["Start","Reset"]');
+    await W("[...document.querySelectorAll('.bvplus-session-buttons button')].find(b => b.textContent === 'Start').click(), true");
+    await sleep(300);
+    await P("mock.bet('dice', 'btc', 0.0002, 0, 0.0004, 301); true");
+    await sleep(1600);
+    const wl = await W("(() => { const d = document.querySelector('.bvplus-session-coin[data-coin=btc]'); return d ? [...d.querySelector('summary').children].map(c => c.textContent).join(' ') : null })()");
+    check("Start in the window: only later bets count, and it updates live", wl === "BTC 1 bet 0.0002 wagered +0.0002", wl);
+    check("…and the Bitvest tab agrees", (await coinLine("btc")) === wl, await coinLine("btc"));
+    await sessBtn("Window");
+    await sleep(800);
+    const wins = (await send("Target.getTargets")).result.targetInfos.filter((t) => t.url.endsWith("/src/tracker.html")).length;
+    check("Window again brings the same one forward", wins === 1, String(wins));
+    await send("Target.closeTarget", { targetId: win.targetId });
+  }
+  await sessBtn("Stop");
 
   // --- Silent alerts note: normal in Edge, greyed out with a note in Firefox
   const silent = () => P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent==='Silent alerts');return r&&{disabled:r.querySelector('input').disabled,hint:r.querySelector('.bvplus-setting-hint').textContent}})()`);

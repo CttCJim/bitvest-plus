@@ -6,6 +6,7 @@
 //   form, #nullChat, the same way the site's Friends-list tip button does;
 // - after the tip button opened the tip form, reports a tip Bitvest confirmed;
 // - after Quest Auto-Start clicked Start, reports Bitvest's answer;
+// - reports your bets from Bitvest's own bet feed, for the session tracker;
 // - gives our hover text Bitvest's own tooltips (Bootstrap's, as Bitvest sets
 //   them up), built on first hover just as Bitvest builds its own.
 //
@@ -113,6 +114,48 @@
   document.addEventListener("bvplus:quest-watch", () => {
     watchQuests();
     questArmed = true;
+  });
+
+  // Your bets, for the session tracker: Bitvest keeps your recent bets in
+  // result_store.self (newest last), one array per bet:
+  //   [game, user, coin, bet per line, lines (0 = 1), payout, id, ..., id]
+  // Coins are in coin units; TOK in hundred-millionths, like satoshis.
+  // Once asked, we report every bet there at first (the tracker skips the
+  // ones it has already counted), then each new one, once a second.
+  let betsTimer = 0;
+  const reported = new Set();
+  function reportBets() {
+    const self = window.result_store?.self;
+    if (!Array.isArray(self)) return;
+    const bets = [];
+    for (const r of self) {
+      if (!Array.isArray(r)) continue;
+      const id = String(r[14] ?? r[6] ?? "");
+      const key = `${r[0]}:${id}`;
+      if (!id || reported.has(key)) continue;
+      reported.add(key);
+      const lines = Math.max(1, Number(r[4]) || 0);
+      const bet = Number(r[3]) * lines;
+      const payout = Number(r[5]);
+      if (!Number.isFinite(bet) || !Number.isFinite(payout)) continue;
+      bets.push({ game: String(r[0]), coin: String(r[2]).toLowerCase(), bet, payout, id });
+    }
+    if (bets.length) document.dispatchEvent(new CustomEvent("bvplus:bets", { detail: JSON.stringify(bets) }));
+  }
+  document.addEventListener("bvplus:bets-watch", () => {
+    if (betsTimer) return;
+    reportBets();
+    betsTimer = setInterval(reportBets, 1000);
+  });
+  // The current newest bet id per game, so a new session starts after them.
+  document.addEventListener("bvplus:bets-baseline", () => {
+    const max = {};
+    for (const r of window.result_store?.self || []) {
+      if (!Array.isArray(r)) continue;
+      const id = Number(r[14] ?? r[6]);
+      if (Number.isFinite(id)) max[r[0]] = Math.max(max[r[0]] || 0, id);
+    }
+    document.dispatchEvent(new CustomEvent("bvplus:bets-baseline-data", { detail: JSON.stringify(max) }));
   });
 
   // ----------------------------------------------------------------- tooltips

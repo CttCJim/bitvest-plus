@@ -36,12 +36,23 @@ can be turned off on its own. If an element a feature relies on is missing, the
 feature stays out of the way instead of erroring.
 
 <!-- features:start (generated from docs/features.json) -->
-**Utilities** (all off by default)
+**Utilities**
 - **Quest Auto-Start**: starts your daily quests as soon as Bitvest allows it.
   It watches the quest timer the site already updates (no requests of its own)
-  and clicks only the site's own Start button. One open tab handles each start,
-  a failed start waits 5 minutes before retrying, and a status line shows
-  progress.
+  and clicks only the site's own Start button. It also checks every 30 seconds,
+  so quests already waiting when the page opens get started. Every open tab may
+  click Start (a duplicate start does no harm, a missed one can cost your
+  chain), a failed start waits 5 minutes before retrying, and a status line
+  shows progress and Bitvest's answer.
+- **Quest chain alarm**: warns before you lose your quest chain bonus: quests
+  still unfinished as Bitvest's Remaining time runs low, or the next set not
+  started as its Break time runs low. The alert shows even while Bitvest is in
+  focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until
+  it's resolved. On by default, with these options under it.
+- **Warn when under**: how long before the deadline the first warning comes: 1,
+  2 (default), 4 or 8 hours.
+- **Alarm sound**: a sound with each chain alarm (Bell by default), played in
+  one Bitvest tab, with a Play it button to hear it.
 - **Faucet alerts**: one switch for knowing when your faucet can be claimed,
   with these options under it. It watches Bitvest's own Next Faucet countdown,
   Faucet Size and TOK balance, so it sends no requests.
@@ -57,6 +68,15 @@ feature stays out of the way instead of erroring.
 - **Not while over 200 TOK**: (on, under Faucet alerts) Bitvest won't let you
   claim the faucet with more than 200 TOK, so there are no faucet alerts or glow
   until you're back to 200 or less.
+- **Session tracker**: counts your bets from Start to Stop, across tabs and page
+  reloads, until you press Reset: bets, amount wagered and profit/loss for each
+  coin, with a breakdown by game, TOK kept separate from real coins, and one
+  combined profit/loss in BTC, ETH, LTC, BCH, DOGE or your currency (prices from
+  Convert Comparison's price source). It reads your bets from Bitvest's own bet
+  feed. Pop out shows it in a small window over the page that you can move and
+  resize; Window opens it in its own small browser window
+
+**Chat utilities**
 - **Friend online alerts**: a desktop alert when a friend you're watching comes
   online. Pick friends with the eye beside their PM icon in Friends, or with
   Watch / Unwatch in the chat right-click menu.
@@ -74,6 +94,19 @@ feature stays out of the way instead of erroring.
   the favicon shows a red unread-count badge until you come back.
 - **Flash taskbar on new PMs**: flashes the browser's taskbar button.
 - **PM count on toolbar button**: the unread count on the Bitvest Plus button.
+- **Tip & rain alerts**: know when someone tips you or it rains on you, read
+  from the tip and RainBot messages Bitvest already shows (no requests of its
+  own). While it's on, PM alerts leave those messages to it. With these options
+  under it.
+- **Tips to you**: an alert when a tip arrives, e.g. "Kody tipped you 0.0002
+  BTC".
+- **Rain to you**: an alert when someone rains on you, or RainBot's rain in chat
+  names you, with your amount.
+- **Every rain in chat**: also alert for RainBot rains that don't show your name
+  (off by default). Long lists get cut short in chat, so the alert says you may
+  still have won.
+- **Tip alert sound**: a sound with tip and rain alerts (Coin by default),
+  played in one Bitvest tab, with a Play it button.
 
 **Settings**
 - **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
@@ -98,11 +131,6 @@ feature stays out of the way instead of erroring.
   EUR, GBP and AUD for all five coins) are greyed out with "(not available from
   …)", and a warning shows if your saved currency isn't offered by the source
   you pick.
-- **Tip button** (on): a ₿ button beside Patreon in the Plus panel's title bar.
-  It opens Bitvest's own tip form for DarkneSS (the author), and you choose the
-  currency and amount and send it as usual. A ticked-by-default box in the form
-  sends one PM from you to CttCJim and DarkneSS once Bitvest confirms the tip
-  ("I just tipped you 0.0001 BTC from Bitvest Plus!"); untick it to tip quietly.
 - **Check for updates** (on): Bitvest Plus isn't in an extension store, so it
   checks GitHub for a newer version every 6 hours (reading the public
   manifest.json; nothing about you is sent). A newer version puts a red dot on

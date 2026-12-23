@@ -12,6 +12,7 @@
   const { settings, define, onChange, el, switchRow, addRow, onStart } = B;
 
   define("contextMenuItems", true);
+  BVPlus.requires("contextMenuItems", [[".contextMenu", "the right-click menu"]], { loggedIn: false });
 
   let menu = null;
   let item = null;

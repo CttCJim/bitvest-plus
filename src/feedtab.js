@@ -24,6 +24,7 @@
   const EVERY_MS = 250;
 
   define("feedRemember", true);
+  BVPlus.requires("feedRemember", [[".bet-select .filter[data-filter]", "the bet feed tabs"]], { loggedIn: false });
   define("feedTab", ""); // "" until you pick a tab
 
   onStart(() => {

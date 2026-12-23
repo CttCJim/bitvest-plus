@@ -489,6 +489,24 @@ button.bvplus-icon-link {
   }
 }
 
+/* Quest chain alarm: the Rewards tab glows red while the chain is at risk
+   (after the faucet glow, so red wins when both apply). */
+.side-tabs .tab[data-tab="faucet"].bvplus-chain-risk > i {
+  color: #e74c3c;
+  text-shadow: 0 0 6px rgba(231, 76, 60, 0.95), 0 0 14px rgba(231, 76, 60, 0.6);
+  animation: bvplus-chain-pulse 1s ease-in-out infinite;
+}
+@keyframes bvplus-chain-pulse {
+  50% {
+    text-shadow: 0 0 2px rgba(231, 76, 60, 0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-tabs .tab[data-tab="faucet"].bvplus-chain-risk > i {
+    animation: none;
+  }
+}
+
 /* Chat timestamps: ours in front of the name, Bitvest's mm:ss hidden. */
 .bvplus-chat-time {
   opacity: 0.65;
@@ -575,4 +593,177 @@ body.bvplus-chat-times .chat-container .chat-time {
   margin: 0;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* "Bitvest changed" warning under a feature whose page parts are missing. */
+.section.bvplus .bvplus-warning {
+  display: block;
+  margin-top: 4px;
+  padding: 4px 7px;
+  border-left: 3px solid #e67e22;
+  background: rgba(230, 126, 34, 0.12);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.section.bvplus .bvplus-warning[hidden] {
+  display: none;
+}
+.section.bvplus .bvplus-warning .bvplus-link-button {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Recent alerts list at the bottom of the Plus panel. */
+.section.bvplus .bvplus-alerts {
+  padding: 4px 10px 10px;
+  font-size: 12px;
+  font-weight: normal;
+}
+.section.bvplus .bvplus-alert-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.section.bvplus .bvplus-alert-entry {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+  line-height: 1.4;
+}
+.section.bvplus .bvplus-alert-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section.bvplus .bvplus-alert-when,
+.section.bvplus .bvplus-alert-entry small,
+.section.bvplus .bvplus-alert-empty {
+  opacity: 0.7;
+}
+.section.bvplus .bvplus-alert-empty[hidden] {
+  display: none;
+}
+
+/* Session tracker: in the panel and in its pop-out window. */
+.bvplus-session {
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.45;
+}
+.bvplus-session-top,
+.bvplus-session-combined {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+.bvplus-session-state {
+  font-weight: 700;
+}
+.bvplus-session-state[data-kind="ok"] {
+  color: #2e9d4f;
+}
+.bvplus-session-buttons {
+  display: flex;
+  gap: 4px;
+}
+.bvplus-session-buttons button {
+  width: auto;
+  padding: 2px 9px;
+  margin: 0;
+}
+.bvplus-session-combined {
+  justify-content: flex-start;
+  font-size: 13px;
+}
+.bvplus-session-total {
+  font-weight: 700;
+}
+.bvplus-session-unit {
+  width: auto;
+  margin-left: auto;
+}
+.bvplus-session .bvplus-pl-up {
+  color: #2e9d4f;
+}
+.bvplus-session .bvplus-pl-down {
+  color: #e74c3c;
+}
+.bvplus-session-coin summary {
+  display: grid;
+  grid-template-columns: 3.5em 1fr 1.6fr 1.3fr;
+  gap: 6px;
+  padding: 3px 0;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+}
+.bvplus-session-coin summary span:last-child,
+.bvplus-session-game span:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.bvplus-session-game {
+  display: grid;
+  grid-template-columns: 3.5em 1fr 1.6fr 1.3fr;
+  gap: 6px;
+  padding: 2px 0 2px 10px;
+  opacity: 0.85;
+}
+.bvplus-session-tokhead {
+  margin-top: 8px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.bvplus-session-empty {
+  opacity: 0.7;
+}
+.bvplus-session-empty[hidden] {
+  display: none;
+}
+.bvplus-session-pop {
+  position: fixed;
+  z-index: 10000;
+  right: 20px;
+  bottom: 20px;
+  width: 360px;
+  height: 300px;
+  min-width: 240px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  resize: both;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #1f2633;
+  color: #e8ecf2;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+body.light .bvplus-session-pop {
+  background: #f3f3f3;
+  color: #222;
+}
+.bvplus-session-pophead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #3b4e74;
+  color: #fff;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.bvplus-session-close {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bvplus-session-popbody {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 10px;
 }

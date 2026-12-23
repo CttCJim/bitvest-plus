@@ -11,8 +11,9 @@
 // We watch that timer element and react when the site updates it, then click
 // exactly that form's button. Bitvest only rewrites the timer when its value
 // changes, so a timer already sitting at 0:00 never changes again: we also
-// look every 30 seconds and whenever the tab comes back into view. One tab
-// claims each start (Web Locks + a timestamp in extension storage). Bitvest's
+// look every 30 seconds and whenever the tab comes back into view. Every open
+// Bitvest tab may click Start: a second start is only wasted effort, while a
+// missed one can cost the quest chain, so nothing holds a start back. Bitvest's
 // answer to the start comes back through page-bridge.js; a failed start waits
 // a few minutes before it is retried.
 (() => {
@@ -21,13 +22,17 @@
   const { ext, settings, define, onChange, el, switchRow, addRow, onStart } = BVPlus;
 
   const KEY = "questAutoStart";
-  const CLAIM_MS = 2 * 60 * 1000; // other tabs stand back this long after a claim
+  const SETTLE_MS = 2 * 60 * 1000; // after Bitvest said yes, give its timer this long to reset
   const RETRY_MS = 5 * 60 * 1000; // wait after a failed start
   const OUTCOME_MS = 45 * 1000; // how long to wait for the timer to reset after clicking
   const LAST_STARTED_SHOWN_MS = 36 * 60 * 60 * 1000;
   const POLL_MS = 30 * 1000;
 
   define(KEY, false);
+  BVPlus.requires(KEY, [
+    [".quest-section .quest-time-remaining", "the quest Remaining timer"],
+    ['.quest-section input[name="act"][value="start_quest"]', "the quest Start button"],
+  ]);
 
   const status = el("span", { className: "bvplus-status" });
   let remainingEl = null;
@@ -87,19 +92,6 @@
     recheckTimer = setTimeout(check, ms);
   }
 
-  // Claim this start for this tab, so only one open bitvest tab clicks.
-  async function claim() {
-    const run = async () => {
-      const { questClaimAt = 0 } = await ext.storage.local.get("questClaimAt");
-      if (Date.now() - questClaimAt < CLAIM_MS) return false;
-      await ext.storage.local.set({ questClaimAt: Date.now() });
-      return true;
-    };
-    return navigator.locks
-      ? navigator.locks.request("bvplus-quest-start", run)
-      : run();
-  }
-
   // ---------------------------------------------------------------- logic
 
   function check() {
@@ -139,7 +131,7 @@
 
     // The timer is at 0:00: quests are ready.
     if (inFlight) return;
-    if (Date.now() - lastStartedAt < CLAIM_MS) {
+    if (Date.now() - lastStartedAt < SETTLE_MS) {
       setStatus("Quests started. Waiting for Bitvest's timer to reset…", "ok");
       return;
     }
@@ -150,7 +142,7 @@
     tryStart();
   }
 
-  async function tryStart() {
+  function tryStart() {
     const button = findStartButton();
     if (!button) {
       failed("the Start button isn't available.");
@@ -158,23 +150,6 @@
     }
 
     inFlight = true;
-    let claimed = false;
-    try {
-      claimed = await claim();
-    } catch (err) {
-      console.warn("[Bitvest Plus] quest claim failed", err);
-    }
-    if (!claimed) {
-      inFlight = false;
-      setStatus("Another Bitvest tab is starting your quests.");
-      recheckIn(CLAIM_MS); // take over if that tab doesn't manage it
-      return;
-    }
-    if (!settings[KEY]) {
-      inFlight = false; // switched off while claiming
-      return;
-    }
-
     setStatus("Starting your quests…");
     document.dispatchEvent(new CustomEvent("bvplus:quest-watch"));
     button.click();

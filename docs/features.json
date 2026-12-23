@@ -4,7 +4,19 @@
   "utilities": [
     {
       "name": "Quest Auto-Start",
-      "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. One open tab handles each start, a failed start waits 5 minutes before retrying, and a status line shows progress."
+      "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. It also checks every 30 seconds, so quests already waiting when the page opens get started. Every open tab may click Start (a duplicate start does no harm, a missed one can cost your chain), a failed start waits 5 minutes before retrying, and a status line shows progress and Bitvest's answer."
+    },
+    {
+      "name": "Quest chain alarm",
+      "details": "warns before you lose your quest chain bonus: quests still unfinished as Bitvest's Remaining time runs low, or the next set not started as its Break time runs low. The alert shows even while Bitvest is in focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until it's resolved. On by default, with these options under it."
+    },
+    {
+      "name": "Warn when under",
+      "details": "how long before the deadline the first warning comes: 1, 2 (default), 4 or 8 hours."
+    },
+    {
+      "name": "Alarm sound",
+      "details": "a sound with each chain alarm (Bell by default), played in one Bitvest tab, with a Play it button to hear it."
     },
     {
       "name": "Faucet alerts",
@@ -30,6 +42,13 @@
       "name": "Not while over 200 TOK",
       "details": "(on, under Faucet alerts) Bitvest won't let you claim the faucet with more than 200 TOK, so there are no faucet alerts or glow until you're back to 200 or less."
     },
+    {
+      "name": "Session tracker",
+      "details": "counts your bets from Start to Stop, across tabs and page reloads, until you press Reset: bets, amount wagered and profit/loss for each coin, with a breakdown by game, TOK kept separate from real coins, and one combined profit/loss in BTC, ETH, LTC, BCH, DOGE or your currency (prices from Convert Comparison's price source). It reads your bets from Bitvest's own bet feed. Pop out shows it in a small window over the page that you can move and resize; Window opens it in its own small browser window"
+    }
+  ],
+
+  "chat": [
     {
       "name": "Friend online alerts",
       "details": "a desktop alert when a friend you're watching comes online. Pick friends with the eye beside their PM icon in Friends, or with Watch / Unwatch in the chat right-click menu."
@@ -61,9 +80,28 @@
     {
       "name": "PM count on toolbar button",
       "details": "the unread count on the Bitvest Plus button."
+    },
+    {
+      "name": "Tip & rain alerts",
+      "details": "know when someone tips you or it rains on you, read from the tip and RainBot messages Bitvest already shows (no requests of its own). While it's on, PM alerts leave those messages to it. With these options under it."
+    },
+    {
+      "name": "Tips to you",
+      "details": "an alert when a tip arrives, e.g. \"Kody tipped you 0.0002 BTC\"."
+    },
+    {
+      "name": "Rain to you",
+      "details": "an alert when someone rains on you, or RainBot's rain in chat names you, with your amount."
+    },
+    {
+      "name": "Every rain in chat",
+      "details": "also alert for RainBot rains that don't show your name (off by default). Long lists get cut short in chat, so the alert says you may still have won."
+    },
+    {
+      "name": "Tip alert sound",
+      "details": "a sound with tip and rain alerts (Coin by default), played in one Bitvest tab, with a Play it button."
     }
   ],
-
   "settings": [
     { "names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon." },
     { "names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]] },
@@ -72,7 +110,6 @@
     { "names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]] },
     { "names": [["Price source", null]], "details": "CoinGecko (default), Coinbase or Kraken. These need no API key. Only the coin prices are requested; nothing about you or your account is sent." },
     { "names": [["Currency", null]], "details": "32 currencies, including Malaysian ringgit and Nigerian naira, or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD, EUR, GBP and AUD for all five coins) are greyed out with \"(not available from …)\", and a warning shows if your saved currency isn't offered by the source you pick." },
-    { "names": [["Tip button", "on"]], "details": "a ₿ button beside Patreon in the Plus panel's title bar. It opens Bitvest's own tip form for DarkneSS (the author), and you choose the currency and amount and send it as usual. A ticked-by-default box in the form sends one PM from you to CttCJim and DarkneSS once Bitvest confirms the tip (\"I just tipped you 0.0001 BTC from Bitvest Plus!\"); untick it to tip quietly." },
     { "names": [["Check for updates", "on"]], "details": "Bitvest Plus isn't in an extension store, so it checks GitHub for a newer version every 6 hours (reading the public manifest.json; nothing about you is sent). A newer version puts a red dot on the Plus tab and a notice at the top of the panel with Download and What's new links. **Check now** checks straight away." },
     { "names": [["Alert even when Bitvest is in focus", "off"]] },
     { "names": [["Silent alerts", "off"]], "details": "no Windows sound with alerts in Chrome and Edge. Firefox can't silence a single alert, so there the switch is greyed out with a note on muting Firefox in Windows' notification settings." }
@@ -85,6 +122,24 @@
       "covers": ["Quest Auto-Start"],
       "icon": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.3 3.3-1.4 1.4-3.9-3.9V6h2z",
       "text": "Starts your daily quests the moment they're available. It reads the timer Bitvest already shows and clicks only the site's own Start button. It sends no requests of its own."
+    },
+    {
+      "title": "Quest chain alarm",
+      "covers": ["Quest chain alarm", "Warn when under", "Alarm sound"],
+      "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
+      "text": "Never lose your quest chain bonus by accident. A loud alert, even while Bitvest is in focus, when quests are left unfinished or the next set isn't started in time, with reminders at 30 and 10 minutes."
+    },
+    {
+      "title": "Session tracker",
+      "covers": ["Session tracker"],
+      "icon": "M3 3h2v16h16v2H3zm4 12 4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.3z",
+      "text": "See how a session is going: wagered and profit or loss per coin and per game, TOK separately, and one total in the coin or currency you pick. It keeps counting across tabs and reloads, and pops out into a window you can move and resize."
+    },
+    {
+      "title": "Tip & rain alerts",
+      "covers": ["Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound"],
+      "icon": "M12 2a7 7 0 0 0-7 7c0 .3 0 .7.1 1A4 4 0 0 0 6 18h12a4 4 0 0 0 .9-8c.1-.3.1-.7.1-1a7 7 0 0 0-7-7zM8 20l-1 2h2l1-2zm4 0-1 2h2l1-2zm4 0-1 2h2l1-2z",
+      "text": "Know the moment someone tips you or rains on you, with an optional sound. It reads the tip and RainBot messages Bitvest already shows, and can tell you about every rain in chat too."
     },
     {
       "title": "Convert Comparison",

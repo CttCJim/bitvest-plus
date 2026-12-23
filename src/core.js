@@ -98,10 +98,76 @@
         { className: "bvplus-setting-text" },
         el("span", { className: "bvplus-setting-label", textContent: label }),
         el("span", { className: "bvplus-setting-hint", textContent: hint }),
-        ...extra
+        ...extra,
+        warning(key, label)
       ),
       input
     );
+  }
+
+  // ------------------------------------------------------- "Bitvest changed"
+  // Each feature lists the parts of Bitvest's page it relies on. While a
+  // feature is on and one of its parts can't be found, its row says so, with
+  // a Report a bug link. Checked when the Plus panel opens and every minute,
+  // not in the first seconds after load (Bitvest is still building the page).
+
+  const BUG_REPORTS_TO = "DarkneSS"; // Bitvest account that takes bug reports
+  const needs = {}; // setting key -> { parts: [[selector, what]], loggedIn }
+  const warnings = []; // [{ key, label, node }]
+  const SETTLE_MS = 15 * 1000;
+  const loadedAt = Date.now();
+
+  // parts: [[selector, "what it is, in words"], ...]. loggedIn: only check
+  // while logged in (the part only exists then).
+  function requires(key, parts, { loggedIn = true } = {}) {
+    needs[key] = { parts, loggedIn };
+  }
+
+  function missingParts(key) {
+    const need = needs[key];
+    if (!need || !settings[key]) return [];
+    if (need.loggedIn && !document.body.classList.contains("logged-in")) return [];
+    return need.parts.filter(([sel]) => !document.querySelector(sel)).map(([, what]) => what);
+  }
+
+  function checkParts() {
+    if (Date.now() - loadedAt < SETTLE_MS) return;
+    for (const w of warnings) {
+      const missing = missingParts(w.key);
+      w.node.hidden = !missing.length;
+      if (!missing.length) continue;
+      const list = missing.join(", ");
+      w.text.textContent = `Bitvest changed its page (${list} not found), so this may not work right now. `;
+      w.report = `Bitvest Plus ${ext.runtime.getManifest().version}: ${w.label} can't find ${list}. `;
+    }
+  }
+
+  function warning(key, label) {
+    const text = el("span");
+    const w = { key, label, text, report: "" };
+    const button = el("button", { type: "button", className: "bvplus-link-button", textContent: "Report a bug" });
+    button.addEventListener("click", (e) => {
+      e.preventDefault(); // inside the row's <label>: don't flip the switch
+      startBugReport(w.report);
+    });
+    w.node = el("span", { className: "bvplus-warning", hidden: true }, text, button);
+    warnings.push(w);
+    onChange(key, checkParts);
+    return w.node;
+  }
+
+  // Opens Bitvest's chat and starts a PM to the author in the chat box, with
+  // `text` after it. The user writes the rest and sends it; nothing is sent.
+  function startBugReport(text = "") {
+    document.querySelector('.side-tabs .tab[data-tab="chat"]')?.click();
+    const box =
+      document.querySelector(".chat-section:not(.inactive) .chat-message-box") ||
+      [...document.querySelectorAll(".chat-message-box")].find((b) => b.offsetParent);
+    if (!box) return;
+    box.value = `/pm ${BUG_REPORTS_TO} ${text}`;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    box.focus();
+    box.setSelectionRange?.(box.value.length, box.value.length);
   }
 
   // A switch with its related options under it, indented, behind a ▸ toggle.
@@ -237,10 +303,13 @@
 
   // Show a desktop alert through the background script. `key` identifies the
   // event, so several bitvest tabs reporting it produce one alert; `slot`
-  // groups alerts that should replace each other (e.g. per sender).
-  function notify({ key, slot, title, message }) {
-    if (!settings.alertWhenFocused && isFocused()) return;
-    ext.runtime.sendMessage({ type: "notify", key, slot, title, message }).catch(() => {
+  // groups alerts that should replace each other (e.g. per sender). An
+  // `urgent` alert shows even while Bitvest is in focus.
+  // `feature` (its panel label) and `sound` (a SOUNDS value we'll play with
+  // it, if any) go into the Recent alerts list.
+  function notify({ key, slot, title, message, urgent = false, feature = "", sound = "" }) {
+    if (!urgent && !settings.alertWhenFocused && isFocused()) return;
+    ext.runtime.sendMessage({ type: "notify", key, slot, title, message, feature, sound }).catch(() => {
       // Extension reloaded or updated; this page's copy is orphaned.
     });
   }
@@ -336,9 +405,10 @@
   // ---------------------------------------------------------------- features
   // Each feature adds rows to a panel group and an optional start function.
 
-  const groups = { utilities: [], settings: [] }; // rows: () => Node, in order
+  const groups = { utilities: [], chat: [], settings: [] }; // rows: () => Node, in order
   const corner = []; // extra title-bar buttons: () => Node, after GitHub and Patreon
   const top = []; // notices above the Utilities heading: () => Node
+  const bottom = []; // sections after Settings: () => Node[]
   const starters = [];
 
   // Rows show in `order`, then in the order they were added.
@@ -362,6 +432,8 @@
         console.warn("[Bitvest Plus] feature failed to start", err);
       }
     }
+    setInterval(checkParts, 60 * 1000);
+    setTimeout(checkParts, SETTLE_MS + 100);
   }
 
   // Firefox can't silence a single alert (its notifications API has no
@@ -396,6 +468,9 @@
   );
 
   globalThis.BVPlus = {
+    requires,
+    checkParts,
+    startBugReport,
     ext,
     settings,
     define,
@@ -420,6 +495,7 @@
     groups,
     corner,
     top,
+    bottom,
     addRow,
     onStart,
     start,

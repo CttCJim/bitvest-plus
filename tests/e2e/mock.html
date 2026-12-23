@@ -26,7 +26,9 @@
   </div>
   <div class="closed section friends"><div class="friend-list"><div id="accepted_friends"></div></div></div>
   <div class="closed section faucet"><div class="rewards-tabs quest-section">
-    <span class="quest-time-remaining">5:00</span>
+    <span class="quest-chain">200.00</span>
+    <span class="quest-time-remaining">5:00</span> <span class="quest-time-break">35:00</span>
+    <table><tbody class="quest-rows"><tr class="quest-1 complete expired"><td>Quest 1</td></tr><tr class="quest-2 complete expired"><td>Quest 2</td></tr><tr class="quest-3 complete expired"><td>Quest 3</td></tr><tr class="quest-4 complete expired"><td>Quest 4</td></tr><tr class="quest-5 complete expired"><td>Quest 5</td></tr></tbody></table>
     <form><input type="hidden" name="act" value="start_quest"><button type="button" class="submit">Start</button></form>
   </div><div class="rewards-tabs faucet-section"><table><tbody>
     <tr><td>Next Faucet</td><td><span class="faucet-available">45 Seconds</span></td></tr>
@@ -234,9 +236,24 @@
   bh(500000);
   document.getElementById("exchange-tokens").addEventListener("input", (e) => bh(e.target.value));
 
+  // Bitvest's list of your recent bets (newest last), as its bet feed keeps it.
+  window.result_store = { all: [], self: [], high: [], rare: [], big: [] };
   window.mock = {
+    // A bet of yours: bet per line and payout in coin units (TOK in
+    // hundred-millionths), lines 0 for one.
+    bet(game, coin, bet, lines, payout, id) {
+      result_store.self.push([game, "Tester", coin, String(bet), lines, String(payout), id, "green", "self", 2, 16, null, null, null, id]);
+    },
     questReply: { success: 1, msg: "Your quests have started." },
     questTimerLate: false,
+    setQuestBreak(text) {
+      document.querySelector(".quest-time-break").textContent = text;
+    },
+    // Today's quest rows: e.g. ["complete", "incomplete", ...]; [] for none.
+    setQuestRows(states) {
+      document.querySelector(".quest-rows").innerHTML = states
+        .map((st, i) => `<tr class="quest-${i + 1} ${st}"><td>Quest ${i + 1}</td></tr>`).join("");
+    },
     // Like Bitvest, only writes when the value changes.
     setQuestTimer(text) {
       const t = document.querySelector(".quest-time-remaining");

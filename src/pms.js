@@ -19,6 +19,7 @@
   const FLASH_MS = 1000;
 
   define("pmOn", true); // the group's switch
+  BVPlus.requires("pmOn", [[INBOX, "the PM Inbox"]]);
   define("pmAlerts", false);
   define("pmFlashTab", false);
   define("pmFlashTaskbar", false);
@@ -104,8 +105,10 @@
     const from = B.cleanName(row.dataset.chatAuthor) || "someone";
     const text = row.querySelector(".pm-body")?.textContent.trim() || "";
 
-    if (on("pmAlerts")) {
-      B.notify({ key: `pm:${id}`, slot: `pm:${from.toLowerCase()}`, title: `PM from ${from}`, message: text });
+    // Tip and rain PMs get their own alert from Tip & rain alerts while it's on.
+    const money = /^\[TIP\]/i.test(row.dataset.chatAuthor || "") || /^rainbot$/i.test(row.dataset.chatAuthor || "");
+    if (on("pmAlerts") && !(money && settings.tipAlerts)) {
+      B.notify({ key: `pm:${id}`, slot: `pm:${from.toLowerCase()}`, title: `PM from ${from}`, message: text, feature: "PM alerts" });
     }
     if (!B.isFocused()) {
       unread += 1;
@@ -151,7 +154,7 @@
     showBadge();
   });
 
-  addRow("utilities", () =>
+  addRow("chat", () =>
     nest("pmOn", switchRow("pmOn", "PM notifications", "Ways to know a PM arrived while you're in another tab or window."), [
       () => switchRow("pmAlerts", "PM alerts", "Desktop alert when you get a PM and the Bitvest tab isn't in focus."),
       () => switchRow("pmFlashTab", "Flash tab on new PMs", "Flash the tab's title and show the unread count on its icon until you come back."),

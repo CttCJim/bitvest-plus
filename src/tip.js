@@ -16,7 +16,6 @@
   const THANK = ["CttCJim", "DarkneSS"];
   const FORM_WAIT_MS = 8000;
 
-  define("tipButton", true);
   define("tipThanks", true);
 
   const COIN_SVG =
@@ -77,16 +76,10 @@
       className: "bvplus-icon-link bvplus-tip",
     });
     B.hint(button, `Tip the author (opens Bitvest's tip form for ${TIP_TO})`);
+    button.dataset.placement = "bottom"; // title bar: tooltip below, not off screen
     button.setAttribute("aria-label", "Tip the author");
     button.innerHTML = COIN_SVG;
-    button.addEventListener("click", openTip);
-    const show = () => (button.hidden = !settings.tipButton);
-    show();
-    onChange("tipButton", show);
+    button.addEventListener("click", openTip); // always shown
     return button;
   });
-
-  addRow("settings", () =>
-    switchRow("tipButton", "Tip button", `A \u20bf button by Patreon that opens Bitvest's tip form for ${TIP_TO}, the author.`), 80
-  );
 })();

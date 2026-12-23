@@ -35,6 +35,7 @@ for (const f of readdirSync(join(root, "src"))) {
 
 const listed = new Set([
   ...data.utilities.map((u) => u.name),
+  ...data.chat.map((u) => u.name),
   ...data.settings.flatMap((s) => s.names.map(([n]) => n)),
 ]);
 for (const [label, file] of panel) {
@@ -44,7 +45,7 @@ for (const name of listed) {
   if (!panel.has(name)) problems.push(`"${name}" is in docs/features.json but no panel row has that label (renamed or removed?).`);
 }
 const covered = new Set(data.cards.flatMap((c) => c.covers));
-for (const u of data.utilities) {
+for (const u of [...data.utilities, ...data.chat]) {
   if (!covered.has(u.name)) problems.push(`Utility "${u.name}" isn't covered by any website card in docs/features.json.`);
 }
 for (const name of covered) {
@@ -68,8 +69,11 @@ function wrap(text, width = 80, indent = "  ") {
 const bullet = (head, details) => wrap(`- ${head}${details ? `: ${details}` : "."}`);
 
 const readmeList = [
-  "**Utilities** (all off by default)",
+  "**Utilities**",
   ...data.utilities.map((u) => bullet(`**${u.name}**`, u.details)),
+  "",
+  "**Chat utilities**",
+  ...data.chat.map((u) => bullet(`**${u.name}**`, u.details)),
   "",
   "**Settings**",
   ...data.settings.map((s) => {

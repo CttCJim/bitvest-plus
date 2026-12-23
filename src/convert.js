@@ -16,6 +16,10 @@
   const { ext, settings, define, onChange, el, switchRow, selectRow, addRow, onStart } = B;
 
   define("convertOn", false); // master switch
+  BVPlus.requires("convertOn", [
+    [".exchange-button[data-exchange]", "the convert buttons"],
+    ["#exchange-tokens", "the convert slider"],
+  ]);
   define("convertHighlight", true);
   define("convertButton", true);
   define("priceSource", "coingecko");
