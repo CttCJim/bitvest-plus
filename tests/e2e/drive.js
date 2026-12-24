@@ -816,7 +816,7 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   const modalBtn = (cls) => P(`document.querySelector('.bvplus-modal-box ${cls}').click(), true`);
   await P(`mock.setQuestList([["Winning bets on Dice", "12 / 42", "incomplete"], ["Roll a 2 or lower on Dice", "0 / 5", "incomplete"], ["Satoshis bet", "0 / 8862", "incomplete"], ["Win at 9x or higher on Foo", "0 / 9", "incomplete"], ["Roll a 98 or higher on Dice", "3 / 3", "complete"]]); true`);
   await sleep(300);
-  check("Assist on quests with a setup, Tip on advice-only ones, nothing on others or done ones", JSON.stringify(await assistBtns()) === JSON.stringify(["Assist", "Assist", "Tip", null, null]), JSON.stringify(await assistBtns()));
+  check("Assist on quests with a setup, nothing on others or done ones", JSON.stringify(await assistBtns()) === JSON.stringify(["Assist", "Assist", "Assist", null, null]), JSON.stringify(await assistBtns()));
   await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
   await sleep(150);
   check("the popup says what it will set", /Dice, in TOK.*1 TOK, no increase.*98\.8%.*High.*stops after 30 wins/s.test(await modalText()), await modalText());
@@ -881,8 +881,17 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   await P("window.mockCurrencyLocked = false; true");
   await P("document.querySelector('.quest-3 .bvplus-assist').click(), true");
   await sleep(150);
-  check("Satoshis bet: advice only, no Start", /bets real coin/.test(await modalText()) && !(await P("!!document.querySelector('.bvplus-modal-cancel')")), await modalText());
+  // TOK is picked here (just above), but this quest only counts BTC.
+  check("Satoshis bet: 5 satoshis a bet in BTC even with TOK picked, with the cost", /in BTC \(this quest counts BTC only\).*5 satoshis a bet.*98\.8%.*1,773 bets.*about 89 satoshis on average/s.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-ok");
+  await sleep(400);
+  check("…warns about BTC first", (await btcWarning()) && /Satoshis bet: 0\.00000005 BTC \(5 satoshis\) a game/.test(await modalText()) && (await autoStartsNow()).length === 2, await modalText());
+  await modalBtn(".bvplus-modal-ok");
+  for (let i = 0; i < 25 && (await autoStartsNow()).length < 3; i++) await sleep(150);
+  const sBet = (await autoStartsNow())[2];
+  check("…confirmed: 1,773 bets of 0.00000005 BTC, no increase", has(sBet, { game: "dice", currency: "bitcoins", chance: "98.8", row: "high", start: "0.00000005", win: "", loss: "", games: "1773", wins: "" }), JSON.stringify(sBet));
+  await P("mock.autoFinish(); true");
+  for (let i = 0; i < 40 && (await assistBtns())[2] !== "Assist"; i++) await sleep(150);
   // Quest guide
   await P("document.querySelector('.bvplus-guide-open').click(), true");
   await sleep(150);
@@ -893,21 +902,21 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
   check("…every known quest type is there", typesListed >= 30, String(typesListed));
   check("…labels in their own column, so nothing wraps", await P("[...document.querySelectorAll('.bvplus-guide .bvplus-field > span')].every(s => s.getBoundingClientRect().height < 24)"));
   await guidePick("General", "Satoshis bet");
-  check("…shows advice for known setups it won't run", /low-risk way/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && (await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
+  check("…Satoshis bet can be tried there, in BTC", /counts BTC only/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && !(await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
   await guidePick("Keno", "Winning bets on Keno");
   check("…with the player's choice where a quest has one", (await P("document.querySelectorAll('.bvplus-guide .bvplus-assist-choice option').length")) === 2 && /Top\/Bottom mode.*Blue/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")));
   await guidePick("Dice", "Roll a 98 or higher on Dice");
   await P("(() => { const c = document.querySelector('.bvplus-guide-count'); c.value = '4'; c.dispatchEvent(new Event('input')); const s = document.querySelector('.bvplus-guide-coin, .bvplus-modal-box .bvplus-assist-coin'); s.value = 'tokens'; s.dispatchEvent(new Event('change')); return true })()");
   check("…with your own number", /Low.*stops after 4 losses/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")), await P("document.querySelector('.bvplus-guide-detail').textContent"));
   await P("document.querySelector('.bvplus-guide-start').click(), true");
-  for (let i = 0; i < 20 && (await autoStartsNow()).length < 3; i++) await sleep(150);
-  const s3 = (await autoStartsNow())[2];
+  for (let i = 0; i < 20 && (await autoStartsNow()).length < 4; i++) await sleep(150);
+  const s3 = (await autoStartsNow())[3];
   check("…and can start it to try it", s3 && s3.row === "low" && s3.losses === "4" && s3.currency === "tokens" && s3.start === "1", JSON.stringify(s3));
   await P("mock.autoFinish(); true");
   await sleep(900);
   // Run all
   const runAllShown = () => P("!!document.querySelector('.bvplus-runall-button')");
-  await P(`mock.setQuestList([["Winning bets on Dice", "40 / 42", "incomplete"], ["Hit 25x or higher on Dice", "1 / 3", "incomplete"], ["Roll a 98 or higher on Dice", "0 / 2", "incomplete"], ["Win at 9x or higher on Foo", "0 / 9", "incomplete"], ["Satoshis bet", "0 / 5", "incomplete"]]); true`);
+  await P(`mock.setQuestList([["Winning bets on Dice", "40 / 42", "incomplete"], ["Hit 25x or higher on Dice", "1 / 3", "incomplete"], ["Roll a 98 or higher on Dice", "0 / 2", "incomplete"], ["Win at 9x or higher on Foo", "0 / 9", "incomplete"]]); true`);
   await sleep(400);
   check("Run all shows with two or more assists", await runAllShown());
   await P("document.querySelector('.bvplus-runall-button').click(), true");

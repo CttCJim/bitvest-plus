@@ -64,8 +64,7 @@
   // more; o = { choice, rows, purple, bet } (the recipe's own choice if it has
   // `choices`, the Custom rows setting, the purple rows as they are now, and
   // the bet size picked for a `betSize` recipe).
-  // A plan may come back as { unavailable: why } instead. A recipe with
-  // `tipOnly` is advice we don't run for you. `order`: lower runs first in
+  // A plan may come back as { unavailable: why } instead. `order`: lower runs first in
   // Run all, so a stricter goal (whose hits also count for a looser one) goes
   // first and the looser one has less left by its turn.
   const DICE_MAX = "98.8";
@@ -813,15 +812,6 @@
       plan: (left, c, o) => minesWagerPlan(kind, left, c, o),
     })),
 
-    {
-      name: "Satoshis bet",
-      match: /^satoshis bet$/i,
-      tipOnly: true,
-      tip: [
-        "This one bets real coin, so Quest assist won't run it for you.",
-        `A low-risk way: Dice at ${DICE_MAX}% win chance, betting about 1/1000 of the target each time, until the quest is done. On average you lose 1% of what you wager, whatever the bet size; smaller bets keep it closer to that.`,
-      ],
-    },
     // Bet sizes go to the player: the popup has a Bet field (about 1/1000
     // of what's left to start with). Win before Bet in Run all: the bets made
     // winning count as wagered too.
@@ -831,6 +821,7 @@
       ["Tokens won", /^tokens won$/i, "win", 71, "tokens"],
       ["Satoshis won", /^satoshis won$/i, "win", 72, "bitcoins"],
       ["Tokens bet", /^tokens bet$/i, "bet", 80, "tokens"],
+      ["Satoshis bet", /^satoshis bet$/i, "bet", 81, "bitcoins"],
     ].map(([name, match, kind, order, only]) => ({
       name,
       match,
@@ -1193,10 +1184,9 @@
     purple: { slot: readRow("slot"), bitdrop: readRow("bitdrop"), bitspin: readRow("bitspin") },
   });
 
-  // The advice to show instead of running: a tip-only recipe's, or why a
-  // runnable one can't run with the current settings. null if it can run.
+  // What to show instead of running: why a recipe can't run with the current
+  // settings. null if it can run.
   function tipOf(recipe) {
-    if (recipe.tipOnly) return recipe.tip;
     const plan = recipe.plan(1, COINS.tokens, context(recipe.choices?.[0].value));
     return plan.unavailable ? [plan.unavailable] : null;
   }
@@ -1511,7 +1501,7 @@
       if (button.textContent === label) continue;
       button.textContent = label;
       button.className = `bvplus-assist${tip ? " bvplus-assist-tip" : ""}${mine ? " bvplus-assist-running" : ""}`;
-      B.hint(button, tip ? "A low-risk way to do this one yourself." : mine ? "Quest assist's Auto-Bet is running for this quest." : "Let Quest assist finish this quest with a low-risk Auto-Bet.");
+      B.hint(button, tip ? "Why Quest assist can't run this one with your current settings." : mine ? "Quest assist's Auto-Bet is running for this quest." : "Let Quest assist finish this quest with a low-risk Auto-Bet.");
     }
   }
 

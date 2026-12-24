@@ -76,17 +76,17 @@ feature stays out of the way instead of erroring.
   the board size and mine count and marks the tiles), and lets you pick where a
   quest trades speed for cost (Keno winning bets: fastest or cheapest), and for
   quests to bet or win an amount (on Dice, Keno, Mines or Blackjack, or Tokens
-  bet, Tokens won and Satoshis won) it lets you pick the bet size, showing what
-  the run will likely cost (Keno swings far more, so it recommends a much
-  smaller bet there). Satoshis won always bets BTC, and Tokens bet and Tokens
-  won always bet TOK. Before anything bets real BTC, one more popup names the
-  quests and bet sizes and asks you to confirm. Run all does every assistable
-  quest in a row, stricter goals first, with tick boxes, reading each one's
-  progress again before its turn. A Tip button gives the known setup for quests
-  it can't run yet, and the Quest guide shows every known quest type, with a
-  number you choose to try one. A quest type it has never seen gets a Report
-  button instead, which (after you confirm) PMs its name and progress to the
-  author so a setup can be worked out
+  bet, Tokens won, Satoshis bet and Satoshis won) it lets you pick the bet size,
+  showing what the run will likely cost (Keno swings far more, so it recommends
+  a much smaller bet there). Satoshis bet and Satoshis won always bet BTC, and
+  Tokens bet and Tokens won always bet TOK. Before anything bets real BTC, one
+  more popup names the quests and bet sizes and asks you to confirm. Run all
+  does every assistable quest in a row, stricter goals first, with tick boxes,
+  reading each one's progress again before its turn. A Tip button says why when
+  your settings keep it from running a quest, and the Quest guide shows every
+  known quest type, with a number you choose to try one. A quest type it has
+  never seen gets a Report button instead, which (after you confirm) PMs its
+  name and progress to the author so a setup can be worked out
 - **Custom rows**: (set purple rows, under Quest assist) some quests go much
   faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
   Spin 7.77x). Quest assist can set your purple row for the run and put yours
