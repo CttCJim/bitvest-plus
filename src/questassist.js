@@ -603,6 +603,27 @@
 
     // -------------------------------------------------------------- Keno
     {
+      // 2 spots, Blue pays 1x for no hits (56% of bets), 0 for one and 7x for
+      // both (6.01%), so every win is a hit. Top/Bottom Blue hits a little
+      // more often (6.92%) and pays back 98.3%, but 1.3% of that is prizes of
+      // 143x and up that most runs never see: without them it costs more, and
+      // it swings far more.
+      name: "Hit 5x or higher on Keno",
+      match: /^hit 5x or higher on keno$/i,
+      order: 15,
+      plan: (left, c) => ({
+        game: "keno",
+        keno: { mode: "spot", spots: 2 },
+        lines: [
+          `Game: Keno, in ${c.label}`,
+          `Bet: ${c.betText}, no increase on win or loss`,
+          "Board: Spot mode, 2 spots marked, Blue payline (7x on 6% of bets, your bet back on 56%, 98.1% payback)",
+          `Auto-Bet stops after ${s(left, "win")} (every win is a 7x hit; break-even payouts don't count), about ${fmt(left / 0.0601)} bets`,
+        ],
+        auto: { row: "blue", even: "loss", ...hitStop(left) },
+      }),
+    },
+    {
       name: "Winning bets on Keno",
       match: /^winning bets on keno$/i,
       order: 20,

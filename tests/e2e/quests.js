@@ -365,6 +365,14 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   check("Mark 10 in Keno: Spot mode, 10 marked, Blue, 79 games", has(st, { game: "keno", row: "blue", games: "79", keno: { mode: "spot", marked: 10, top: false } }), JSON.stringify(st));
   await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
   await sleep(900);
+  // 49 to go at 6.01% a bet: about 815 bets.
+  await P(`mock.setQuestList([["Hit 5x or higher on Keno", "0 / 49", "incomplete"]]); true`);
+  await sleep(400);
+  text = await startAssist(1);
+  st = await lastStart();
+  check("Hit 5x on Keno: 2 spots, Blue, stop after 49 wins, break-evens not wins", /2 spots marked, Blue.*stops after 49 wins.*about 815 bets/s.test(text) && has(st, { game: "keno", currency: "tokens", start: "1", row: "blue", win_def: "profit", even: "loss", wins: "49", games: "", keno: { mode: "spot", marked: 2, top: false } }), text + " " + JSON.stringify(st));
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
   // Roulette: the board cleared, 1 chip on each spot, Start Bet = the board's total.
   await P(`mockRoulette.place("5", 10); mock.setQuestList([["Win straight 7, 17 or 27 bets on Roulette", "2 / 30", "incomplete"], ["Win red or black bets on Roulette", "0 / 40", "incomplete"]]); true`);
   await sleep(400);
