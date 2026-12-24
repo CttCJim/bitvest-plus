@@ -148,6 +148,12 @@ feature stays out of the way instead of erroring.
 - **Remember bet feed tab** (on): the bet feed in the footer opens on the tab
   you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the
   extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest.
+- **Values on hover** (on): point at a coin amount to see what it's worth in
+  your currency: your wallet, investments and stats, profile and bet popups, the
+  bet feed, and in chat rains, tips, shared bets (on the link too) and amounts
+  people type. TOK has no market price, so it's valued at Bitvest's best convert
+  rate for that many TOK. It uses the Currency and Price source under Convert
+  Comparison, and asks for prices only when you point at an amount.
 - **Convert Comparison** (off): on the Account tab, the token convert worth the
   most at the current amount gets a green glow and the one worth the least a red
   outline (Bitvest's own tier colours stay), with the value in your currency on
@@ -194,6 +200,7 @@ src/quests.js        Quest Auto-Start
 src/faucet.js        Faucet alerts and the Rewards tab glow
 src/feedtab.js       Remember the bet feed tab
 src/convert.js       Convert Comparison (highlight, Compare row and popup)
+src/fiathover.js     Values on hover
 src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup

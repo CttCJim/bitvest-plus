@@ -2,8 +2,22 @@
 # End-to-end test: loads the real unpacked extension in headless Edge, points
 # bitvest.io at a local stand-in page (mock.html) and drives it over CDP.
 # Needs Node 22+, openssl and Microsoft Edge. Run from anywhere:
-#   bash tests/e2e/run.sh
+#   bash tests/e2e/run.sh          both parts, side by side, each in its own browser
+#   PART=main|hover bash ...       just one of them
 set -u
+if [ -z "${PART:-}" ]; then
+  HOVER_LOG="$(mktemp)"
+  # The certificate is made first, so the two parts don't both try to.
+  PART=cert bash "$0"
+  PART=hover bash "$0" >"$HOVER_LOG" 2>&1 & HOVER=$!
+  PART=main bash "$0"; A=$?
+  wait "$HOVER"; B=$?
+  echo "--- values on hover"
+  cat "$HOVER_LOG"; rm -f "$HOVER_LOG"
+  exit $((A || B))
+fi
+export PART WEB_PORT=8443 CDP_PORT=9334
+[ "$PART" = hover ] && WEB_PORT=8444 CDP_PORT=9335
 HERE="$(cd "$(dirname "$0")" && pwd)"
 EXT="$(cd "$HERE/../.." && pwd)"
 EDGE="${EDGE:-/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe}"
@@ -15,11 +29,13 @@ WORK="$(mktemp -d)"
   -keyout key.pem -out cert.pem -days 30 -subj "/CN=bitvest.io" \
   -addext "subjectAltName=DNS:bitvest.io" >/dev/null 2>&1)
 
+[ "$PART" = cert ] && exit 0
+
 node "$HERE/server.js" & SERVER=$!
 # Wait for the stand-in server, or Edge loads an error page instead.
-for _ in $(seq 1 40); do curl -sk https://127.0.0.1:8443/ >/dev/null && break; sleep 0.25; done
+for _ in $(seq 1 40); do curl -sk https://127.0.0.1:$WEB_PORT/ >/dev/null && break; sleep 0.25; done
 "$EDGE" --headless=new --mute-audio --disable-gpu --no-first-run --user-data-dir="$WORK/profile" \
-  --remote-debugging-port=9334 --host-resolver-rules="MAP bitvest.io 127.0.0.1:8443" \
+  --remote-debugging-port=$CDP_PORT --host-resolver-rules="MAP bitvest.io 127.0.0.1:$WEB_PORT" \
   --ignore-certificate-errors --load-extension="$(cygpath -w "$EXT" 2>/dev/null || echo "$EXT")" \
   --window-size=1600,900 https://bitvest.io/ >/dev/null 2>&1 & EDGE_PID=$!
 

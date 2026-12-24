@@ -1,9 +1,16 @@
 // Drives headless Edge (real unpacked extension, mock bitvest.io) over CDP.
 // Started by run.sh; prints PASS/FAIL lines and exits non-zero if the driver fails.
-const PORT = 9334;
+const PORT = Number(process.env.CDP_PORT) || 9334;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`); if (process.env.PROGRESS) console.error(results.at(-1)); };
+
+function finish(print = true) {
+  if (print) console.log(results.join("\n"));
+  const failed = results.filter((r) => r.startsWith("FAIL")).length;
+  console.log(failed ? `\n${failed} check(s) failed` : `\nAll ${results.filter((r) => r.startsWith("PASS")).length} checks passed`);
+  process.exit(failed ? 1 : 0);
+}
 
 (async () => {
   let ver;
@@ -80,6 +87,12 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
 
   for (let i = 0; i < 40 && !(await P("!!document.querySelector('[data-tab=bvplus]')")); i++) await sleep(250);
   check("Plus tab injected", await P("!!document.querySelector('[data-tab=bvplus]')"));
+
+  // PART=hover runs only the values-on-hover checks (run.sh starts both parts).
+  if (process.env.PART === "hover") {
+    await require("./hover.js")({ P, ev, ss, ps, send, check, sleep });
+    finish();
+  }
 
   // --- Remember bet feed tab (on by default; the site's handler binds late)
   const activeFeed = () => P("document.querySelector('.bet-select .filter.active')?.dataset.filter");
@@ -1518,8 +1531,5 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
     require("fs").writeFileSync(process.env.SHOT, Buffer.from(shot.result.data, "base64"));
   }
 
-  const failed = results.filter((r) => r.startsWith("FAIL")).length;
-  console.log(failed ? `\n${failed} check(s) failed` : `\nAll ${results.filter((r) => r.startsWith("PASS")).length} checks passed`);
-  ws.close();
-  process.exit(failed ? 1 : 0);
+  finish(false);
 })().catch((e) => { console.log(results.join("\n")); console.error("DRIVER ERROR", e); process.exit(1); });

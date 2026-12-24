@@ -251,6 +251,26 @@ button.bvplus-icon-link {
   vertical-align: -0.15em;
 }
 
+/* Values on hover, in the style of Bitvest's own tooltips. A popover, so it
+   shows above Bitvest's modal popups; the browser centres those by default. */
+.bvplus-fiat-tip {
+  position: fixed;
+  inset: auto;
+  z-index: 100000;
+  width: max-content;
+  max-width: 280px;
+  margin: 0;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: #000;
+  color: #fff;
+  font: 12px/1.5 "open sans", sans-serif;
+  text-align: center;
+  overflow: visible;
+  pointer-events: none;
+}
+
 /* Popup modelled on Bitvest's #modal-back / #info-box. Theme colours are
    copied from the site's own popup when ours opens; these are fallbacks. */
 .bvplus-modal-back {

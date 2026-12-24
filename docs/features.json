@@ -110,6 +110,7 @@
     { "names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon." },
     { "names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]] },
     { "names": [["Remember bet feed tab", "on"]], "details": "the bet feed in the footer opens on the tab you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest." },
+    { "names": [["Values on hover", "on"]], "details": "point at a coin amount to see what it's worth in your currency: your wallet, investments and stats, profile and bet popups, the bet feed, and in chat rains, tips, shared bets (on the link too) and amounts people type. TOK has no market price, so it's valued at Bitvest's best convert rate for that many TOK. It uses the Currency and Price source under Convert Comparison, and asks for prices only when you point at an amount." },
     { "names": [["Convert Comparison", "off"]], "details": "on the Account tab, the token convert worth the most at the current amount gets a green glow and the one worth the least a red outline (Bitvest's own tier colours stay), with the value in your currency on hover. A **Compare converts** row under Exchange opens a popup with all five converts and its own slider, so you can compare at any amount without moving Bitvest's. It only reads the amounts Bitvest has already worked out; it never presses a convert button. Prices are fetched by the extension at most once a minute." },
     { "names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]] },
     { "names": [["Price source", null]], "details": "CoinGecko (default), Coinbase or Kraken. These need no API key. Only the coin prices are requested; nothing about you or your account is sent." },
@@ -150,6 +151,12 @@
       "covers": ["Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound"],
       "icon": "M12 2a7 7 0 0 0-7 7c0 .3 0 .7.1 1A4 4 0 0 0 6 18h12a4 4 0 0 0 .9-8c.1-.3.1-.7.1-1a7 7 0 0 0-7-7zM8 20l-1 2h2l1-2zm4 0-1 2h2l1-2zm4 0-1 2h2l1-2z",
       "text": "Know the moment someone tips you or rains on you, with an optional sound. It reads the tip and RainBot messages Bitvest already shows, and can tell you about every rain in chat too."
+    },
+    {
+      "title": "Values on hover",
+      "covers": ["Values on hover"],
+      "icon": "M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+      "text": "Point at a coin amount to see it in your own currency: your wallet and stats, rains, tips and shared bets in chat, the bet feed, and Bitvest's profile and bet popups. TOK shows what it would be worth converted."
     },
     {
       "title": "Convert Comparison",

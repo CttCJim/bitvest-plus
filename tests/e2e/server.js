@@ -7,4 +7,4 @@ https
     res.setHeader("content-type", "text/html");
     res.end(fs.readFileSync(path.join(dir, "mock.html")));
   })
-  .listen(8443, "127.0.0.1", () => console.log("mock bitvest on 8443"));
+  .listen(Number(process.env.WEB_PORT) || 8443, "127.0.0.1", () => console.log("mock bitvest up"));

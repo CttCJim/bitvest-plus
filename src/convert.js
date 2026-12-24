@@ -99,6 +99,8 @@
         style: "currency",
         currency: cur,
         maximumFractionDigits: Math.abs(v) < 1 ? 4 : 2,
+        // A satoshi or two: 2 real digits rather than a plain 0.00.
+        ...(v && Math.abs(v) < 0.001 ? { maximumFractionDigits: 12, maximumSignificantDigits: 2 } : {}),
       }).format(v);
     } catch {
       return `${v.toFixed(2)} ${cur}`;
@@ -126,6 +128,16 @@
     data = { tokens: reply.tokens, coins };
     render();
   });
+
+  // For values on hover: the most `tok` TOK is worth, converted at Bitvest's
+  // rate for that many (its lowest one below the 25K it takes to convert).
+  function bestForTok(tok, coinPrices) {
+    const amounts = amountsAt(tok);
+    if (!amounts) return null;
+    const coin = COINS.reduce((a, c) => (amounts[c] * coinPrices[c] > amounts[a] * coinPrices[a] ? c : a));
+    return { coin, value: amounts[coin] * coinPrices[coin] };
+  }
+  B.convert = { formatMoney, bestForTok, request: () => requestData() };
 
   const requestData = () => document.dispatchEvent(new CustomEvent("bvplus:convert-request"));
 
@@ -326,7 +338,7 @@
 
   // Settings: the switch, with its own options under it.
   let currencyRow = null;
-  const CURRENCY_HINT = "Show convert values in this currency.";
+  const CURRENCY_HINT = "Used for convert values, values on hover and the session tracker.";
   const paintCurrencyHint = () => {
     const hint = currencyRow?.querySelector(".bvplus-setting-hint");
     if (!hint) return;
