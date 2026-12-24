@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><title>Bitvest Mock</title>
 <style>.icon-help::before { content: "?"; } /* Bitvest draws it with an icon font */</style></head>
-<body class="light logged-in">
+<body class="light logged-in bitcoins">
 <!-- Stand-in for bitvest.io: same structure the extension relies on. -->
 <span class="self-username">Tester</span>
 <div class="currency-token">TOK: <span class="token-balance">150.00</span></div>
@@ -291,7 +291,7 @@
   $$("auto-currency-select").addEventListener("change", (e) => {
     const want = e.target.value;
     e.target.value = window.mockCurrency || "bitcoins"; // Bitvest shows the current coin until it has switched
-    if (!window.mockCurrencyLocked) setTimeout(() => { window.mockCurrency = want; $$("auto-currency-select").value = want; }, 100);
+    if (!window.mockCurrencyLocked) setTimeout(() => { window.mockCurrency = want; mock.paintCoin(); $$("auto-currency-select").value = want; }, 100);
   });
   $$("auto-start-button").addEventListener("click", () => {
     const b = $$("auto-start-button");
@@ -472,6 +472,8 @@
   // Bitvest's list of your recent bets (newest last), as its bet feed keeps it.
   window.result_store = { all: [], self: [], high: [], rare: [], big: [] };
   window.mock = {
+    // Bitvest names the coin in play in a class on <body>.
+    paintCoin() { for (const c of ["bitcoins", "tokens"]) document.body.classList.toggle(c, c === (window.mockCurrency || "bitcoins")); },
     // A bet of yours: bet per line and payout in coin units (TOK in
     // hundred-millionths), lines 0 for one.
     bet(game, coin, bet, lines, payout, id) {
@@ -483,6 +485,8 @@
       document.querySelector(".quest-time-break").textContent = text;
     },
     autoFinish: () => autoEnd(),
+    // Ends the way Bitvest does at Games to play or Stop after wins: it says so.
+    autoReach: () => { $$("auto-stop-reason").textContent = "Auto-Bet stopped: " + ($$("auto-games").value ? "game count" : "number of wins") + " reached."; autoEnd(); },
     row: (g) => [...document.querySelectorAll(`.game.${g} input.prize`)].map((i) => Number(i.value)),
     setRow(g, vals) { document.querySelectorAll(`.game.${g} input.prize`).forEach((i, n) => (i.value = String(vals[n]))); },
     autoRunMine() { $$("auto-start-button").textContent = "Running!"; $$("auto-start-button").disabled = true; },

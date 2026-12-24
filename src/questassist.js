@@ -34,7 +34,6 @@
 
   const KEY = "questAssist";
   define(KEY, true);
-  define("questAssistCoin", "tokens"); // or "bitcoins"
   // "custom": Quest assist may set a purple row for a quest (and puts yours
   // back afterwards); "default": it only uses Bitvest's default rows.
   define("questAssistRows", "custom");
@@ -48,8 +47,13 @@
   const coinPick = () => {
     const pick = el("select", { className: "side-input input-sm bvplus-select bvplus-assist-coin" });
     pick.append(el("option", { value: "tokens", textContent: "Tokens (TOK)" }), el("option", { value: "bitcoins", textContent: "Bitcoin (BTC)" }));
-    pick.value = settings.questAssistCoin in COINS ? settings.questAssistCoin : "tokens";
-    pick.addEventListener("change", () => B.set("questAssistCoin", pick.value));
+    pick.value = "tokens"; // every time: a BTC pick is for this once, never remembered
+    return pick;
+  };
+  // The same picker, locked, for a quest that counts one coin only.
+  const coinLocked = (coin) => {
+    const pick = el("select", { className: "side-input input-sm bvplus-select bvplus-assist-coin-only", disabled: true });
+    pick.append(el("option", { value: coin, textContent: coin === "bitcoins" ? "Bitcoin (BTC) only" : "Tokens (TOK) only" }));
     return pick;
   };
   B.requires(KEY, [
@@ -68,6 +72,7 @@
   // Run all, so a stricter goal (whose hits also count for a looser one) goes
   // first and the looser one has less left by its turn.
   const DICE_MAX = "98.8";
+  const LAG_MS = 3000; // Bitvest may mark a quest complete a moment after the last bet
   const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
   // Bitvest's own default purple Slots row: every prize is 20x or more.
@@ -85,6 +90,10 @@
   // Quest assist stops the run itself as soon as the quest is complete.
   const cap = (k, p) => Math.ceil((k + 4 * Math.sqrt(k / p) + 5) / p);
   const capLine = (n) => `Quest assist stops the Auto-Bet as soon as the quest is complete (Games to play is set to ${n.toLocaleString("en-US")} only as a safety limit)`;
+  // Where every winning bet is a hit (all the row's other prizes are under
+  // 1x), Bitvest's own Stop after wins ends the run exactly on the last one.
+  const hitLine = (left) => `Auto-Bet stops after ${s(left, "win")} (on this row every win is a hit)`;
+  const hitStop = (left) => ({ win_def: "profit", "stop-wins": left });
   const rowLine = (o, game, values, what) =>
     sameRow(o.purple[game], values) ? `Row: Purple (${what}; it's already set)` : `Row: Purple, set to ${values.join(",")} (${what}); your own purple row is put back afterwards`;
   const needsCustom = (what) => ({
@@ -106,24 +115,65 @@
     const k = 10 ** Math.floor(Math.log10(x));
     return [5, 2, 1].map((f) => f * k).find((v) => v <= x);
   };
-  function wagerPlan(kind, left, c, o, only) {
-    const bet = Math.max(1, Math.floor(Number(o.bet) || niceBet(left)));
-    const q = 1 - DICE_P;
-    let n, mean, sd, stop, auto;
-    if (kind === "bet") {
-      n = Math.ceil(left / bet); // bets, each wagering `bet`
-      mean = n * bet * (1 - DICE_P * DICE_M);
-      sd = bet * DICE_M * Math.sqrt(n * DICE_P * q);
-      stop = `Auto-Bet stops after ${fmt(n)} bet${n === 1 ? "" : "s"} (${c.many(fmt(n * bet))} wagered)`;
-      auto = { row: "high", games: n };
-    } else {
-      n = Math.ceil(left / bet); // wins: each pays back a little more than the bet
-      mean = bet * n * (q / DICE_P - (DICE_M - 1));
-      sd = (bet * Math.sqrt(n * q)) / DICE_P;
-      stop = `Auto-Bet stops after ${fmt(n)} win${n === 1 ? "" : "s"} (about ${fmt(n / DICE_P)} bets)`;
-      auto = { row: "high", win_def: "profit", "stop-wins": n };
+  // An amount is bet in whole bets, then one last bet of just the remainder.
+  // Bitvest rounds big quest numbers ("109.62K"), so `round` (one unit of the
+  // last digit shown) may still be missing after that: a top-up covers it,
+  // only if the quest isn't complete by then. `more` is the runs that follow
+  // the first; `key` is the stop they use ("games" or "stop-wins").
+  function splitBets(left, wanted, round, c, auto, key) {
+    const bet = Math.min(wanted, left);
+    const n = Math.floor(left / bet);
+    const last = left % bet;
+    const more = [];
+    if (last) more.push({ bet: c.amount(last), auto: { ...auto, [key]: 1 }, wait: 1000 });
+    if (round) {
+      const b = Math.min(bet, round);
+      more.push({ bet: c.amount(b), auto: { ...auto, [key]: Math.ceil(round / b) }, wait: LAG_MS });
     }
-    const clean = DICE_P ** n; // chance of no losing bet at all
+    return {
+      bet,
+      n,
+      last,
+      count: n + (last ? 1 : 0),
+      spread: Math.sqrt(n * bet * bet + last * last), // bet x sqrt(n), for the standard deviation
+      auto: { ...auto, [key]: n },
+      more,
+      then: last ? `, then one last ${key === "games" ? "bet" : "win"} at ${c.many(fmt(last))} for the rest` : "",
+      lines: round ? [`Rounding: Bitvest shows this quest to the nearest ${c.many(fmt(round))}, so if it isn't complete by then, up to ${c.many(fmt(round))} more is ${key === "games" ? "bet" : "won"}`] : [],
+    };
+  }
+
+  // The most losses 19 runs in 20 stay within: over `n` bets, or (`wins`) by
+  // the time `n` bets have won. For short runs, where a loss or two is the
+  // whole story and an average with a spread says nothing useful.
+  function usualLosses(n, q, wins) {
+    let p = (1 - q) ** n;
+    let k = 0;
+    for (let sum = p; sum < 0.95; sum += p) {
+      k += 1;
+      p *= wins ? (q * (n + k - 1)) / k : ((q / (1 - q)) * (n - k + 1)) / k;
+    }
+    return k;
+  }
+  // The cost line for a short run of bets split as `sp`: `gain` is what a win
+  // makes, per unit bet.
+  function shortRun(what, sp, left, q, wins, gain, c) {
+    const { count: n, bet } = sp;
+    const k = usualLosses(n, q, wins);
+    const cost = k * bet - (wins ? left : Math.max(0, left - k * bet)) * gain;
+    return `Risk: ${Math.round((1 - q) ** n * 100)}% chance of no losing ${what} at all (a small profit); each losing ${what} costs ${sp.last ? "up to " : ""}${c.many(fmt(bet))}${k ? `, and 19 runs in 20 cost ${c.many(fmt(Math.max(0, cost)))} or less` : ""}`;
+  }
+  function wagerPlan(kind, left, c, o, only) {
+    const q = 1 - DICE_P;
+    const wins = kind !== "bet"; // each win pays back a little more than the bet
+    const sp = splitBets(left, Math.max(1, Math.floor(Number(o.bet) || niceBet(left))), o.round, c, wins ? { row: "high", win_def: "profit" } : { row: "high" }, wins ? "stop-wins" : "games");
+    const { n, bet } = sp;
+    const mean = left * (wins ? q / DICE_P - (DICE_M - 1) : 1 - DICE_P * DICE_M);
+    const sd = sp.spread * (wins ? Math.sqrt(q) / DICE_P : DICE_M * Math.sqrt(DICE_P * q));
+    const stop = wins
+      ? `Auto-Bet stops after ${fmt(n)} win${n === 1 ? "" : "s"} (about ${fmt(n / DICE_P)} bets)${sp.then}`
+      : `Auto-Bet stops after ${fmt(n)} bet${n === 1 ? "" : "s"}${sp.then} (${c.many(fmt(left))} wagered)`;
+    const clean = DICE_P ** sp.count; // chance of no losing bet at all
     const hi = mean + 2 * sd;
     const lo = mean - 2 * sd;
     return {
@@ -137,11 +187,13 @@
         stop,
         `Cost: about ${c.many(fmt(mean))} on average, 1% of what's wagered, whatever the bet size`,
         clean >= 0.05
-          ? `${Math.round(clean * 100)}% chance of no losing bet at all (a small profit); each losing bet costs ${c.many(fmt(bet))}, and 19 runs in 20 cost under ${c.many(fmt(hi))}`
-          : `19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+          ? shortRun("bet", sp, left, q, wins, DICE_M - 1, c)
+          : `Likely range: 19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+        ...sp.lines,
       ],
       dice: { chance: DICE_MAX },
-      auto,
+      auto: sp.auto,
+      more: sp.more,
     };
   }
 
@@ -157,13 +209,16 @@
   const KENO_PARTS = 10000;
   function kenoWagerPlan(kind, left, c, o) {
     const nice = niceBet(left, KENO_PARTS);
-    const bet = Math.max(1, Math.floor(Number(o.bet) || nice));
+    let bet = Math.max(1, Math.floor(Number(o.bet) || nice));
     let n, mean, sd, stop, games;
+    let sp = null;
     if (kind === "bet") {
-      n = games = Math.ceil(left / bet);
-      mean = n * bet * (1 - KENO_PAYS);
-      sd = bet * KENO_SD * Math.sqrt(n);
-      stop = `Auto-Bet stops after ${fmt(n)} bet${n === 1 ? "" : "s"} (${c.many(fmt(n * bet))} wagered)`;
+      sp = splitBets(left, bet, o.round, c, { row: "blue" }, "games");
+      bet = sp.bet;
+      n = games = sp.n;
+      mean = left * (1 - KENO_PAYS);
+      sd = sp.spread * KENO_SD;
+      stop = `Auto-Bet stops after ${fmt(n)} bet${n === 1 ? "" : "s"}${sp.then} (${c.many(fmt(left))} wagered)`;
     } else {
       // Bitvest has no stop for a payout total: Games to play is a safety
       // limit, 5 standard deviations and 20 bets over the expected number.
@@ -174,7 +229,7 @@
       stop = `About ${fmt(n)} bet${n === 1 ? "" : "s"} on average. ${capLine(games)}`;
     }
     const lo = mean - 2 * sd;
-    const hi = Math.min(mean + 2 * sd, games * bet); // can't lose more than is bet
+    const hi = Math.min(mean + 2 * sd, sp ? left : games * bet); // can't lose more than is bet
     const times = bet / nice;
     const size =
       bet === nice
@@ -190,9 +245,11 @@
         "Board: Top/Bottom mode, top half marked, Blue payline (32% of bets win, 98.3% payback, the best Keno has)",
         stop,
         `Cost: about ${c.many(fmt(mean))} on average, 1.7% of what's wagered, whatever the bet size. Most runs cost a little more, as rare prizes of 2000x and up are part of that average`,
-        `About 19 runs in 20 end between ${lo < 0 ? `a profit of ${c.many(fmt(-lo))}` : `a cost of ${c.many(fmt(lo))}`} and a cost of ${c.many(fmt(hi))}. Keno swings far more than Dice: a smaller bet narrows this, a bigger one widens it but finishes sooner`,
+        `Likely range: about 19 runs in 20 end between ${lo < 0 ? `a profit of ${c.many(fmt(-lo))}` : `a cost of ${c.many(fmt(lo))}`} and a cost of ${c.many(fmt(hi))}. Keno swings far more than Dice: a smaller bet narrows this, a bigger one widens it but finishes sooner`,
+        ...(sp ? sp.lines : []),
       ],
       auto: { row: "blue", games },
+      more: sp?.more,
     };
   }
 
@@ -216,15 +273,15 @@
   // Bet or win an amount on Mines: as wagerPlan does on Dice, and "win" counts
   // the same way (what a winning round pays back, stake included).
   function minesWagerPlan(kind, left, c, o) {
-    const bet = Math.max(1, Math.floor(Number(o.bet) || niceBet(left)));
-    const n = Math.ceil(left / bet); // rounds, or winning rounds
     const q = 1 - MINES_P;
     const win = kind === "win";
-    const mean = n * bet * (win ? q / MINES_P - (MINES_M - 1) : 1 - MINES_P * MINES_M);
-    const sd = bet * Math.sqrt(n * q) * (win ? 1 / MINES_P : MINES_M * Math.sqrt(MINES_P));
+    const sp = splitBets(left, Math.max(1, Math.floor(Number(o.bet) || niceBet(left))), o.round, c, win ? { win_def: "profit" } : {}, win ? "stop-wins" : "games");
+    const { n, bet } = sp; // n: rounds, or winning rounds
+    const mean = left * (win ? q / MINES_P - (MINES_M - 1) : 1 - MINES_P * MINES_M);
+    const sd = sp.spread * Math.sqrt(q) * (win ? 1 / MINES_P : MINES_M * Math.sqrt(MINES_P));
     const lo = mean - 2 * sd;
     const hi = mean + 2 * sd;
-    const clean = MINES_P ** n; // chance of no losing round at all
+    const clean = MINES_P ** sp.count; // chance of no losing round at all
     return {
       game: "mines",
       mines: MINES_SAFEST,
@@ -233,13 +290,15 @@
         `Game: Mines, in ${c.label}`,
         `Bet: ${c.many(fmt(bet))} a round, no increase on win or loss`,
         minesBoard(MINES_SAFEST, "98% of rounds win, the most Mines allows, paying 1.005x"),
-        win ? `Auto-Bet stops after ${fmt(n)} win${n === 1 ? "" : "s"} (about ${fmt(n / MINES_P)} rounds)` : `Auto-Bet stops after ${fmt(n)} round${n === 1 ? "" : "s"} (${c.many(fmt(n * bet))} wagered)`,
+        win ? `Auto-Bet stops after ${fmt(n)} win${n === 1 ? "" : "s"} (about ${fmt(n / MINES_P)} rounds)${sp.then}` : `Auto-Bet stops after ${fmt(n)} round${n === 1 ? "" : "s"}${sp.then} (${c.many(fmt(left))} wagered)`,
         `Cost: about ${c.many(fmt(mean))} on average, 1.5% of what's wagered, whatever the bet size`,
         clean >= 0.05
-          ? `${Math.round(clean * 100)}% chance of no losing round at all (a small profit); each losing round costs ${c.many(fmt(bet))}, and 19 runs in 20 cost under ${c.many(fmt(hi))}`
-          : `19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+          ? shortRun("round", sp, left, q, win, MINES_M - 1, c)
+          : `Likely range: 19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+        ...sp.lines,
       ],
-      auto: win ? { win_def: "profit", "stop-wins": n } : { games: n },
+      auto: sp.auto,
+      more: sp.more,
     };
   }
 
@@ -250,11 +309,11 @@
   // counts those isn't known, nor whether "win" counts payouts or profit, so
   // the stop covers either: a winning round always makes at least the bet.
   function blackjackWagerPlan(kind, left, c, o) {
-    const bet = Math.max(1, Math.floor(Number(o.bet) || niceBet(left)));
-    const n = Math.ceil(left / bet);
     const win = kind === "win";
-    const mean = (win ? 0.0098 : 0.0088) * n * bet;
-    const sd = (win ? 1.13 : 1.06) * bet * Math.sqrt(n);
+    const sp = splitBets(left, Math.max(1, Math.floor(Number(o.bet) || niceBet(left))), o.round, c, win ? { win_def: "profit" } : {}, win ? "stop-wins" : "games");
+    const { n, bet } = sp;
+    const mean = (win ? 0.0098 : 0.0088) * left;
+    const sd = (win ? 1.13 : 1.06) * sp.spread;
     const lo = mean - 2 * sd;
     const hi = mean + 2 * sd;
     return {
@@ -264,11 +323,13 @@
         `Game: Blackjack, in ${c.label}`,
         `Bet: ${c.many(fmt(bet))} a hand, no increase on win or loss. Doubles and splits can take one hand to 4 times that`,
         "Plays your Blackjack Auto-Bet strategy as it's set, without insurance; the costs here are for the standard one",
-        `Quest assist stops the Auto-Bet as soon as the quest is complete (${win ? "Stop after wins" : "Games to play"} is set to ${fmt(n)} as a safety limit)`,
+        `Quest assist stops the Auto-Bet as soon as the quest is complete (${win ? "Stop after wins" : "Games to play"} is set to ${fmt(n)} as a safety limit${sp.then})`,
         `Cost: about ${c.many(fmt(mean))} on average, ${win ? "1% of what's won back" : "0.9% of what's wagered"}, whatever the bet size`,
-        `About 19 runs in 20 end between ${lo < 0 ? `a profit of ${c.many(fmt(-lo))}` : `a cost of ${c.many(fmt(lo))}`} and a cost of ${c.many(fmt(hi))}. A smaller bet narrows this; a bigger one finishes sooner`,
+        `Likely range: about 19 runs in 20 end between ${lo < 0 ? `a profit of ${c.many(fmt(-lo))}` : `a cost of ${c.many(fmt(lo))}`} and a cost of ${c.many(fmt(hi))}. A smaller bet narrows this; a bigger one finishes sooner`,
+        ...sp.lines,
       ],
-      auto: win ? { win_def: "profit", "stop-wins": n } : { games: n },
+      auto: sp.auto,
+      more: sp.more,
     };
   }
 
@@ -365,7 +426,9 @@
       plan: (left, c, o) => {
         // Without a custom row, Green is the best default: 0.84% of spins.
         const custom = o.rows === "custom";
-        const n = cap(left, custom ? 0.0196 : 0.0084);
+        // Every prize on the custom row is 50x or more, so a win is a hit and
+        // Stop after wins fits; Green has smaller prizes too.
+        const n = custom ? 0 : cap(left, 0.0084);
         return {
           game: "slot",
           custom: custom ? { game: "slot", values: SLOT_50X } : null,
@@ -375,9 +438,9 @@
             custom
               ? rowLine(o, "slot", SLOT_50X, "1.96% of spins hit 50x or more, 98.25% payback")
               : "Row: Green (the default row with the most 50x hits: 0.84% of spins, 98.23% payback)",
-            capLine(n),
+            custom ? hitLine(left) : capLine(n),
           ],
-          auto: { row: custom ? "purple" : "green", bits: 1, games: n },
+          auto: custom ? { row: "purple", bits: 1, ...hitStop(left) } : { row: "green", bits: 1, games: n },
         };
       },
     },
@@ -389,7 +452,9 @@
         // If the purple row is custom and may not be changed, Orange is the
         // best other row: 1.87% of spins hit 20x or more.
         const purple = o.rows === "custom" || sameRow(o.purple.slot, SLOT_PURPLE);
-        const n = cap(left, purple ? 0.04127 : 0.0187);
+        // Every purple prize is 20x or more, so a win is a hit and Stop after
+        // wins fits; Orange has smaller prizes too.
+        const n = purple ? 0 : cap(left, 0.0187);
         return {
           game: "slot",
           custom: purple ? { game: "slot", values: SLOT_PURPLE } : null,
@@ -399,9 +464,9 @@
             purple
               ? rowLine(o, "slot", SLOT_PURPLE, "Bitvest's default purple row: every prize is 20x or more, on 4.1% of spins")
               : "Row: Orange (your purple row is custom; Orange hits 20x or more on 1.87% of spins, 98.24% payback)",
-            capLine(n),
+            purple ? hitLine(left) : capLine(n),
           ],
-          auto: { row: purple ? "purple" : "orange", bits: 1, games: n },
+          auto: purple ? { row: "purple", bits: 1, ...hitStop(left) } : { row: "orange", bits: 1, games: n },
         };
       },
     },
@@ -502,11 +567,10 @@
       match: /^hit 15x or higher on bit ?spin$/i,
       order: 10,
       plan: (left, c) => {
-        const n = cap(left, 1 / 16);
         return {
           game: "bitspin",
-          lines: [`Game: Bit Spin, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, "Row: Red (its 15x prize comes up on 1 spin in 16)", capLine(n)],
-          auto: { row: "red", games: n },
+          lines: [`Game: Bit Spin, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, "Row: Red (its 15x prize comes up on 1 spin in 16)", hitLine(left)],
+          auto: { row: "red", ...hitStop(left) },
         };
       },
     },
@@ -516,12 +580,11 @@
       order: 15,
       plan: (left, c, o) => {
         if (o.rows === "default") return needsCustom("one with a 7.77x prize");
-        const n = cap(left, 2 / 16);
         return {
           game: "bitspin",
           custom: { game: "bitspin", values: BITSPIN_777 },
-          lines: [`Game: Bit Spin, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, rowLine(o, "bitspin", BITSPIN_777, "7.77x on 1 spin in 8, 98.13% payback"), capLine(n)],
-          auto: { row: "purple", games: n },
+          lines: [`Game: Bit Spin, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, rowLine(o, "bitspin", BITSPIN_777, "7.77x on 1 spin in 8, 98.13% payback"), hitLine(left)],
+          auto: { row: "purple", ...hitStop(left) },
         };
       },
     },
@@ -530,11 +593,10 @@
       match: /^hit 7x or higher on bit ?spin$/i,
       order: 20,
       plan: (left, c) => {
-        const n = cap(left, 2 / 16);
         return {
           game: "bitspin",
-          lines: [`Game: Bit Spin, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, "Row: Orange (its 7x prize comes up on 1 spin in 8)", capLine(n)],
-          auto: { row: "orange", games: n },
+          lines: [`Game: Bit Spin, in ${c.label}`, `Bet: ${c.betText}, no increase on win or loss`, "Row: Orange (its 7x prize comes up on 1 spin in 8)", hitLine(left)],
+          auto: { row: "orange", ...hitStop(left) },
         };
       },
     },
@@ -778,6 +840,12 @@
         minesRounds(left, c, { side: 7, mines: 27, tiles: 2, pays: 5 }, "19.6% of rounds win, paying 5.014x, the closest Mines gets to 5x from above", "win", { win_def: "profit", "stop-wins": left }),
     },
     {
+      name: "Mines rounds on a 4x4 board",
+      match: /^mines rounds on a 4x4 board$/i,
+      order: 28,
+      plan: (left, c) => minesRounds(left, c, { side: 4, mines: 1, tiles: 1 }, "94% of rounds win, paying 1.050x", "round", { games: left }),
+    },
+    {
       name: "Mines rounds on a 5x5 board",
       match: /^mines rounds on a 5x5 board$/i,
       order: 30,
@@ -848,6 +916,18 @@
     if (parts.length !== 2) return null;
     const left = Math.ceil(num(parts[1]) - num(parts[0]));
     return Number.isFinite(left) && left > 0 ? left : null;
+  }
+
+  // How far off those numbers can be: one unit of the last digit shown, in
+  // "109.62K" 10; 0 when they're written out in full.
+  function rounding(text) {
+    return Math.max(
+      0,
+      ...(text || "").split("/").map((part) => {
+        const m = /^[\d,]+(?:\.(\d+))?\s*([KMB])$/i.exec(part.trim());
+        return m ? Math.round({ K: 1e3, M: 1e6, B: 1e9 }[m[2].toUpperCase()] / 10 ** (m[1] || "").length) : 0;
+      })
+    );
   }
 
   // ------------------------------------------------------------- Auto-Bet
@@ -1024,7 +1104,9 @@
 
   // Sets everything up and starts the Auto-Bet. Resolves to the purple row
   // to put back afterwards ({ game, values }), or null.
-  async function startPlan(plan, coin = "tokens") {
+  // wanted: asked right before anything is set or started, for a follow-up run
+  // you may have aborted meanwhile.
+  async function startPlan(plan, coin = "tokens", wanted = () => true) {
     coin = plan.coin || coin; // a quest that counts one currency only
     const bet = plan.bet || COINS[coin]?.bet;
     if (!(coin in COINS)) throw new Error("Quest assist only bets TOK or BTC.");
@@ -1035,11 +1117,15 @@
       if (!(await waitFor(() => activeGame() === plan.game))) throw new Error(`Bitvest didn't switch to ${GAME_NAMES[plan.game] || plan.game}.`);
     }
     const name = COINS[coin].label;
-    if ($id("auto-currency-select")?.value !== coin) {
+    // The picker alone could just be showing what we put in it. Bitvest names
+    // the coin it will really bet in a class on <body>, so check that too: a
+    // "1" meant as 1 TOK must never go in as 1 BTC.
+    const onCoin = () => $id("auto-currency-select")?.value === coin && document.body.classList.contains(coin);
+    if (!onCoin()) {
       setValue("auto-currency-select", coin, ["change"]);
-      await waitFor(() => $id("auto-currency-select")?.value === coin);
+      await waitFor(onCoin);
     }
-    if ($id("auto-currency-select")?.value !== coin) throw new Error(`Bitvest didn't switch to ${name}, so nothing was started.`);
+    if (!onCoin()) throw new Error(`Bitvest didn't switch to ${name}, so nothing was started.`);
     let restore = null;
     try {
       if (plan.custom) {
@@ -1056,6 +1142,7 @@
       // Blackjack's own Auto-Bet options: no insurance, flat bets.
       if (plan.game === "blackjack")
         for (const [id, v] of [["bj-auto-insurance", "no"], ["bj-auto-next-bet-from", "opening"]]) if ($id(id)) setValue(id, v);
+      if (!wanted()) throw new Error("Aborted, so nothing was started.");
       if (plan.dice) setValue("dice_chance", plan.dice.chance);
       for (const [k, v] of Object.entries({ ...AUTO_DEFAULTS, start: bet, ...plan.auto })) setValue(`auto-${k}`, v);
       if (plan.mines) setValue("auto-row", $id("mines-row").value);
@@ -1064,7 +1151,7 @@
       // Last look before betting: the chosen currency and bet, the right
       // game and row, nothing else running.
       if (
-        $id("auto-currency-select").value !== coin ||
+        !onCoin() ||
         $id("auto-start").value !== bet ||
         activeGame() !== plan.game ||
         (plan.auto.row && $id("auto-row").value !== plan.auto.row) ||
@@ -1073,6 +1160,9 @@
         autoRunning()
       )
         throw new Error("Something changed while setting up, so nothing was started.");
+      if (!wanted()) throw new Error("Aborted, so nothing was started.");
+      // So that afterwards it says why this run stopped, not an earlier one.
+      if ($id("auto-stop-reason")) $id("auto-stop-reason").textContent = "";
       $id("auto-start-button").click();
       const whyNot = () => ($id("auto-stop-reason")?.textContent || "").trim();
       let started = await waitFor(autoRunning, 2000);
@@ -1110,10 +1200,14 @@
 
   // ------------------------------------------------------------ our run
 
-  let run = null; // { quest: N, name, resolve, restore } while our Auto-Bet runs
+  // While our Auto-Bet runs: { quest: N, name, plan, coin, more, resolve,
+  // restore }. more: the follow-up runs still to come (see splitBets).
+  let run = null;
   let series = false; // Run all in progress
   let watchTimer = 0;
-  const LAG_MS = 3000; // Bitvest may mark a quest complete a moment after the last bet
+  // Bitvest says so when a run ended at its own count, and nothing when you
+  // (or an error) stopped it: only the first may have a follow-up.
+  const reachedCount = () => /(game count|number of wins) reached/i.test($id("auto-stop-reason")?.textContent || "");
 
   function watchRun() {
     clearInterval(watchTimer);
@@ -1124,12 +1218,28 @@
       if (done && autoRunning()) {
         $id("auto-stop-button")?.click();
         finish(`${run.name}: done. Quest assist stopped the Auto-Bet.`, true);
-      } else if (!autoRunning()) {
+      } else if (!autoRunning() && !(run.starting && !done)) {
         run.endedAt ??= Date.now();
-        if (done || !run.quest) finish(`${run.name}: done.`, true);
+        if (!done && run.more.length && reachedCount()) {
+          if (Date.now() - run.endedAt >= run.more[0].wait) startNext();
+        } else if (done || !run.quest) finish(`${run.name}: done.`, true);
         else if (Date.now() - run.endedAt > LAG_MS) finish(`${run.name}: Auto-Bet stopped before the quest was complete.`, false);
       }
     }, 500);
+  }
+
+  // The next of the plan's follow-up runs: the same setup, another bet size.
+  async function startNext() {
+    const mine = run;
+    const next = mine.more.shift();
+    mine.starting = true;
+    try {
+      await startPlan({ ...mine.plan, ...next }, mine.coin, () => run === mine);
+      mine.starting = false;
+      mine.endedAt = null;
+    } catch (err) {
+      if (run === mine) finish(`${mine.name}: the last bet didn't start. ${err.message || err}`, false);
+    }
   }
 
   // complete: whether the quest got done (a series goes on only then). A
@@ -1143,11 +1253,34 @@
     (ended?.restore ? restoreRow(ended.restore) : Promise.resolve()).then(() => ended?.resolve?.(complete));
   }
 
-  // Starts one quest's plan and resolves once it ends: true if done.
+  // The Abort button: stops our Auto-Bet at once. On its own that's the end of
+  // it; in Run all, runSeries then asks whether to go on with the rest.
+  function abortRun() {
+    if (!run) return;
+    if (autoRunning()) $id("auto-stop-button")?.click();
+    finish("", "aborted", true);
+  }
+
+  // After an abort in Run all: resolves to true to go on with `next`. Closing
+  // the popup any other way ends it all.
+  const askContinue = (stopped, next) =>
+    new Promise((resolve) => {
+      B.modal({
+        title: "Quest assist: stopped",
+        body: el("p", { textContent: `The Auto-Bet for "${stopped}" is stopped. Go on with the next quest, "${next}", or abort the rest too?` }),
+        okLabel: "Next quest",
+        cancelLabel: "Abort all",
+        onOk: () => resolve(true),
+        onClose: () => setTimeout(() => resolve(false), 0), // after onOk, which runs next
+      });
+    });
+
+  // Starts one quest's plan and resolves once it ends: true if done, false if
+  // it stopped short, "aborted" if you pressed Abort.
   async function runQuest(quest, name, plan, coin) {
     const restore = await startPlan(plan, coin);
     return new Promise((resolve) => {
-      run = { quest, name, resolve, restore };
+      run = { quest, name, plan, coin, more: [...(plan.more || [])], resolve, restore };
       paint();
       watchRun();
     });
@@ -1177,9 +1310,10 @@
   }
 
   // What a plan is worked out from, besides the quest and coin.
-  const context = (choice, bet) => ({
+  const context = (choice, bet, round) => ({
     choice: choice ?? null,
     bet: bet ?? null,
+    round: round || 0,
     rows: settings.questAssistRows === "default" ? "default" : "custom",
     purple: { slot: readRow("slot"), bitdrop: readRow("bitdrop"), bitspin: readRow("bitspin") },
   });
@@ -1191,9 +1325,16 @@
     return plan.unavailable ? [plan.unavailable] : null;
   }
 
+  // "Cost: about 5 TOK" with its label in bold.
+  function planLine(text) {
+    const m = /^([A-Z][a-z]+(?: [a-z]+)?:) (.*)$/s.exec(text);
+    return m ? el("li", {}, el("b", { textContent: m[1] }), ` ${m[2]}`) : el("li", { textContent: text });
+  }
+
   // One recipe's setup as a list, with its own choice (if it has one), kept
-  // in step with the coin picker. left: a number, or a function giving one.
-  function planView(recipe, left, coin) {
+  // in step with the coin picker. left: a number, or a function giving one;
+  // round: how far off it may be (see rounding).
+  function planView(recipe, left, coin, round = 0) {
     const list = el("ul", { className: "bvplus-assist-list" });
     let choice = null;
     let choiceRow = null;
@@ -1220,19 +1361,19 @@
       choiceRow = choiceRow ? el("div", {}, choiceRow, row) : row;
     }
     const betNow = () => (bet ? Math.max(1, Math.floor(Number(bet.value) || 1)) : null);
-    const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow()));
+    const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow(), round));
     const fill = () => {
       if (bet) {
         if (!betEdited) bet.value = String(niceBet(leftNow(), recipe.betParts));
         betLabel.textContent = `Bet (${plan().coin ? COINS[plan().coin].unit : COINS[coin.value].unit})`;
       }
       const p = plan();
-      list.replaceChildren(...(p.unavailable ? [p.unavailable] : p.lines).map((l) => el("li", { textContent: l })));
+      list.replaceChildren(...(p.unavailable ? [p.unavailable] : p.lines).map(planLine));
     };
     choice?.addEventListener("change", fill);
     coin.addEventListener("change", fill);
     fill();
-    return { list, choiceRow, fill, plan, choice: () => choice?.value ?? null, bet: betNow };
+    return { list, choiceRow, fill, plan, coinOnly: plan().coin || null, choice: () => choice?.value ?? null, bet: betNow };
   }
 
   // The open quests Quest assist can run, in the order to run them.
@@ -1252,7 +1393,9 @@
     const cell = row.querySelector(`.quest-${quest}-name`);
     return cell ? [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() : "";
   }
-  const questLeft = (quest) => remaining(document.querySelector(`.quest-section tr.quest-${quest} .quest-${quest}-value`)?.textContent);
+  const questValue = (quest) => document.querySelector(`.quest-section tr.quest-${quest} .quest-${quest}-value`)?.textContent;
+  const questLeft = (quest) => remaining(questValue(quest));
+  const questRound = (quest) => rounding(questValue(quest));
 
   // Run all: one popup for every quest Quest assist can do, each with a
   // tick box; then they run one after another, stricter goals first. Each
@@ -1265,12 +1408,12 @@
     const items = list.map((q) => {
       const box = el("input", { type: "checkbox", checked: true });
       const left = questLeft(q.quest) || 0;
-      const view = planView(q.recipe, left, pick);
+      const view = planView(q.recipe, left, pick, questRound(q.quest));
       return {
         q,
         box,
         view,
-        node: el("div", { className: "bvplus-runall-item" }, el("label", {}, box, ` ${q.name} (${left} to go)`), view.list, view.choiceRow || ""),
+        node: el("div", { className: "bvplus-runall-item" }, el("label", {}, box, ` ${q.name} (${fmt(left)} to go)`), view.list, view.choiceRow || "", view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : ""),
       };
     });
     B.modal({
@@ -1280,7 +1423,27 @@
         {},
         el("p", { textContent: "These run one after another, in this order. Untick any you don't want." }),
         ...items.map((i) => i.node),
-        field("Bet in", pick),
+        items.every((i) => i.view.coinOnly)
+          ? ""
+          : el(
+              "div",
+              { className: "bvplus-runall-coin" },
+              el("hr"),
+              el(
+                "label",
+                { className: "bvplus-field" },
+                el(
+                  "span",
+                  {},
+                  "Default bet currency ",
+                  B.hint(
+                    el("i", { className: "icon-help" }),
+                    "What to bet on quests that count either tokens or Bitcoin. Quests that count only one of them say so in their own Bet in box, and always use that."
+                  )
+                ),
+                pick
+              )
+            ),
         el("p", {
           className: "bvplus-assist-note",
           textContent:
@@ -1302,14 +1465,23 @@
     series = true;
     paint();
     let done = 0;
+    // Not there any more, or done along the way.
+    const over = (q) => {
+      const row = document.querySelector(`.quest-section tr.quest-${q.quest}`);
+      return !row || row.classList.contains("complete");
+    };
     try {
-      for (const q of list) {
-        const row = document.querySelector(`.quest-section tr.quest-${q.quest}`);
-        if (!row || row.classList.contains("complete")) continue; // done along the way
+      for (const [i, q] of list.entries()) {
+        if (over(q)) continue;
         const left = questLeft(q.quest);
         if (!left) continue;
         await waitFor(() => !autoRunning(), 5000); // the last one's Stop takes a moment
-        const ok = await runQuest(q.quest, q.name, q.recipe.plan(left, COINS[coin], context(q.choice, q.bet)), coin);
+        const ok = await runQuest(q.quest, q.name, q.recipe.plan(left, COINS[coin], context(q.choice, q.bet, questRound(q.quest))), coin);
+        if (ok === "aborted") {
+          const next = list.slice(i + 1).find((x) => !over(x));
+          if (next && (await askContinue(q.name, next.name))) continue;
+          return;
+        }
         if (!ok) throw new Error(`${q.name}: the Auto-Bet stopped before the quest was complete, so the rest were cancelled.`);
         done += 1;
       }
@@ -1342,14 +1514,14 @@
     const left = questLeft(quest);
     if (!left) return;
     const pick = coinPick();
-    const view = planView(recipe, left, pick);
+    const view = planView(recipe, left, pick, questRound(quest));
     const body = el(
       "div",
       {},
-      el("p", { textContent: `To finish "${name}" (${left} to go), Quest assist will set Bitvest's Auto-Bet to:` }),
+      el("p", { textContent: `To finish "${name}" (${fmt(left)} to go), Quest assist will set Bitvest's Auto-Bet to:` }),
       view.list,
       view.choiceRow || "",
-      field("Bet in", pick),
+      field("Bet in", view.coinOnly ? coinLocked(view.coinOnly) : pick),
       el("p", {
         className: "bvplus-assist-note",
         textContent:
@@ -1427,6 +1599,8 @@
         view = planView(recipe, howMany, coin);
         detail.replaceChildren(el("p", { textContent: "Quest assist sets Bitvest's Auto-Bet to:" }), view.list);
         if (view.choiceRow) choiceSlot.append(view.choiceRow);
+        if (view.coinOnly) choiceSlot.append(field("Bet in", coinLocked(view.coinOnly)));
+        coinRow.hidden = !!view.coinOnly;
       }
     };
     game.addEventListener("change", () => {
@@ -1475,13 +1649,14 @@
       const recipe = name && recipeFor(name);
       const open = row.classList.contains("incomplete") && !row.classList.contains("expired");
       paintReport(row, quest, nameCell, name, recipe);
+      paintAbort(nameCell, !!run && run.quest === quest);
       let button = nameCell.querySelector(".bvplus-assist");
       if (!settings[KEY] || !recipe || !open) {
         button?.remove();
         continue;
       }
       if (!button) {
-        button = el("button", { type: "button", className: "bvplus-assist" });
+        button = el("button", { type: "button", className: "bvplus-assist blue" });
         button.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1492,6 +1667,8 @@
           openAssist(q, n, recipeFor(n));
         });
         nameCell.append(button);
+        const abort = nameCell.querySelector(".bvplus-abort");
+        if (abort) button.after(abort);
       }
       // Only touch what changed: the quest panel is watched for changes, and
       // rewriting our own button every time would set off another repaint.
@@ -1500,9 +1677,24 @@
       const label = tip ? "Tip" : mine ? "Assisting…" : "Assist";
       if (button.textContent === label) continue;
       button.textContent = label;
-      button.className = `bvplus-assist${tip ? " bvplus-assist-tip" : ""}${mine ? " bvplus-assist-running" : ""}`;
+      button.className = `bvplus-assist ${tip ? "bvplus-assist-tip" : mine ? "bvplus-assist-running green" : "blue"}`;
       B.hint(button, tip ? "Why Quest assist can't run this one with your current settings." : mine ? "Quest assist's Auto-Bet is running for this quest." : "Let Quest assist finish this quest with a low-risk Auto-Bet.");
     }
+  }
+
+  // Next to "Assisting…" while our Auto-Bet runs for that quest.
+  function paintAbort(nameCell, show) {
+    let button = nameCell.querySelector(".bvplus-abort");
+    if (!show) return button?.remove();
+    if (button) return;
+    button = el("button", { type: "button", className: "bvplus-abort red", textContent: "Abort" });
+    B.hint(button, "Stop this Auto-Bet now. In Run all, it then asks whether to go on with the next quest.");
+    button.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      abortRun();
+    });
+    nameCell.append(button);
   }
 
   // A quest type we've never seen gets a Report button instead: after you
@@ -1525,7 +1717,7 @@
       return;
     }
     if (button) return;
-    button = el("button", { type: "button", className: "bvplus-report", textContent: "Report" });
+    button = el("button", { type: "button", className: "bvplus-report purple", textContent: "Report" });
     B.hint(button, "Quest assist doesn't know this quest yet. Send it to the Bitvest Plus author so it can learn it.");
     button.addEventListener("click", (e) => {
       e.preventDefault();
@@ -1570,7 +1762,7 @@
       return;
     }
     if (bar) return;
-    const button = el("button", { type: "button", className: "bvplus-assist bvplus-runall-button", textContent: "Run all assists" });
+    const button = el("button", { type: "button", className: "bvplus-assist bvplus-runall-button blue", textContent: "Run all assists" });
     button.addEventListener("click", (e) => {
       e.preventDefault();
       openRunAll();

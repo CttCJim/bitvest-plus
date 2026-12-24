@@ -827,33 +827,38 @@ body.light .bvplus-session-pop {
 }
 
 /* Quest assist: the button on a quest's row, and its popup. */
+/* Colours come from Bitvest's own blue/green/purple button classes, so they
+   follow its themes. The height matches its Start button (Bitvest makes any
+   other button 40px tall), in em so it grows with the text on phones; the
+   negative margin keeps the row as tall as one without a button. */
 .bvplus-assist,
+.bvplus-abort,
 .bvplus-report {
-  margin-left: 6px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 3px;
-  background: #1e87d2;
+  height: 2.15em;
+  margin: -4px 0 -4px 6px;
+  padding: 0 9px 1px;
+  border: 1px solid rgba(0, 0, 0, 0.7);
+  border-radius: 2px;
   color: #fff;
-  font-size: 11px;
+  font-size: 0.87em;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 1;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
   vertical-align: middle;
   cursor: pointer;
 }
 .bvplus-assist.bvplus-assist-tip {
   background: #7f8c8d;
 }
-.bvplus-assist.bvplus-assist-running {
-  background: #2e9d4f;
-}
-.bvplus-report {
-  background: #8e44ad;
-}
 .bvplus-assist-list {
-  margin: 6px 0 10px;
-  padding-left: 18px;
+  margin: 10px 0 14px;
+  padding-left: 12px;
   font-weight: normal;
+  line-height: 1.45;
+  overflow-wrap: anywhere; /* a purple row's 24 prizes are one long word */
+}
+.bvplus-assist-list li + li {
+  margin-top: 8px;
 }
 .bvplus-assist-note {
   font-size: 12px;
@@ -911,15 +916,26 @@ body.light .bvplus-session-pop {
   text-align: right;
 }
 .bvplus-runall-button {
-  font-size: 12px;
-  line-height: 22px;
-  padding: 0 10px;
+  margin: 0;
 }
 .bvplus-runall-item label {
   font-weight: 700;
 }
 .bvplus-runall-item .bvplus-assist-list {
-  margin-top: 2px;
+  margin-top: 6px;
+}
+.bvplus-runall-item + .bvplus-runall-item {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+}
+.bvplus-runall-coin hr {
+  margin: 16px 0 12px;
+  border: 0;
+  border-top: 2px solid rgba(128, 128, 128, 0.6);
+}
+.bvplus-runall-coin .bvplus-field {
+  grid-template-columns: 12.5em 1fr;
 }
 
 /* Quest guide button on the Quest assist row. */
