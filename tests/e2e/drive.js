@@ -50,7 +50,21 @@ function finish(print = true) {
   const P = (e) => ev(ps, e);
   // Record alerts instead of showing them, so test runs make no real
   // Windows notifications (or sounds).
-  await ev(ss, `globalThis.__alerts = []; chrome.notifications.create = (id, options) => { __alerts.push({ id, options }); return Promise.resolve(id); }; true`);
+  // Right after the browser starts, the background may not be ready to take
+  // this yet, so make sure it has.
+  let recording = false;
+  for (let i = 0; i < 40 && !recording; i++) {
+    recording = (await ev(ss, `(() => {
+      const api = (globalThis.browser ?? chrome).notifications;
+      if (api.create.recorded) return true;
+      globalThis.__alerts = [];
+      api.create = (id, options) => { __alerts.push({ id, options }); return Promise.resolve(id); };
+      api.create.recorded = true;
+      return false; // looked at again next time round
+    })()`)) === true;
+    if (!recording) await sleep(150);
+  }
+  if (!recording) throw new Error("Couldn't take over the background's notifications, so nothing was tested.");
   // Fake price APIs in the background: no real requests during tests.
   await ev(ss, `(() => {
     const usd = { BTC: 45373, ETH: 1469.68, LTC: 41.72, BCH: 176.29, DOGE: 0.04739751 };

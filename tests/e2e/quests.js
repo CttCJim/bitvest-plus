@@ -110,11 +110,15 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   // Quest guide
   await P("document.querySelector('.bvplus-guide-open').click(), true");
   await sleep(150);
+  const opened = await P("[document.querySelector('.bvplus-guide-game').value, [...document.querySelectorAll('.bvplus-guide-pick option')].map(o => o.textContent)]");
+  check("Quest guide opens on General: only quests no single game owns", opened[0] === "General" && JSON.stringify(opened[1]) === JSON.stringify(["Games played", "Satoshis bet", "Satoshis won", "Tokens bet", "Tokens won"]), JSON.stringify(opened));
   const perGame = await P("(() => { const g = document.querySelector('.bvplus-guide-game'); return [...g.options].map(o => { g.value = o.value; g.dispatchEvent(new Event('change')); return [o.value, document.querySelectorAll('.bvplus-guide-pick option').length] }) })()");
   const typesListed = perGame.reduce((n, [, c]) => n + c, 0);
-  check("Quest guide: pick a game, then one of its quests", perGame[0][0] === "Dice" && perGame.some(([g]) => g === "General") && perGame.every(([, c]) => c > 0), JSON.stringify(perGame));
+  check("Quest guide: pick a game, then one of its quests", perGame[0][0] === "General" && perGame.some(([g]) => g === "Dice") && perGame.every(([, c]) => c > 0), JSON.stringify(perGame));
   check("…every known quest type is there", typesListed >= 30, String(typesListed));
   check("…labels in their own column, so nothing wraps", await P("[...document.querySelectorAll('.bvplus-guide .bvplus-field > span')].every(s => s.getBoundingClientRect().height < 24)"));
+  await guidePick("Blackjack", "Natural Blackjacks");
+  check("…Natural Blackjacks is under Blackjack", /Blackjack, in TOK/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")), await P("document.querySelector('.bvplus-guide-detail').textContent"));
   await guidePick("General", "Satoshis bet");
   check("…Satoshis bet can be tried there, in BTC", /counts BTC only/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && !(await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
   await guidePick("Keno", "Winning bets on Keno");
@@ -418,7 +422,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   st = await lastStart();
   check("Winning rounds: 7x7, 1 mine, stop after 90 wins (pressing again if Mines is still loading)", has(st, { wins: "90", games: "", win_def: "profit", mines: { side: 7, mines: 1, tiles: 1 } }), JSON.stringify(st));
   await endMines(5);
-  await P(`mock.setQuestList([["Mines rounds played", "0 / 60", "incomplete"], ["Bet on Mines (TOK, satoshis if BTC is enabled)", "0.00K / 474.28K", "incomplete"], ["Win on Mines (TOK, satoshis if BTC is enabled)", "0.00K / 300.00K", "incomplete"], ["Mines rounds on a 4x4 board", "0 / 362", "incomplete"]]); true`);
+  await P(`mock.setQuestList([["Mines rounds played", "0 / 60", "incomplete"], ["Bet on Mines (TOK, satoshis if BTC is enabled)", "0.00K / 474.28K", "incomplete"], ["Win on Mines (TOK, satoshis if BTC is enabled)", "0.00K / 300.00K", "incomplete"], ["Mines rounds on a 4x4 board", "0 / 362", "incomplete"], ["Mines rounds on a 3x3 board", "0 / 50", "incomplete"]]); true`);
   await sleep(400);
   await startAssist(1);
   st = await lastStart();
@@ -436,6 +440,16 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   st = await lastStart();
   check("4x4 rounds: Blue (1 mine), 1 tile, 362 games", /4x4, 1 mine, Marked mode with 1 tile marked.*94% of rounds win, paying 1\.050x.*stops after 362 rounds/s.test(text) && has(st, { currency: "tokens", start: "1", row: "blue", games: "362", wins: "", mines: { side: 4, mines: 1, tiles: 1 } }), text + " " + JSON.stringify(st));
   await endMines(4);
+  text = await startAssist(5);
+  st = await lastStart();
+  check("3x3 rounds: 1 mine, 1 tile, 50 games", /3x3, 1 mine, Marked mode with 1 tile marked.*89% of rounds win, paying 1\.108x/s.test(text) && has(st, { start: "1", games: "50", wins: "", mines: { side: 3, mines: 1, tiles: 1 } }), text + " " + JSON.stringify(st));
+  await endMines(5);
+  await P(`mock.setQuestList([["Mines rounds on a 6x6 board", "0 / 70", "incomplete"]]); true`);
+  await sleep(400);
+  text = await startAssist(1);
+  st = await lastStart();
+  check("6x6 rounds: 1 mine, 1 tile, 70 games", /6x6, 1 mine, Marked mode with 1 tile marked.*97% of rounds win, paying 1\.013x/s.test(text) && has(st, { start: "1", games: "70", wins: "", mines: { side: 6, mines: 1, tiles: 1 } }), text + " " + JSON.stringify(st));
+  await endMines(1);
   // Refusals: a board that won't take the marks; a round left open.
   const refuseMines = async (setup) => {
     await P(`${setup}; mock.setQuestState(1, 'incomplete'); true`);

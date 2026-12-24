@@ -839,24 +839,20 @@
       plan: (left, c) =>
         minesRounds(left, c, { side: 7, mines: 27, tiles: 2, pays: 5 }, "19.6% of rounds win, paying 5.014x, the closest Mines gets to 5x from above", "win", { win_def: "profit", "stop-wins": left }),
     },
-    {
-      name: "Mines rounds on a 4x4 board",
-      match: /^mines rounds on a 4x4 board$/i,
-      order: 28,
-      plan: (left, c) => minesRounds(left, c, { side: 4, mines: 1, tiles: 1 }, "94% of rounds win, paying 1.050x", "round", { games: left }),
-    },
-    {
-      name: "Mines rounds on a 5x5 board",
-      match: /^mines rounds on a 5x5 board$/i,
-      order: 30,
-      plan: (left, c) => minesRounds(left, c, { side: 5, mines: 1, tiles: 1 }, "96% of rounds win, paying 1.026x", "round", { games: left }),
-    },
-    {
-      name: "Mines rounds on a 7x7 board",
-      match: /^mines rounds on a 7x7 board$/i,
-      order: 32,
-      plan: (left, c) => minesRounds(left, c, MINES_SAFEST, "98% of rounds win, paying 1.005x", "round", { games: left }),
-    },
+    // One per board size. 4x4, 5x5 and 7x7 have been seen; 3x3 and 6x6 are
+    // guessed to be named the same way.
+    ...[
+      [3, "89%", "1.108x"],
+      [4, "94%", "1.050x"],
+      [5, "96%", "1.026x"],
+      [6, "97%", "1.013x"],
+      [7, "98%", "1.005x"],
+    ].map(([side, wins, pays], i) => ({
+      name: `Mines rounds on a ${side}x${side} board`,
+      match: new RegExp(`^mines rounds on a ${side}x${side} board$`, "i"),
+      order: 28 + i,
+      plan: (left, c) => minesRounds(left, c, { side, mines: 1, tiles: 1 }, `${wins} of rounds win, paying ${pays}`, "round", { games: left }),
+    })),
     {
       name: "Winning rounds on Mines",
       match: /^winning rounds on mines$/i,
@@ -1542,7 +1538,7 @@
   }
 
   // Which game a quest type belongs to, for the guide's first dropdown.
-  const GAMES = ["Dice", "Keno", "Slots", "Plinko", "Roulette", "Bit Spin", "Mines", "Blackjack", "General"];
+  const GAMES = ["General", "Dice", "Keno", "Slots", "Plinko", "Roulette", "Bit Spin", "Mines", "Blackjack"];
   function gameOf(name) {
     if (/\bdice\b/i.test(name)) return "Dice";
     if (/\bkeno\b/i.test(name)) return "Keno";
@@ -1551,7 +1547,7 @@
     if (/\broulette\b/i.test(name)) return "Roulette";
     if (/\bbit ?spin\b/i.test(name)) return "Bit Spin";
     if (/\bmines\b/i.test(name)) return "Mines";
-    if (/\bblackjack\b/i.test(name)) return "Blackjack";
+    if (/\bblackjacks?\b/i.test(name)) return "Blackjack";
     return "General";
   }
 
