@@ -552,8 +552,47 @@ button.bvplus-icon-link {
   }
 }
 
+/* Highlight quests to do: gold; with the faucet ready too, green and gold
+   take turns. */
+.side-tabs .tab[data-tab="faucet"].bvplus-quests-todo > i {
+  color: #f1c40f;
+  text-shadow: 0 0 6px rgba(241, 196, 15, 0.95), 0 0 14px rgba(241, 196, 15, 0.6);
+  animation: bvplus-quests-pulse 1.6s ease-in-out infinite;
+}
+.side-tabs .tab[data-tab="faucet"].bvplus-quests-todo.bvplus-faucet-ready:not(.bvplus-chain-risk) > i {
+  animation: bvplus-both-pulse 3.2s ease-in-out infinite;
+}
+@keyframes bvplus-quests-pulse {
+  50% {
+    text-shadow: 0 0 2px rgba(241, 196, 15, 0.5);
+  }
+}
+@keyframes bvplus-both-pulse {
+  0%,
+  35%,
+  100% {
+    color: #f1c40f;
+    text-shadow: 0 0 6px rgba(241, 196, 15, 0.95), 0 0 14px rgba(241, 196, 15, 0.6);
+  }
+  50%,
+  85% {
+    color: #2ecc71;
+    text-shadow: 0 0 6px rgba(46, 204, 113, 0.95), 0 0 14px rgba(46, 204, 113, 0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-tabs .tab[data-tab="faucet"].bvplus-quests-todo > i,
+  .side-tabs .tab[data-tab="faucet"].bvplus-quests-todo.bvplus-faucet-ready:not(.bvplus-chain-risk) > i {
+    animation: none;
+  }
+  /* Without motion: a green icon in a gold glow. */
+  .side-tabs .tab[data-tab="faucet"].bvplus-quests-todo.bvplus-faucet-ready:not(.bvplus-chain-risk) > i {
+    color: #2ecc71;
+  }
+}
+
 /* Quest chain alarm: the Rewards tab glows red while the chain is at risk
-   (after the faucet glow, so red wins when both apply). */
+   (after the faucet and quest glows, so red wins). */
 .side-tabs .tab[data-tab="faucet"].bvplus-chain-risk > i {
   color: #e74c3c;
   text-shadow: 0 0 6px rgba(231, 76, 60, 0.95), 0 0 14px rgba(231, 76, 60, 0.6);

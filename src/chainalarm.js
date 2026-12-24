@@ -70,6 +70,8 @@
     return brk === null ? null : { kind: "start", left: brk, open: 0 };
   }
 
+  BVPlus.questState = risk; // also read by questglow.js
+
   function chainText() {
     const c = document.querySelector(".quest-chain")?.textContent.trim();
     return c ? `your ${c}% chain bonus` : "your chain bonus";

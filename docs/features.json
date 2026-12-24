@@ -19,6 +19,10 @@
       "details": "a sound with each chain alarm (Bell by default), played in one Bitvest tab, with a Play it button to hear it."
     },
     {
+      "name": "Highlight quests to do",
+      "details": "the Rewards tab's drop icon glows gold while you have quests left to finish, or a new set ready to start. It has its own switch, on by default, apart from the faucet's green glow: when both apply, the icon alternates green and gold, and the Quest chain alarm's red beats both."
+    },
+    {
       "name": "Quest assist",
       "details": "an Assist button on daily quests with a known low-risk way to finish them. It explains what it will set, and on Start fills in Bitvest's own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it, sized to what's left of the quest. It stops that Auto-Bet the moment the quest turns complete, an Abort button next to a running quest stops it sooner (in Run all, it then asks whether to go on with the next quest), and it never touches an Auto-Bet you started. It covers Dice, Slots, Plinko, Bit Spin, Keno, Roulette, Mines and Blackjack quests (on Roulette it clears the board and places the chips itself, and on Mines it sets the board size and mine count and marks the tiles), and lets you pick where a quest trades speed for cost (Keno winning bets: fastest or cheapest), and for quests to bet or win an amount (on Dice, Keno, Mines or Blackjack, or Tokens bet, Tokens won, Satoshis bet and Satoshis won) it lets you pick the bet size, showing what the run will likely cost and making the last bet just what is left (Keno swings far more, so it recommends a much smaller bet there). Satoshis bet and Satoshis won always bet BTC, and Tokens bet and Tokens won always bet TOK. Before anything bets real BTC, one more popup names the quests and bet sizes and asks you to confirm. Run all does every assistable quest in a row, stricter goals first, with tick boxes, reading each one's progress again before its turn. A Tip button says why when your settings keep it from running a quest, and the Quest guide shows every known quest type, with a number you choose to try one. A quest type it has never seen gets a Report button instead, which (after you confirm) PMs its name and progress to the author so a setup can be worked out"
     },
@@ -136,9 +140,9 @@
     },
     {
       "title": "Quest chain alarm",
-      "covers": ["Quest chain alarm", "Warn when under", "Alarm sound"],
+      "covers": ["Quest chain alarm", "Warn when under", "Alarm sound", "Highlight quests to do"],
       "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
-      "text": "Never lose your quest chain bonus by accident. A loud alert, even while Bitvest is in focus, when quests are left unfinished or the next set isn't started in time, with reminders at 30 and 10 minutes."
+      "text": "Never lose your quest chain bonus by accident. A loud alert, even while Bitvest is in focus, when quests are left unfinished or the next set isn't started in time, with reminders at 30 and 10 minutes. The Rewards tab icon also glows gold while you have quests to do."
     },
     {
       "title": "Session tracker",

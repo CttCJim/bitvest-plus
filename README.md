@@ -66,6 +66,11 @@ feature stays out of the way instead of erroring.
   2 (default), 4 or 8 hours.
 - **Alarm sound**: a sound with each chain alarm (Bell by default), played in
   one Bitvest tab, with a Play it button to hear it.
+- **Highlight quests to do**: the Rewards tab's drop icon glows gold while you
+  have quests left to finish, or a new set ready to start. It has its own
+  switch, on by default, apart from the faucet's green glow: when both apply,
+  the icon alternates green and gold, and the Quest chain alarm's red beats
+  both.
 - **Quest assist**: an Assist button on daily quests with a known low-risk way
   to finish them. It explains what it will set, and on Start fills in Bitvest's
   own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it,

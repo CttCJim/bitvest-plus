@@ -329,7 +329,7 @@ function finish(print = true) {
   const glow = () => P("document.querySelector('[data-tab=faucet]').classList.contains('bvplus-faucet-ready')");
   const faucetRows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   const fq = faucetRows.indexOf("Quest Auto-Start");
-  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 12).join("|") === "Quest Auto-Start|Quest chain alarm|Warn when under|Alarm sound|Quest assist|Custom rows|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
+  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 13).join("|") === "Quest Auto-Start|Quest chain alarm|Warn when under|Alarm sound|Highlight quests to do|Quest assist|Custom rows|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
   const group = (label) => `[...document.querySelectorAll('.bvplus-group')].find(g=>g.querySelector('.bvplus-group-head .bvplus-setting-label').textContent===${JSON.stringify(label)})`;
   check("group starts collapsed", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`));
   const seenKeys = () => ev(ss, "chrome.storage.session.get('seen').then(v => Object.keys(v.seen || {}))");
@@ -553,6 +553,38 @@ function finish(print = true) {
   check("switched off: no glow", !(await redTab()) && (await chainStatus()) === "Off", await chainStatus());
   await toggle("Quest chain alarm");
   await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); mock.setQuestTimer('5:00'); mock.setQuestBreak('35:00'); true");
+
+  // --- Highlight quests to do (on by default)
+  const goldTab = () => P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.contains('bvplus-quests-todo')");
+  const iconAnim = () => P("getComputedStyle(document.querySelector('.side-tabs .tab[data-tab=faucet] > i')).animationName");
+  await sleep(200);
+  check("quests all done: no quest glow", !(await goldTab()));
+  await P("mock.setQuestRows(['complete', 'incomplete', 'complete', 'complete', 'complete']); true");
+  await sleep(200);
+  check("a quest left: Rewards tab glows gold, not red", (await goldTab()) && !(await redTab()) && (await iconAnim()) === "bvplus-quests-pulse", await iconAnim());
+  await P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.add('bvplus-faucet-ready'); true");
+  check("faucet ready too: both colours take turns", (await iconAnim()) === "bvplus-both-pulse", await iconAnim());
+  await P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.add('bvplus-chain-risk'); true");
+  check("chain at risk: red beats both", (await iconAnim()) === "bvplus-chain-pulse", await iconAnim());
+  await P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.remove('bvplus-chain-risk', 'bvplus-faucet-ready'); true");
+  await toggle("Highlight quests to do");
+  await sleep(200);
+  check("quest glow has its own switch", !(await goldTab()));
+  await toggle("Highlight quests to do");
+  await sleep(200);
+  check("back on: glows again", await goldTab());
+  await P("document.body.classList.remove('logged-in'); true");
+  await sleep(200);
+  check("logged out: no quest glow", !(await goldTab()));
+  await P("document.body.classList.add('logged-in'); mock.setQuestRows(['complete expired', 'incomplete expired']); true");
+  await sleep(200);
+  check("expired quests don't count", !(await goldTab()));
+  await P("mock.setQuestTimer('0:00'); true");
+  await sleep(200);
+  check("a new set ready to start: glows", await goldTab());
+  await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); mock.setQuestTimer('5:00'); true");
+  await sleep(200);
+  check("all done again: glow gone", !(await goldTab()));
 
   // --- Recent alerts
   const logLines = () => P("[...document.querySelectorAll('.bvplus-alert-entry')].map(e => e.querySelector('b').textContent + ' | ' + e.querySelector('small').textContent)");
