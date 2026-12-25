@@ -17,7 +17,7 @@
   "use strict";
 
   const B = BVPlus;
-  const { settings, define, onChange, switchRow, selectRow, nest, el, addRow, onStart, notify, SOUNDS, playSound, once, isFocused } = B;
+  const { settings, define, onChange, switchRow, selectRow, nest, el, addRow, onStart, notify, SOUNDS, playSound, playOnce, isFocused } = B;
 
   const TOKEN_LIMIT = 200;
 
@@ -70,7 +70,7 @@
     const key = `faucet:${kind}:${bucket()}`;
     notify({ key, slot: "faucet", title, message, feature: "Faucet alerts", sound: settings.faucetSound });
     if (settings.faucetSound !== "none" && (settings.alertWhenFocused || !isFocused())) {
-      once(key).then((mine) => mine && playSound(settings.faucetSound));
+      playOnce(key, settings.faucetSound);
     }
   }
 
@@ -107,7 +107,7 @@
     for (const k of ["faucetAlerts", "faucetTabGlow", "faucetSkipTokens"]) onChange(k, check);
   });
 
-  addRow("utilities", () => {
+  addRow("quests", () => {
     const test = el("button", { type: "button", className: "bvplus-link-button", textContent: "Play it" });
     test.addEventListener("click", (e) => {
       e.preventDefault();
@@ -130,9 +130,9 @@
           switchRow(
             "faucetSkipTokens",
             "Not while over 200 TOK",
-            "Bitvest won't let you claim the faucet with more than 200 TOK, so no alerts or glow until you're at 200 or less."
+            { short: "No alerts or glow while you have too much to claim.", full: "Bitvest won't let you claim the faucet with more than 200 TOK, so no alerts or glow until you're at 200 or less." }
           ),
       ]
     );
-  });
+  }, 50);
 })();

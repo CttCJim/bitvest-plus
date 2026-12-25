@@ -81,11 +81,29 @@
     return node;
   }
 
+  // A row's label and its description. `hint` is a line of text, or
+  // { short, full }: the short line, with a ? by the label that shows the full
+  // text when you point at it.
+  function rowText(label, hintText) {
+    const { short, full } = typeof hintText === "string" ? { short: hintText } : hintText;
+    const head = el("span", { className: "bvplus-setting-head" }, el("span", { className: "bvplus-setting-label", textContent: label }));
+    if (full) {
+      const more = el("span", { className: "bvplus-more", textContent: "?", tabIndex: 0 });
+      more.setAttribute("role", "note");
+      more.setAttribute("aria-label", full);
+      more.addEventListener("click", (e) => e.preventDefault()); // inside the row's <label>: don't flip the switch
+      hint(more, full);
+      head.append(more);
+    }
+    return [head, el("span", { className: "bvplus-setting-hint", textContent: short })];
+  }
+
   // An on/off switch row bound to a boolean setting. Extra nodes (a status
   // line, say) go under the label and hint.
-  function switchRow(key, label, hint, ...extra) {
+  function switchRow(key, label, hintText, ...extra) {
     const input = el("input", { type: "checkbox", className: "bvplus-switch" });
     input.setAttribute("role", "switch");
+    input.dataset.setting = key;
     input.checked = settings[key];
     input.addEventListener("change", () => set(key, input.checked));
     onChange(key, (v) => (input.checked = v));
@@ -96,8 +114,7 @@
       el(
         "span",
         { className: "bvplus-setting-text" },
-        el("span", { className: "bvplus-setting-label", textContent: label }),
-        el("span", { className: "bvplus-setting-hint", textContent: hint }),
+        ...rowText(label, hintText),
         ...extra,
         warning(key, label)
       ),
@@ -114,6 +131,7 @@
   const BUG_REPORTS_TO = "DarkneSS"; // Bitvest account that takes bug reports
   const needs = {}; // setting key -> { parts: [[selector, what]], loggedIn }
   const warnings = []; // [{ key, label, node }]
+  const checked = []; // run after each check
   const SETTLE_MS = 15 * 1000;
   const loadedAt = Date.now();
 
@@ -140,6 +158,7 @@
       w.text.textContent = `Bitvest changed its page (${list} not found), so this may not work right now. `;
       w.report = `Bitvest Plus ${ext.runtime.getManifest().version}: ${w.label} can't find ${list}. `;
     }
+    checked.forEach((fn) => fn());
   }
 
   function warning(key, label) {
@@ -170,27 +189,32 @@
     box.setSelectionRange?.(box.value.length, box.value.length);
   }
 
-  // A switch with its related options under it, indented, behind a ▸ toggle.
+  // A switch with its related options under it, indented, behind an "Options ▸"
+  // link (or another word: `what`).
   // `parent` is the switch's row (from switchRow, so the feature list script
   // still finds its label); `children` are rows or row builders. The options
   // fade while the switch is off, and open by themselves when it's turned on.
   // Which groups are open is remembered.
   define("panelOpen", {});
-  function nest(key, parent, children) {
+  function nest(key, parent, children, what = "Options") {
     const isOpen = () => !!settings.panelOpen?.[key];
     const setOpen = (open) => set("panelOpen", { ...settings.panelOpen, [key]: open });
-    const caret = el("button", { type: "button", className: "bvplus-caret" });
+    const caret = el("button", { type: "button", className: "bvplus-link-button bvplus-caret", textContent: what });
+    parent.querySelector(".bvplus-setting-text").append(caret);
     const kids = el("div", { className: "bvplus-group-children" }, ...children.map((c) => (typeof c === "function" ? c() : c)));
-    const wrap = el("div", { className: "bvplus-group" }, el("div", { className: "bvplus-group-head" }, caret, parent), kids);
+    const wrap = el("div", { className: "bvplus-group" }, el("div", { className: "bvplus-group-head" }, parent), kids);
     const paint = () => {
       const open = isOpen();
       wrap.classList.toggle("bvplus-open", open);
       wrap.classList.toggle("bvplus-group-off", !settings[key]);
       kids.hidden = !open;
       caret.setAttribute("aria-expanded", String(open));
-      caret.setAttribute("aria-label", `${open ? "Hide" : "Show"} options for ${parent.querySelector(".bvplus-setting-label")?.textContent || "this"}`);
+      caret.setAttribute("aria-label", `${what} for ${parent.querySelector(".bvplus-setting-label")?.textContent || "this"}`);
     };
-    caret.addEventListener("click", () => setOpen(!isOpen()));
+    caret.addEventListener("click", (e) => {
+      e.preventDefault(); // inside the row's <label>: don't flip the switch
+      setOpen(!isOpen());
+    });
     onChange("panelOpen", paint);
     onChange(key, (on) => (on && !isOpen() ? setOpen(true) : paint()));
     paint();
@@ -258,12 +282,19 @@
     }
   }
 
+  // Play a sound for one event, in one tab. A tab you haven't clicked in yet
+  // can't make sound, so it leaves the event to a tab that can.
+  function playOnce(key, name) {
+    if (!TONES[name] || !audio) return;
+    once(key).then((mine) => mine && playSound(name));
+  }
+
   // A dropdown row bound to a string setting. `options` is
   // [{ value, label, disabled }] or a function returning it, so the list can
   // depend on other settings; call row.refresh() to rebuild it. Disabled
   // options stay listed (greyed out); a saved value that's now disabled stays
   // selected so the feature can say why, rather than being swapped silently.
-  function selectRow(key, label, hint, options) {
+  function selectRow(key, label, hintText, options) {
     const select = el("select", { className: "side-input input-sm bvplus-select" });
     const fill = () => {
       const list = typeof options === "function" ? options() : options;
@@ -283,8 +314,7 @@
       el(
         "span",
         { className: "bvplus-setting-text" },
-        el("span", { className: "bvplus-setting-label", textContent: label }),
-        el("span", { className: "bvplus-setting-hint", textContent: hint })
+        ...rowText(label, hintText)
       ),
       select
     );
@@ -411,12 +441,20 @@
   }
 
   // ---------------------------------------------------------------- features
-  // Each feature adds rows to a panel group and an optional start function.
+  // Each feature adds rows to a panel category and an optional start function.
 
-  const groups = { utilities: [], chat: [], settings: [] }; // rows: () => Node, in order
+  // The panel's folding categories, in order. scripts/sync-features.mjs reads
+  // the titles, which docs/features.json (and so the README) must match.
+  const CATEGORIES = [
+    { id: "quests", title: "Quests & faucet", icon: "M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z" },
+    { id: "money", title: "Bets & money", icon: "M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z" },
+    { id: "chat", title: "Friends & chat", icon: "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" },
+    { id: "alerts", title: "Alerts", icon: "M12 22a2.2 2.2 0 0 0 2.2-2H9.8A2.2 2.2 0 0 0 12 22zm7-6v-5.5c0-3.2-1.9-5.8-5-6.5v-.7a2 2 0 0 0-4 0V4c-3.1.7-5 3.3-5 6.5V16l-2 2v1h18v-1z" },
+    { id: "general", title: "General", icon: "M3 6h10v2H3zm14-2h2v2h2v2h-2v2h-2zM3 16h4v2H3zm6-2h2v2h10v2H11v2H9z" },
+  ];
+  const groups = Object.fromEntries(CATEGORIES.map((c) => [c.id, []])); // rows: () => Node, in order
   const corner = []; // extra title-bar buttons: () => Node, after GitHub and Patreon
-  const top = []; // notices above the Utilities heading: () => Node
-  const bottom = []; // sections after Settings: () => Node[]
+  const top = []; // notices above the categories: () => Node
   const starters = [];
 
   // Rows show in `order`, then in the order they were added.
@@ -460,24 +498,17 @@
     return row;
   }
 
+  addRow("alerts", silentRow, 20);
   addRow(
-    "settings",
-    () =>
-      silentRow(),
-    91
-  );
-  addRow("settings", () =>
-    switchRow(
-      "alertWhenFocused",
-      "Alert even when Bitvest is in focus",
-      "Show desktop alerts while you're looking at the Bitvest tab, too."
-    ),
-    90
+    "alerts",
+    () => switchRow("alertWhenFocused", "Alert even when Bitvest is in focus", "Also while you're looking at the Bitvest tab."),
+    10
   );
 
   globalThis.BVPlus = {
     requires,
     checkParts,
+    onChecked: (fn) => checked.push(fn),
     startBugReport,
     ext,
     settings,
@@ -491,6 +522,7 @@
     nest,
     SOUNDS,
     playSound,
+    playOnce,
     once,
     isFocused,
     notify,
@@ -500,10 +532,10 @@
     EYE_OPEN_SVG,
     EYE_CLOSED_SVG,
     modal,
+    CATEGORIES,
     groups,
     corner,
     top,
-    bottom,
     addRow,
     onStart,
     start,

@@ -1,6 +1,6 @@
 // Bitvest Plus: the tab's favicon.
 // - Swap: show the Bitvest Plus icon instead of Bitvest's (switchable under
-//   Settings), so users can see the extension is active.
+//   General), so users can see the extension is active.
 // - Alert: show the icon with a red unread-count badge; the PM code sets this.
 (() => {
   "use strict";
@@ -95,11 +95,11 @@
     },
   };
 
-  addRow("settings", () =>
+  addRow("general", () =>
     switchRow(
       "faviconSwap",
       "Bitvest Plus tab icon",
-      "Show the Bitvest Plus icon in your browser tab instead of Bitvest's."
+      "Our icon in your browser tab, not Bitvest's."
     )
   );
 })();

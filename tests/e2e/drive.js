@@ -115,6 +115,26 @@ function finish(print = true) {
     finish();
   }
 
+  // --- The Plus tab opens and closes the sidebar like Bitvest's own tabs
+  const side = async (tab) => {
+    if (tab) await P(`document.querySelector('.side-tabs [data-tab=${tab}]').click(), true`);
+    return P("[document.body.classList.contains('hide-sidebar') ? 'hidden' : 'shown', document.querySelector('.side-tabs .tab.active')?.dataset.tab || 'none', [...document.querySelectorAll('.tab-container > .section:not(.closed)')].map(s => s.className.replace('section', '').trim()).join('+')].join(' ')");
+  };
+  const sideIs = async (label, tab, want) => { const got = await side(tab); check(label, got === want, got); };
+  await sideIs("Plus tab opens its panel", "bvplus", "shown bvplus bvplus");
+  await sideIs("…clicked again, it hides the sidebar", "bvplus", "hidden none bvplus");
+  await sideIs("…and again, it brings it back", "bvplus", "shown bvplus bvplus");
+  await side("bvplus");
+  await sideIs("…a Bitvest tab brings back a sidebar Plus hid", "help", "shown help help");
+  await sideIs("Bitvest's tab hides it…", "help", "hidden none help");
+  await sideIs("…and Plus brings it back, on its own panel", "bvplus", "shown bvplus bvplus");
+  await P("document.querySelector('.side-tabs').classList.add('active'), true");
+  await side("help");
+  await P("document.querySelector('.side-tabs').classList.add('active'), true");
+  await side("bvplus");
+  check("picking Plus closes the menu on small screens", !(await P("document.querySelector('.side-tabs').classList.contains('active')")));
+  await sideIs("back to Chat", "chat", "shown chat chat");
+
   // --- Remember bet feed tab (on by default; the site's handler binds late)
   const activeFeed = () => P("document.querySelector('.bet-select .filter.active')?.dataset.filter");
   const realClick = async (sel) => {
@@ -154,19 +174,39 @@ function finish(print = true) {
   for (let i = 0; i < 30 && !(await P("window.feedClicks?.length && document.readyState === 'complete'")); i++) await sleep(200);
   for (let i = 0; i < 40 && !(await P("!!document.querySelector('[data-tab=bvplus]')")); i++) await sleep(250);
 
-  const rows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-heading, .section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
+  const rows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-cat-title, .section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   results.push("      panel: " + rows.join(" | "));
   const at = (name) => rows.indexOf(name);
-  check("Convert Comparison sits in Settings, just above its options",
-    at("Convert Comparison") > at("Settings") &&
-    rows.slice(at("Convert Comparison"), at("Convert Comparison") + 5).join("|") === "Convert Comparison|Highlight best convert|Compare button on Account tab|Price source|Currency",
-    rows.join(" | "));
-
-  check("chat features have their own Chat utilities section",
-    at("Chat utilities") > at("Utilities") && at("Chat utilities") < at("Settings") &&
-    ["Friend online alerts", "Chat watch", "PM notifications", "Tip & rain alerts"].every((n) => at(n) > at("Chat utilities") && at(n) < at("Settings")) &&
-    at("Quest Auto-Start") < at("Chat utilities") && at("Faucet alerts") < at("Chat utilities"),
-    rows.join(" | "));
+  check("the menu's categories, and what's in them", rows.join("|") === [
+    "Quests & faucet", "Quest Auto-Start", "Quest assist", "Custom rows", "Quest chain alarm", "Warn when under", "Alarm sound", "Highlight quests to do",
+    "Faucet alerts", "Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab", "Alert sound", "Not while over 200 TOK",
+    "Bets & money", "Session tracker", "Values on hover", "Convert Comparison", "Highlight best convert", "Compare button on Account tab", "Currency", "Price source", "Remember bet feed tab",
+    "Friends & chat", "PM notifications", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button",
+    "Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound", "Friend online alerts", "Eye icons in Friends list", "Chat watch", "Right-click menu item",
+    "Alerts", "Alert even when Bitvest is in focus", "Silent alerts", "Recent alerts",
+    "General", "Bitvest Plus tab icon", "Check for updates",
+  ].join("|"), rows.join(" | "));
+  await P("document.querySelector('.side-tabs [data-tab=bvplus]').click(), true");
+  const cat = (id) => `document.querySelector('.bvplus-cat[data-cat=${id}]')`;
+  const openCats = () => P("[...document.querySelectorAll('.bvplus-cat')].filter(c => c.querySelector('.bvplus-settings').offsetHeight > 0).map(c => c.dataset.cat).join()");
+  const catCount = (id) => P(`${cat(id)}.querySelector('.bvplus-cat-count').textContent`);
+  const catClick = async (id) => { await P(`${cat(id)}.querySelector('.bvplus-cat-head').click(), true`); await sleep(150); };
+  check("only Quests & faucet starts open", (await openCats()) === "quests", await openCats());
+  check("headings count the features that are on, not their options", (await catCount("quests")) === "3 on" && (await catCount("chat")) === "3 on" && (await catCount("general")) === "2 on", [await catCount("quests"), await catCount("chat"), await catCount("general")].join());
+  await catClick("money");
+  await catClick("quests");
+  check("a heading opens and folds its category", (await openCats()) === "money" && (await P(`${cat("quests")}.querySelector('.bvplus-cat-head').getAttribute('aria-expanded')`)) === "false", await openCats());
+  check("…and it's remembered", JSON.stringify(await ev(ss, "chrome.storage.local.get('panelCats').then(v => [v.panelCats.quests, v.panelCats.money])")) === "[false,true]");
+  await catClick("money");
+  await catClick("quests");
+  const more = `[...document.querySelectorAll('.bvplus-setting')].find(r => r.querySelector('.bvplus-setting-label').textContent === 'Quest assist')`;
+  check("a ? by the label has the full description", /^An Assist button on daily quests/.test(await P(`${more}.querySelector('.bvplus-more').title || ${more}.querySelector('.bvplus-more').dataset.originalTitle`)) && (await P(`${more}.querySelector('.bvplus-setting-hint').textContent`)) === "Sets up low-risk bets to finish daily quests.");
+  await P(`${more}.querySelector('.bvplus-more').click(), true`);
+  await P(`${more}.querySelector('.bvplus-caret').click(), true`);
+  await sleep(100);
+  check("clicking ? or Options doesn't flip the switch", (await P(`${more}.querySelector('input').checked`)) === true && !(await P(`${more}.closest('.bvplus-group').querySelector('.bvplus-group-children').hidden`)));
+  await P(`${more}.querySelector('.bvplus-caret').click(), true`);
+  await P("document.querySelector('.side-tabs [data-tab=chat]').click(), true");
 
   const toggle = (label) =>
     P(`(()=>{const r=[...document.querySelectorAll('.bvplus-setting')].find(r=>r.querySelector('.bvplus-setting-label').textContent===${JSON.stringify(label)});r.querySelector('input').click();return r.querySelector('input').checked})()`);
@@ -336,7 +376,7 @@ function finish(print = true) {
   const glow = () => P("document.querySelector('[data-tab=faucet]').classList.contains('bvplus-faucet-ready')");
   const faucetRows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   const fq = faucetRows.indexOf("Quest Auto-Start");
-  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 13).join("|") === "Quest Auto-Start|Quest chain alarm|Warn when under|Alarm sound|Highlight quests to do|Quest assist|Custom rows|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
+  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 13).join("|") === "Quest Auto-Start|Quest assist|Custom rows|Quest chain alarm|Warn when under|Alarm sound|Highlight quests to do|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
   const group = (label) => `[...document.querySelectorAll('.bvplus-group')].find(g=>g.querySelector('.bvplus-group-head .bvplus-setting-label').textContent===${JSON.stringify(label)})`;
   check("group starts collapsed", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`));
   const seenKeys = () => ev(ss, "chrome.storage.session.get('seen').then(v => Object.keys(v.seen || {}))");
@@ -419,7 +459,7 @@ function finish(print = true) {
   check("options fade while the switch is off", await P(`${group("Faucet alerts")}.classList.contains('bvplus-group-off')`));
   await P(`${group("Faucet alerts")}.querySelector('.bvplus-caret').click()`);
   await sleep(100);
-  check("caret collapses the group", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`) && (await P(`${group("Faucet alerts")}.querySelector('.bvplus-caret').getAttribute('aria-expanded')`)) === "false");
+  check("Options collapses the group", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`) && (await P(`${group("Faucet alerts")}.querySelector('.bvplus-caret').getAttribute('aria-expanded')`)) === "false");
   check("open groups are remembered", (await ev(ss, "chrome.storage.local.get('panelOpen').then(v => v.panelOpen.faucetAlerts)")) === false);
   check("Convert Comparison and PM notifications are groups too", await P(`!!(${group("Convert Comparison")} && ${group("PM notifications")})`));
   await forget();
@@ -427,8 +467,8 @@ function finish(print = true) {
 
   // --- Alpha notice and bug report
   check("alpha notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-alpha')"));
-  check("alpha notice wording", (await P("document.querySelector('.bvplus-alpha').textContent")) === "Alpha: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.", await P("document.querySelector('.bvplus-alpha').textContent"));
-  check("unofficial notice is the last thing in the panel", await P("(() => { const d = document.querySelector('.section.bvplus').lastElementChild; return d.classList.contains('bvplus-disclaimer') && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
+  check("alpha notice wording", (await P("document.querySelector('.bvplus-alpha').textContent")) === "Alpha: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.", await P("document.querySelector('.bvplus-alpha').textContent"));
+  check("unofficial notice ends the Alpha box, and is there only once", await P("(() => { const all = document.querySelectorAll('.section.bvplus .bvplus-disclaimer'); const d = document.querySelector('.bvplus-alpha').lastElementChild; return all.length === 1 && d === all[0] && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
   check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && !document.querySelector('.bvplus-alpha button') })()"));
   // The title bar at Bitvest's own sizes: [panel width, title font, title height].
   // 340 is a normal window, 490 a wide one, 591 the mobile layout, 325 with a scrollbar.
@@ -471,7 +511,7 @@ function finish(print = true) {
   const lookAgain = () => P("document.dispatchEvent(new Event('visibilitychange')), true"); // as when the tab comes back into view
   const freshClaim = () => ev(ss, "chrome.storage.local.remove('questLastStartedAt').then(() => true)");
   await freshClaim();
-  check("Quest Auto-Start off by default", (await questStatus()) === "Off", await questStatus());
+  check("Quest Auto-Start off by default, with no status line", (await questStatus()) === "", await questStatus());
   await toggle("Quest Auto-Start");
   await sleep(200);
   check("shows the time to the next quests", (await questStatus()) === "Next quests in 5:00.", await questStatus());
@@ -557,7 +597,7 @@ function finish(print = true) {
   await sleep(200);
   await toggle("Quest chain alarm");
   await sleep(200);
-  check("switched off: no glow", !(await redTab()) && (await chainStatus()) === "Off", await chainStatus());
+  check("switched off: no glow", !(await redTab()) && (await chainStatus()) === "", await chainStatus());
   await toggle("Quest chain alarm");
   await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); mock.setQuestTimer('5:00'); mock.setQuestBreak('35:00'); true");
 
@@ -599,12 +639,19 @@ function finish(print = true) {
   check("Recent alerts lists the chain alarm, its feature and its sounds", firstChain === "Quest chain at risk | Quest chain alarm · with Bell sound" + ((await ev(ss, "chrome.storage.local.get('alertSilent').then(v => !!v.alertSilent)")) ? "" : " + Windows alert sound"), JSON.stringify((await logLines()).slice(0, 4)));
   check("…with what it said", await P("[...document.querySelectorAll('.bvplus-alert-entry')].some(e => e.textContent.includes('Start your next quests within 50 minutes'))"));
   check("newest first", (await logLines())[0].startsWith("Quest chain at risk"), (await logLines())[0]);
+  check("the folded Alerts heading counts the new ones", /^\d+ new$/.test(await catCount("alerts")), await catCount("alerts"));
+  await P("(() => { const t = document.querySelector('[data-tab=bvplus]'); if (!t.classList.contains('active')) t.click(); return true; })()");
+  check("…opening the panel with it folded doesn't clear that", /^\d+ new$/.test(await catCount("alerts")), await catCount("alerts"));
+  await catClick("alerts");
+  check("…opening it does", /^\d on$/.test(await catCount("alerts")), await catCount("alerts"));
+  await catClick("alerts");
   await P("[...document.querySelectorAll('.bvplus-alerts .bvplus-link-button')].find(b => b.textContent === 'Clear').click(), true");
   await sleep(200);
   check("Clear empties it", (await logLines()).length === 0 && !(await P("document.querySelector('.bvplus-alert-empty').hidden")));
 
   // --- "Bitvest changed" warnings
-  const openPlus = () => P("document.querySelector('[data-tab=bvplus]').click(), true");
+  // Opens the panel afresh: a click on the open tab would only hide the sidebar.
+  const openPlus = () => P("(() => { const t = document.querySelector('[data-tab=bvplus]'); if (t.classList.contains('active')) t.click(); t.click(); return true; })()");
   while ((await P("performance.now()")) < 16000) await sleep(500); // no checks while Bitvest builds the page
   const shownWarnings = () => P("[...document.querySelectorAll('.bvplus-warning')].filter(w => !w.hidden).map(w => w.closest('.bvplus-setting').querySelector('.bvplus-setting-label').textContent)");
   await openPlus();
@@ -615,6 +662,8 @@ function finish(print = true) {
   await sleep(200);
   check("a missing part warns on its feature only", JSON.stringify(await shownWarnings()) === JSON.stringify(["Quest chain alarm"]), JSON.stringify(await shownWarnings()));
   const warnText = () => P("[...document.querySelectorAll('.bvplus-warning')].find(w => !w.hidden)?.textContent");
+  const catWarns = () => P("[...document.querySelectorAll('.bvplus-cat')].filter(c => !c.querySelector('.bvplus-cat-warn').hidden).map(c => c.dataset.cat).join()");
+  check("…and marks its category's heading", (await catWarns()) === "quests", await catWarns());
   check("the warning names the missing part", (await warnText()).includes("the quest Break timer not found"), await warnText());
   await P("[...document.querySelectorAll('.bvplus-warning')].find(w => !w.hidden).querySelector('button').click(), true");
   await sleep(150);
@@ -630,6 +679,7 @@ function finish(print = true) {
   await P("document.querySelector('.quest-time-remaining').after(__break); true");
   await openPlus();
   await sleep(100);
+  check("the heading's mark goes too", (await catWarns()) === "", await catWarns());
   check("warning goes once the part is back", (await shownWarnings()).length === 0, JSON.stringify(await shownWarnings()));
   await ev(ss, "chrome.storage.local.set({ alertWhenFocused: true }).then(() => true)");
   await clearNotes();
@@ -656,20 +706,43 @@ function finish(print = true) {
   await sleep(300);
   check("tips you send aren't alerts", (await moneyAlerts()).length === 2);
   await P("mock.chat(1, 9005, 'RainBot', '<b class=\"no-flag\">☔🌧️ @denny27 won 26,965, @Tester 9,991, @huu78 6,326! ☔🌧️</b>')");
-  await sleep(300);
+  await sleep(800);
   check("RainBot's chat rain naming you alerts with your amount", (await moneyAlerts()).at(-1) === "You won 9,991 TOK in the rain", JSON.stringify(await moneyAlerts()));
   await P("mock.chat(1, 9006, 'RainBot', '<b class=\"no-flag\">☔🌧️ @denny27 won 26,965, @anel 9,991, @huu78 6,326, @ffison 4,4</b>')");
-  await sleep(300);
+  await sleep(800);
   check("a rain without your name: quiet by default", (await moneyAlerts()).length === 3, JSON.stringify(await moneyAlerts()));
   await toggle("Every rain in chat");
   await P("mock.chat(1, 9007, 'RainBot', '<b class=\"no-flag\">☔🌧️ @denny27 won 26,965, @anel 9,991, @huu78 6,326, @ffison 4,4</b>')");
-  await sleep(300);
+  await sleep(800);
   check("…or an alert that says the list may be cut short", (await moneyAlerts()).at(-1) === "Rain in chat" && (await ev(ss, "__alerts.at(-1).options.message")).includes("cut the list short"), JSON.stringify(await moneyAlerts()));
+  // Rainbow and coin rains, as seen in Bitvest's chat on 2026-12-25.
+  const rainbow = (id, name) => P(`mock.chat(1, ${id}, 'RainBot', '<span>Rainbow Rain! VIP bonuses included. </span><b>@BEWAT3R</b> won 107,428 (<b>+3,759</b>); <b>@huu78</b> won 14,272; ', 1798225${id}); mock.chat(1, ${id} + 1, 'RainBot', '<span>Double Rainbow! VIP bonuses included. </span><b>@Luckyman666</b> won 4,899 (<b>+277</b>); <b>@${name}</b> won 4,361; ', 1798225${id})`);
+  const rainsBefore = (await moneyAlerts()).length;
+  await rainbow(9020, "Tester");
+  await sleep(800);
+  check("a rainbow rain naming you in a later part: one alert", (await moneyAlerts()).slice(rainsBefore).join("|") === "You won 4,361 TOK in the rainbow rain", JSON.stringify(await moneyAlerts()));
+  await rainbow(9030, "Jeffrey");
+  await sleep(800);
+  check("a rainbow rain without you: one alert", (await moneyAlerts()).slice(rainsBefore + 1).join("|") === "Rainbow rain in chat", JSON.stringify(await moneyAlerts()));
+  await P("mock.chat(1, 9040, 'RainBot', 'Promo rained 0.03000000 ETH in total to: Aazzah, Beckham, ZeroWinz!')");
+  await P("mock.chat(1, 9041, 'RainBot', 'Promo rained 0.03000000 ETH in total to: Aazzah, Tester!')");
+  await sleep(800);
+  check("a coin rain alerts, and one naming you is left to its PM", (await moneyAlerts()).slice(rainsBefore + 2).join("|") === "Promo rained 0.03000000 ETH in chat", JSON.stringify(await moneyAlerts()));
+  // In focus: no desktop alert unless asked for, but the sound still plays.
+  await ev(ss, "chrome.storage.local.set({ alertWhenFocused: false }).then(() => true)");
+  await realClick(".section.bvplus > .title");
+  await sleep(100);
+  const inFocus = await P("!document.hidden && document.hasFocus()");
+  const rainsShown = (await moneyAlerts()).length;
+  await P("mock.pm(9050, '[TIP] Kody', 'Tipped you 1 DOGE!')");
+  await sleep(400);
+  check("in focus, a tip plays its sound without a desktop alert", inFocus && (await seenKeys()).includes("once:tip:9050") && (await moneyAlerts()).length === rainsShown, `${inFocus} ${(await seenKeys()).join()}`);
+  await ev(ss, "chrome.storage.local.set({ alertWhenFocused: true }).then(() => true)");
   await toggle("Every rain in chat");
   await toggle("Tip & rain alerts");
   await P("mock.pm(9008, '[TIP] Bob', 'Tipped you 1 DOGE!')");
   await sleep(300);
-  check("with the switch off, tips go back to PM alerts", (await pmAlertCount()) === 1 && (await moneyAlerts()).length === 4, (await pmAlertCount()) + " / " + JSON.stringify(await moneyAlerts()));
+  check("with the switch off, tips go back to PM alerts", (await pmAlertCount()) === 1 && (await moneyAlerts()).length === rainsShown, (await pmAlertCount()) + " / " + JSON.stringify(await moneyAlerts()));
   if (!pmWasOn) await toggle("PM alerts");
   await clearNotes();
 
@@ -690,7 +763,7 @@ function finish(print = true) {
   await ev(ss, `__remoteVersion = '${newer}'; true`);
   await checkNow();
   check("newer version: notice at the top of the panel", !(await P("document.querySelector('.bvplus-update').hidden")) && (await P("document.querySelector('.bvplus-update').textContent")).startsWith(`Update available: Bitvest Plus ${newer} (you have ${mine})`), await P("document.querySelector('.bvplus-update').textContent"));
-  check("notice sits above Utilities", await P("document.querySelector('.bvplus-update').nextElementSibling.textContent === 'Utilities'"));
+  check("notice sits above the categories", await P("document.querySelector('.bvplus-update').nextElementSibling.dataset.cat === 'quests'"));
   check("download link is the GitHub zip", (await P("document.querySelector('.bvplus-update-download').href")) === "https://github.com/CttCJim/bitvest-plus/archive/refs/heads/main.zip");
   check("dot on the Plus tab", await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')"));
   check("update status line", (await updStatus()) === `Version ${newer} is available (you have ${mine}).`, await updStatus());
@@ -985,7 +1058,7 @@ function finish(print = true) {
   console.log(results.join("\n"));
   // SHOT=path.png saves a picture of the Plus panel, groups open, for a look.
   if (process.env.SHOT) {
-    await P(`(()=>{document.querySelector('[data-tab=bvplus]').click();document.querySelectorAll('.bvplus-group').forEach(g=>{if(g.querySelector('.bvplus-group-children').hidden)g.querySelector('.bvplus-caret').click()});return true})()`);
+    await P(`(()=>{document.querySelector('[data-tab=bvplus]').click();document.querySelectorAll('.bvplus-cat:not(.bvplus-open) > .bvplus-cat-head').forEach(h=>h.click());document.querySelectorAll('.bvplus-group').forEach(g=>{if(g.querySelector('.bvplus-group-children').hidden)g.querySelector('.bvplus-caret').click()});return true})()`);
     await sleep(300);
     const r = await P(`(()=>{const b=document.querySelector('.section.bvplus').getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:Math.min(b.height,2400)}})()`);
     await send("Emulation.setDeviceMetricsOverride", { width: 1300, height: Math.ceil(r.y + r.height + 20), deviceScaleFactor: 1, mobile: false }, ps);

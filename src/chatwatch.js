@@ -160,9 +160,9 @@
     return switchRow(
       "chatWatchOn",
       "Chat watch",
-      "Alert when someone on your watch list chats. Right-click a name in chat to add them.",
+      { short: "Know when someone on your watch list chats.", full: "Alert when someone on your watch list chats. Right-click a name in chat to add them." },
       status,
       edit
     );
-  });
+  }, 40);
 })();

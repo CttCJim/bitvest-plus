@@ -69,7 +69,8 @@
     for (const n of [document.body, document.documentElement]) login.observe(n, { attributes: true, attributeFilter: ["class"] });
   });
 
-  addRow("utilities", () =>
-    switchRow(KEY, "Highlight quests to do", "Make the Rewards tab icon glow gold while you have quests to finish, or a new set to start.")
+  addRow("quests", () =>
+    switchRow(KEY, "Highlight quests to do", { short: "Rewards tab glows gold while quests are left.", full: "Make the Rewards tab icon glow gold while you have quests to finish, or a new set to start." }),
+    40
   );
 })();

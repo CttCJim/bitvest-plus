@@ -9,12 +9,17 @@
 //   "☔ @denny27 won 26,965, @anel 9,991, … ☔". Long lists can be cut short,
 //   so not finding your name there doesn't prove you weren't rained on; the
 //   "every rain" option says so instead of guessing.
+// - A rainbow rain is several RainBot lines sent in the same second: "Rainbow
+//   Rain! VIP bonuses included. @BEWAT3R won 107,428 (+3,759); …", then
+//   "Double Rainbow! …", "Triple Rainbow! …". They're read as one rain.
+// - A coin rain is one line: "Promo rained 0.03000000 ETH in total to: Aazzah,
+//   Beckham, …!". Everyone in it also gets the RainBot PM above.
 // Only messages that arrive after the page loaded count (not the backlog).
 // While this is on, PM alerts leave these messages to it (see pms.js).
 (() => {
   "use strict";
 
-  const { settings, define, el, switchRow, selectRow, nest, addRow, onStart, onChange, notify, once, playSound, SOUNDS, isFocused } =
+  const { settings, define, el, switchRow, selectRow, nest, addRow, onStart, onChange, notify, playSound, playOnce, SOUNDS } =
     BVPlus;
 
   const KEY = "tipAlerts";
@@ -34,9 +39,7 @@
   function alert(key, title, message) {
     const sound = settings.tipAlertSound;
     notify({ key, slot: key, title, message, feature: "Tip & rain alerts", sound });
-    if (sound !== "none" && (settings.alertWhenFocused || !isFocused())) {
-      once(key).then((mine) => mine && playSound(sound));
-    }
+    playOnce(key, sound); // also while Bitvest is in focus, when there's no desktop alert
   }
 
   // A message in the PM Inbox.
@@ -56,11 +59,37 @@
     }
   }
 
-  // A RainBot line in a public room: "@name won 1,234, @other 567, …".
-  function publicRain(row, id) {
+  // A RainBot line in a public room. Lines sent in the same second are parts
+  // of one rain, so wait a moment for the rest before alerting.
+  const PARTS_MS = 400;
+  const rains = new Map(); // room + time sent -> { id, texts, timer }
+  function publicRain(row, id, room) {
     if (!same(row.dataset.chatAuthor || "", "RainBot")) return;
     const text = textOf(row).replace(/^\d+:\d+/, "");
+    const coin = /([^\s:]+) rained (\S+ [A-Z]+) in total to: (.+?)!?$/.exec(text);
+    if (coin) {
+      const names = coin[3].split(",").map((n) => n.trim());
+      if (settings.tipAlertAllRain && !names.some((n) => same(n, me()))) {
+        alert(`rain:${id}`, `${coin[1]} rained ${coin[2]} in chat`, `On ${names.length} users. Your name isn't among them.`);
+      }
+      return;
+    }
     if (!/\bwon\b/i.test(text)) return;
+    const slot = `${room}:${row.querySelector("[data-chat-sent-at]")?.dataset.chatSentAt || id}`;
+    const rain = rains.get(slot) || { id, texts: [] };
+    rains.set(slot, rain);
+    rain.texts.push(text);
+    clearTimeout(rain.timer);
+    rain.timer = setTimeout(() => {
+      rains.delete(slot);
+      finishRain(rain);
+    }, PARTS_MS);
+  }
+
+  // "@name won 1,234, @other 567, …" or "@name won 1,234 (+56); @other won …".
+  function finishRain({ id, texts }) {
+    const text = texts.join(" ");
+    const rainbow = /\brainbow\b/i.test(text);
     const winners = [...text.matchAll(/@([A-Za-z0-9_.-]+)\s+(?:won\s+)?([\d,.]+\s*[KMB]?)/g)].map((m) => ({
       name: m[1],
       amount: m[2].trim().replace(/[,.]+$/, ""), // the comma before the next name
@@ -68,11 +97,15 @@
     if (!winners.length) return;
     const mine = me() && winners.find((w) => same(w.name, me()));
     if (mine && settings.tipAlertRain) {
-      alert(`rain:${id}`, `You won ${mine.amount} TOK in the rain`, `RainBot's rain in chat: ${winners.length} names shown.`);
-    } else if (settings.tipAlertAllRain) {
       alert(
         `rain:${id}`,
-        "Rain in chat",
+        `You won ${mine.amount} TOK in the ${rainbow ? "rainbow rain" : "rain"}`,
+        `RainBot's rain in chat: ${winners.length} names shown.`
+      );
+    } else if (!mine && settings.tipAlertAllRain) {
+      alert(
+        `rain:${id}`,
+        rainbow ? "Rainbow rain in chat" : "Rain in chat",
         `RainBot rained on ${winners.length} users shown in chat. Your name isn't among them, but Bitvest may have cut the list short.`
       );
     }
@@ -85,7 +118,7 @@
     seen.add(id);
     if (!settings[KEY]) return;
     if (room === INBOX_ROOM) inboxMessage(row, id);
-    else publicRain(row, id);
+    else publicRain(row, id, room);
   }
 
   onStart(() => {
@@ -107,7 +140,7 @@
       e.preventDefault();
       playSound(settings.tipAlertSound);
     });
-    const soundRow = selectRow("tipAlertSound", "Tip alert sound", "Played with tip and rain alerts, in one Bitvest tab.", SOUNDS);
+    const soundRow = selectRow("tipAlertSound", "Tip alert sound", { short: "Plays even while you're looking at Bitvest.", full: "Played for each tip or rain picked above, in one Bitvest tab, even while Bitvest is in focus. Browsers only let a page play sound after you've clicked on it once." }, SOUNDS);
     soundRow.querySelector(".bvplus-setting-text")?.append(test);
     const showTest = () => (test.hidden = settings.tipAlertSound === "none");
     showTest();
@@ -118,15 +151,15 @@
         switchRow(
           "tipAlertRain",
           "Rain to you",
-          "A desktop alert when someone rains on you, or RainBot's rain in chat names you."
+          { short: "Someone rains on you, or RainBot names you.", full: "A desktop alert when someone rains on you, or RainBot's rain in chat names you." }
         ),
       () =>
         switchRow(
           "tipAlertAllRain",
           "Every rain in chat",
-          "Also alert for RainBot rains that don't show your name. Long lists get cut short in chat, so you may still have won."
+          { short: "RainBot rains that don't show your name, too.", full: "Also alert for RainBot rains that don't show your name. Long lists get cut short in chat, so you may still have won." }
         ),
       soundRow,
     ]);
-  });
+  }, 20);
 })();

@@ -9,6 +9,7 @@
 // - a row in the Plus panel (the label of a switchRow or selectRow call in
 //   src/) isn't named in features.json, or a name there matches no row,
 // - a utility isn't covered by any website card,
+// - the categories differ from the panel's (CATEGORIES in src/core.js),
 // - with --check, README.md or docs/index.html differ from what it would write.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,10 +34,16 @@ for (const f of readdirSync(join(root, "src"))) {
   }
 }
 
+// The panel's categories, from CATEGORIES in src/core.js.
+const titles = [...read("src/core.js").matchAll(/\{ id: "\w+", title: "([^"]+)"/g)].map((m) => m[1]);
+if (titles.join("|") !== data.categories.map((c) => c.title).join("|")) {
+  problems.push(`The categories in docs/features.json don't match the panel's (src/core.js): ${titles.join(", ")}.`);
+}
+
+// { name, details } is a utility; { names: [[name, default]], details } settings.
+const features = data.categories.flatMap((c) => c.features);
 const listed = new Set([
-  ...data.utilities.map((u) => u.name),
-  ...data.chat.map((u) => u.name),
-  ...data.settings.flatMap((s) => s.names.map(([n]) => n)),
+  ...features.flatMap((f) => (f.name ? [f.name] : f.names.map(([n]) => n))),
 ]);
 for (const [label, file] of panel) {
   if (!listed.has(label)) problems.push(`"${label}" (src/${file}) is a panel row but isn't in docs/features.json.`);
@@ -45,7 +52,7 @@ for (const name of listed) {
   if (!panel.has(name)) problems.push(`"${name}" is in docs/features.json but no panel row has that label (renamed or removed?).`);
 }
 const covered = new Set(data.cards.flatMap((c) => c.covers));
-for (const u of [...data.utilities, ...data.chat]) {
+for (const u of features.filter((f) => f.name)) {
   if (!covered.has(u.name)) problems.push(`Utility "${u.name}" isn't covered by any website card in docs/features.json.`);
 }
 for (const name of covered) {
@@ -68,20 +75,19 @@ function wrap(text, width = 80, indent = "  ") {
 }
 const bullet = (head, details) => wrap(`- ${head}${details ? `: ${details}` : "."}`);
 
-const readmeList = [
-  "**Utilities**",
-  ...data.utilities.map((u) => bullet(`**${u.name}**`, u.details)),
-  "",
-  "**Chat utilities**",
-  ...data.chat.map((u) => bullet(`**${u.name}**`, u.details)),
-  "",
-  "**Settings**",
-  ...data.settings.map((s) => {
-    const heads = s.names.map(([n, d]) => `**${n}**${d ? ` (${d})` : ""}`);
-    const head = heads.length > 1 ? `${heads.slice(0, -1).join(", ")} and ${heads.at(-1)}` : heads[0];
-    return bullet(head, s.details);
-  }),
-].join("\n");
+const readmeList = data.categories
+  .map(({ title, features }) =>
+    [
+      `**${title}**`,
+      ...features.map((f) => {
+        if (f.name) return bullet(`**${f.name}**`, f.details);
+        const heads = f.names.map(([n, d]) => `**${n}**${d ? ` (${d})` : ""}`);
+        const head = heads.length > 1 ? `${heads.slice(0, -1).join(", ")} and ${heads.at(-1)}` : heads[0];
+        return bullet(head, f.details);
+      }),
+    ].join("\n")
+  )
+  .join("\n\n");
 
 // ------------------------------------------------------------ website
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

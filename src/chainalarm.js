@@ -18,7 +18,7 @@
 (() => {
   "use strict";
 
-  const { ext, settings, define, onChange, el, switchRow, selectRow, nest, addRow, onStart, notify, once, playSound, SOUNDS } =
+  const { ext, settings, define, onChange, el, switchRow, selectRow, nest, addRow, onStart, notify, playSound, playOnce, SOUNDS } =
     BVPlus;
 
   const KEY = "chainAlarm";
@@ -95,13 +95,13 @@
         : `${r.open} quest${r.open === 1 ? "" : "s"} left and ${spell(r.left)} to finish, or you lose ${chainText()}.`;
     const sound = settings.chainAlarmSound;
     notify({ key, slot: "chain", title: "Quest chain at risk", message, urgent: true, feature: "Quest chain alarm", sound });
-    if (settings.chainAlarmSound !== "none") once(key).then((mine) => mine && playSound(settings.chainAlarmSound));
+    playOnce(key, sound);
   }
 
   function check() {
     if (!settings[KEY]) {
       paintTab(false);
-      setStatus("Off");
+      setStatus("");
       return;
     }
     if (!document.body.classList.contains("logged-in")) {
@@ -174,7 +174,7 @@
     new MutationObserver(() => settings[KEY] && check()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   });
 
-  addRow("utilities", () => {
+  addRow("quests", () => {
     const test = el("button", { type: "button", className: "bvplus-link-button", textContent: "Play it" });
     test.addEventListener("click", (e) => {
       e.preventDefault();
@@ -190,12 +190,12 @@
       switchRow(
         KEY,
         "Quest chain alarm",
-        "Warn before you lose your quest chain bonus: quests left unfinished, or the next set not started in time. Shows even while Bitvest is in focus.",
+        { short: "Warns before you lose your quest chain bonus.", full: "Warn before you lose your quest chain bonus: quests left unfinished, or the next set not started in time. Shows even while Bitvest is in focus." },
         status
       ),
       [
         () =>
-          selectRow("chainAlarmLead", "Warn when under", "First warning this long before the deadline; again at 30 and 10 minutes.", [
+          selectRow("chainAlarmLead", "Warn when under", { short: "And again at 30 and 10 minutes.", full: "First warning this long before the deadline; again at 30 and 10 minutes." }, [
             { value: "60", label: "1 hour" },
             { value: "120", label: "2 hours" },
             { value: "240", label: "4 hours" },
@@ -204,5 +204,5 @@
         soundRow,
       ]
     );
-  });
+  }, 30);
 })();

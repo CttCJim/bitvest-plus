@@ -96,7 +96,7 @@
 
   function check() {
     if (!settings[KEY]) {
-      setStatus("Off");
+      setStatus("");
       return;
     }
     if (!document.body.classList.contains("logged-in")) {
@@ -216,7 +216,7 @@
     clearTimeout(recheckTimer);
     inFlight = false;
     retryAt = 0;
-    setStatus("Off");
+    setStatus("");
   }
 
   const apply = () => (settings[KEY] ? enable() : disable());
@@ -229,12 +229,13 @@
     apply();
   });
 
-  addRow("utilities", () =>
+  addRow("quests", () =>
     switchRow(
       KEY,
       "Quest Auto-Start",
-      "Start your daily quests automatically as soon as they're ready.",
+      "Starts your daily quests as soon as they're ready.",
       status
-    )
+    ),
+    10
   );
 })();

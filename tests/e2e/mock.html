@@ -149,9 +149,17 @@
   // Each chat room has its own message box, as on Bitvest.
   document.querySelectorAll(".section.chat .chat-section").forEach((sec) =>
     sec.insertAdjacentHTML("beforeend", '<form action="action.php" data-chat="1"><input class="chat-message-box" type="text" name="message"></form>'));
-  // Bitvest's side-menu tabs, bound directly to the existing tabs.
+  // Bitvest's side-menu tabs, bound directly to the existing tabs. Clicking the
+  // open one hides the sidebar; on small screens any click toggles the menu.
+  document.querySelector(".side-tabs").addEventListener("click", (e) => e.currentTarget.classList.toggle("active"));
   document.querySelectorAll(".side-tabs .tab").forEach((t) =>
     t.addEventListener("click", () => {
+      if (t.classList.contains("active")) {
+        t.classList.remove("active");
+        document.body.classList.add("hide-sidebar");
+        return;
+      }
+      document.body.classList.remove("hide-sidebar");
       document.querySelectorAll(".side-tabs .tab").forEach((x) => x.classList.toggle("active", x === t));
       document.querySelectorAll(".tab-container > .section").forEach((sec) => sec.classList.toggle("closed", !sec.classList.contains(t.dataset.tab)));
     }));

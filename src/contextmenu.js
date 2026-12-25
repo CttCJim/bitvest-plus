@@ -1,6 +1,6 @@
 // Bitvest Plus: a Watch / Unwatch item in Bitvest's right-click user menu in
 // chat, to start or stop alerts for that user. Friends get online alerts; anyone else goes
-// on the chat watch list. Can be switched off under Settings.
+// on the chat watch list. Can be switched off under Friends & chat.
 //
 // The site shows one shared .contextMenu, writing the username into its
 // .title. Its own click handler (delegated on <body>) treats any unknown
@@ -73,11 +73,12 @@
   });
   onChange("contextMenuItems", apply);
 
-  addRow("settings", () =>
+  addRow("chat", () =>
     switchRow(
       "contextMenuItems",
       "Right-click menu item",
-      "Add Watch / Unwatch to the menu when you right-click a name in chat."
-    )
+      { short: "Adds Watch when you right-click a name in chat.", full: "Add Watch / Unwatch to the menu when you right-click a name in chat." }
+    ),
+    41
   );
 })();

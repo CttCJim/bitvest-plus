@@ -8,7 +8,7 @@
 (() => {
   "use strict";
 
-  const { el, groups, corner, top, bottom, start } = BVPlus;
+  const { el, settings, define, set, onChange, CATEGORIES, groups, corner, top, start } = BVPlus;
 
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
@@ -46,13 +46,15 @@
     return a;
   }
 
-  // Top of the panel: these features are early, and where to report bugs.
+  // Top of the panel: these features are early, where to report bugs, and that
+  // this isn't Bitvest's own.
   function alphaNotice() {
     return el(
       "div",
       { className: "bvplus-alpha" },
       el("b", { textContent: "Alpha: " }),
-      "All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred."
+      "All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.",
+      el("p", { className: "bvplus-disclaimer", textContent: "Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest." })
     );
   }
 
@@ -70,13 +72,65 @@
     return button;
   }
 
-  // A headed group of rows, e.g. Utilities or Settings. Empty groups are skipped.
-  function group(title, rows) {
-    if (!rows.length) return [];
-    return [
-      el("div", { className: "bvplus-heading", textContent: title }),
-      el("div", { className: "bvplus-settings" }, ...rows.map((build) => build())),
-    ];
+  // A folding category: its heading (icon, title, how many features are on)
+  // and its rows. Which ones are open is remembered; Quests starts open.
+  define("panelCats", { quests: true });
+  const inView = []; // run when the panel comes into view
+  function category({ id, title, icon }) {
+    const count = el("span", { className: "bvplus-cat-count" });
+    const warn = el("span", { className: "bvplus-cat-warn", textContent: "!", hidden: true });
+    warn.setAttribute("role", "img");
+    warn.setAttribute("aria-label", "Something in here isn't working right now");
+    BVPlus.hint(warn, "Something in here isn't working right now. Open it to see what.");
+    const svg = el("span", { className: "bvplus-cat-icon" });
+    svg.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
+    const head = el(
+      "button",
+      { type: "button", className: "bvplus-cat-head" },
+      svg,
+      el("span", { className: "bvplus-cat-title", textContent: title }),
+      warn,
+      count,
+      el("span", { className: "bvplus-cat-arrow" })
+    );
+    const rows = el("div", { className: "bvplus-settings" }, ...groups[id].map((build) => build()));
+    const node = el("div", { className: "bvplus-cat" }, head, rows);
+    node.dataset.cat = id;
+
+    // Features only, not the options under them.
+    const switches = [...rows.querySelectorAll(".bvplus-switch")].filter((s) => !s.closest(".bvplus-group-children"));
+    const isOpen = () => !!settings.panelCats?.[id];
+    const paintCount = () => {
+      const fresh = id === "alerts" ? BVPlus.alertLog.fresh() : 0;
+      count.textContent = fresh ? `${fresh} new` : `${switches.filter((s) => settings[s.dataset.setting]).length} on`;
+      count.classList.toggle("bvplus-cat-new", !!fresh);
+    };
+    const paint = () => {
+      rows.hidden = !isOpen();
+      node.classList.toggle("bvplus-open", isOpen());
+      head.setAttribute("aria-expanded", String(isOpen()));
+    };
+    head.addEventListener("click", () => {
+      set("panelCats", { ...settings.panelCats, [id]: !isOpen() });
+      if (isOpen()) inView.forEach((fn) => fn());
+    });
+    onChange("panelCats", paint);
+    for (const s of switches) onChange(s.dataset.setting, paintCount);
+    BVPlus.onChecked(() => (warn.hidden = ![...rows.querySelectorAll(".bvplus-warning")].some((w) => !w.hidden)));
+    if (id === "alerts") {
+      // Alerts on screen are seen; the rest count as new.
+      const look = () => {
+        if (!document.hidden && rows.offsetParent) BVPlus.alertLog.seen();
+        paintCount();
+      };
+      BVPlus.alertLog.onUpdate(look);
+      onChange("alertsSeenAt", paintCount);
+      document.addEventListener("visibilitychange", look);
+      inView.push(look);
+    }
+    paint();
+    paintCount();
+    return node;
   }
 
   function build(sideTabs, container) {
@@ -110,20 +164,21 @@
       ),
       alphaNotice(),
       ...top.map((build) => build()),
-      ...group("Utilities", groups.utilities),
-      ...group("Chat utilities", groups.chat),
-      ...group("Settings", groups.settings),
-      ...bottom.flatMap((build) => build()),
-      el("p", {
-        className: "bvplus-disclaimer",
-        textContent: "Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.",
-      })
+      ...CATEGORIES.map(category)
     );
     container.append(section);
 
-    tab.addEventListener("click", (e) => {
-      e.stopPropagation();
-      open(sideTabs, container, tab, section);
+    // Like Bitvest's own tabs, clicking the open tab slides the sidebar away,
+    // and clicking any tab brings it back. The click goes on to Bitvest, whose
+    // menu closes itself on small screens.
+    tab.addEventListener("click", () => {
+      if (tab.classList.contains("active")) {
+        tab.classList.remove("active");
+        document.body.classList.add("hide-sidebar");
+      } else {
+        document.body.classList.remove("hide-sidebar");
+        open(sideTabs, container, tab, section);
+      }
     });
 
     // When any native tab is clicked, hand control back to the site. Capture
@@ -143,9 +198,11 @@
   function open(sideTabs, container, tab, section) {
     sideTabs.querySelectorAll(".tab.active").forEach((t) => t.classList.remove("active"));
     container.querySelectorAll(":scope > .section").forEach((s) => s.classList.add("closed"));
+    container.classList.remove("closed");
     tab.classList.add("active");
     section.classList.remove("closed");
     BVPlus.checkParts();
+    inView.forEach((fn) => fn());
   }
 
   function tryInit() {

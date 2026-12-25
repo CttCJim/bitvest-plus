@@ -117,29 +117,129 @@ button.bvplus-icon-link {
 }
 
 /* Settings */
-.section.bvplus .bvplus-heading {
-  margin: 4px 12px 0;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(127, 127, 127, 0.35);
-  font-size: 12px;
+/* Folding categories: a heading bar with icon, title, count and arrow. */
+.section.bvplus .bvplus-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  margin: 5px 0 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(127, 127, 127, 0.16);
+  color: inherit;
+  font: inherit;
+  font-size: 1.05em;
   font-weight: bold;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-align: left;
+  text-shadow: none; /* Bitvest shades every button's text */
+  cursor: pointer;
+}
+.section.bvplus .bvplus-cat-head:hover {
+  background: rgba(127, 127, 127, 0.26);
+}
+.section.bvplus .bvplus-cat-head:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.section.bvplus .bvplus-cat-icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.section.bvplus .bvplus-cat-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.section.bvplus .bvplus-cat-title {
+  flex: 1;
+}
+.section.bvplus .bvplus-cat-count {
+  font-size: 0.85em;
+  font-weight: normal;
   opacity: 0.75;
+}
+.section.bvplus .bvplus-cat-count.bvplus-cat-new {
+  padding: 0 7px;
+  border-radius: 9px;
+  background: #c62828;
+  color: #fff;
+  opacity: 1;
+}
+.section.bvplus .bvplus-cat-warn {
+  width: 1.3em;
+  border-radius: 50%;
+  background: #e67e22;
+  color: #1b1b1b;
+  font-size: 0.9em;
+  line-height: 1.3em;
+  text-align: center;
+}
+.section.bvplus .bvplus-cat-arrow,
+.section.bvplus .bvplus-caret::after {
+  flex: none;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform 0.15s;
+}
+.section.bvplus .bvplus-cat.bvplus-open > .bvplus-cat-head .bvplus-cat-arrow,
+.section.bvplus .bvplus-group.bvplus-open .bvplus-caret::after {
+  transform: rotate(90deg);
+}
+.section.bvplus .bvplus-cat [hidden] {
+  display: none;
 }
 
 .section.bvplus .bvplus-settings {
-  padding: 4px 12px 14px;
+  padding: 2px 12px 8px;
+}
+.section.bvplus .bvplus-settings > * + * {
+  border-top: 1px solid rgba(127, 127, 127, 0.2);
 }
 
 .section.bvplus .bvplus-setting {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 9px 0;
   margin: 0;
   font-weight: normal;
   cursor: pointer;
+}
+/* The ? by a label: the full description on hover. */
+.section.bvplus .bvplus-more {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+  vertical-align: 1px;
+  cursor: help;
+  opacity: 0.55;
+}
+.section.bvplus .bvplus-more:hover,
+.section.bvplus .bvplus-more:focus-visible {
+  opacity: 1;
+}
+.section.bvplus .bvplus-status:empty {
+  display: none;
+}
+.section.bvplus .bvplus-recent {
+  padding-top: 9px;
 }
 
 .section.bvplus .bvplus-setting-text {
@@ -521,6 +621,8 @@ button.bvplus-icon-link {
 }
 .section.bvplus .bvplus-link-button {
   align-self: flex-start;
+  height: auto; /* Bitvest makes every button 40px high, with shaded text */
+  text-shadow: none;
   margin-top: 4px;
   padding: 0;
   border: 0;
@@ -610,50 +712,18 @@ button.bvplus-icon-link {
 }
 
 /* Groups: a switch with its options under it, indented and collapsible. */
-.section.bvplus .bvplus-group-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.section.bvplus .bvplus-group-head > .bvplus-setting {
-  flex: 1;
-  min-width: 0;
-}
+/* "Options ▸" under the description. */
 .section.bvplus .bvplus-caret {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-left: -4px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.75;
+  align-self: flex-start;
+  margin: 2px 0 0;
 }
-.section.bvplus .bvplus-caret:hover,
-.section.bvplus .bvplus-caret:focus-visible {
-  opacity: 1;
-  background: rgba(127, 127, 127, 0.18);
-}
-.section.bvplus .bvplus-caret::before {
+.section.bvplus .bvplus-caret::after {
   content: "";
-  display: block;
-  width: 0;
-  height: 0;
-  margin: auto;
-  border-style: solid;
-  border-width: 5px 0 5px 7px;
-  border-color: transparent transparent transparent currentColor;
-  transition: transform 0.15s;
-}
-.section.bvplus .bvplus-group.bvplus-open .bvplus-caret::before {
-  transform: rotate(90deg);
+  margin-left: 6px;
 }
 .section.bvplus .bvplus-group-children {
-  margin: -4px 0 6px 9px;
-  padding-left: 13px;
+  margin: -2px 0 8px 2px;
+  padding-left: 12px;
   border-left: 2px solid rgba(127, 127, 127, 0.3);
 }
 .section.bvplus .bvplus-group-children[hidden] {
@@ -667,15 +737,6 @@ button.bvplus-icon-link {
 }
 
 /* Alpha notice at the top of the Plus panel, with the bug-report link. */
-/* Bottom of the panel: not Bitvest's own. */
-.section.bvplus .bvplus-disclaimer {
-  margin: 12px 12px 10px;
-  font-size: 11px;
-  font-style: italic;
-  font-weight: normal;
-  line-height: 1.4;
-  opacity: 0.7;
-}
 .section.bvplus .bvplus-alpha {
   margin: 8px 10px 4px;
   padding: 7px 10px;
@@ -685,6 +746,12 @@ button.bvplus-icon-link {
   font-size: 12px;
   font-weight: normal;
   line-height: 1.45;
+}
+/* Its last paragraph: not Bitvest's own. */
+.section.bvplus .bvplus-alpha .bvplus-disclaimer {
+  margin: 6px 0 0;
+  padding: 0;
+  font: inherit;
 }
 .section.bvplus .bvplus-alpha .bvplus-bug-report {
   margin: 0;

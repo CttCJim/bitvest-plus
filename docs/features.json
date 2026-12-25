@@ -1,127 +1,69 @@
 {
   "_about": "The one list of Bitvest Plus features. scripts/sync-features.mjs writes the README's feature list and the website's feature cards from it, and fails if a row in the Plus panel (a switchRow or selectRow label in src/) isn't listed here, or if a name here no longer matches a panel row. Names must match the panel labels exactly.",
 
-  "utilities": [
+  "categories": [
     {
-      "name": "Quest Auto-Start",
-      "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. It also checks every 30 seconds, so quests already waiting when the page opens get started. Every open tab may click Start (a duplicate start does no harm, a missed one can cost your chain), a failed start waits 5 minutes before retrying, and a status line shows progress and Bitvest's answer."
+      "title": "Quests & faucet",
+      "features": [
+        {"name": "Quest Auto-Start", "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. It also checks every 30 seconds, so quests already waiting when the page opens get started. Every open tab may click Start (a duplicate start does no harm, a missed one can cost your chain), a failed start waits 5 minutes before retrying, and a status line shows progress and Bitvest's answer."},
+        {"name": "Quest assist", "details": "an Assist button on daily quests with a known low-risk way to finish them. It explains what it will set, and on Start fills in Bitvest's own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it, sized to what's left of the quest. It stops that Auto-Bet the moment the quest turns complete, an Abort button next to a running quest stops it sooner (in Run all, it then asks whether to go on with the next quest), and it never touches an Auto-Bet you started. It covers Dice, Slots, Plinko, Bit Spin, Keno, Roulette, Mines and Blackjack quests (on Roulette it clears the board and places the chips itself, and on Mines it sets the board size and mine count and marks the tiles), and lets you pick where a quest trades speed for cost (Keno winning bets: fastest or cheapest), and for quests to bet or win an amount (on Dice, Keno, Mines or Blackjack, or Tokens bet, Tokens won, Satoshis bet and Satoshis won) it lets you pick the bet size, showing what the run will likely cost and making the last bet just what is left (Keno swings far more, so it recommends a much smaller bet there). Satoshis bet and Satoshis won always bet BTC, and Tokens bet and Tokens won always bet TOK. Before anything bets real BTC, one more popup names the quests and bet sizes and asks you to confirm. Run all does every assistable quest in a row, stricter goals first, with tick boxes, reading each one's progress again before its turn. While it bets, a running profit and loss total shows under the quest list (for the whole set in Run all, with TOK and BTC apart). A Tip button says why when your settings keep it from running a quest, and the Quest guide shows every known quest type, with a number you choose to try one. A quest type it has never seen gets a Report button instead, which (after you confirm) PMs its name and progress to the author so a setup can be worked out"},
+        {"name": "Custom rows", "details": "(set purple rows, under Quest assist) some quests go much faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit Spin 7.77x). Quest assist can set your purple row for the run and put yours back afterwards, or stick to Bitvest's default rows."},
+        {"name": "Quest chain alarm", "details": "warns before you lose your quest chain bonus: quests still unfinished as Bitvest's Remaining time runs low, or the next set not started as its Break time runs low. The alert shows even while Bitvest is in focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until it's resolved. On by default, with these options under it."},
+        {"name": "Warn when under", "details": "how long before the deadline the first warning comes: 1, 2 (default), 4 or 8 hours."},
+        {"name": "Alarm sound", "details": "a sound with each chain alarm (Bell by default), played in one Bitvest tab, with a Play it button to hear it."},
+        {"name": "Highlight quests to do", "details": "the Rewards tab's drop icon glows gold while you have quests left to finish, or a new set ready to start. It has its own switch, on by default, apart from the faucet's green glow: when both apply, the icon alternates green and gold, and the Quest chain alarm's red beats both."},
+        {"name": "Faucet alerts", "details": "one switch for knowing when your faucet can be claimed, with these options under it. It watches Bitvest's own Next Faucet countdown, Faucet Size and TOK balance, so it sends no requests."},
+        {"name": "Faucet ready alert", "details": "(on, under Faucet alerts) a desktop alert when your faucet can be claimed."},
+        {"name": "Faucet full-size alert", "details": "(off, under Faucet alerts) a desktop alert when your faucet is back to 100% size."},
+        {"name": "Highlight Rewards tab", "details": "(on, under Faucet alerts) the Rewards tab's drop icon glows green while your faucet can be claimed."},
+        {"name": "Alert sound", "details": "(under Faucet alerts) No sound, Chime, Bell or Coin, played with faucet alerts in one Bitvest tab. **Play it** previews it. Browsers only let a page play sound after you've clicked on it once."},
+        {"name": "Not while over 200 TOK", "details": "(on, under Faucet alerts) Bitvest won't let you claim the faucet with more than 200 TOK, so there are no faucet alerts or glow until you're back to 200 or less."}
+      ]
     },
     {
-      "name": "Quest chain alarm",
-      "details": "warns before you lose your quest chain bonus: quests still unfinished as Bitvest's Remaining time runs low, or the next set not started as its Break time runs low. The alert shows even while Bitvest is in focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until it's resolved. On by default, with these options under it."
+      "title": "Bets & money",
+      "features": [
+        {"name": "Session tracker", "details": "counts your bets from Start to Stop, across tabs and page reloads, until you press Reset: bets, amount wagered and profit/loss for each coin, with a breakdown by game, TOK kept separate from real coins, and one combined profit/loss in BTC, ETH, LTC, BCH, DOGE or your currency (prices from your Price source). It reads your bets from Bitvest's own bet feed. Pop out shows it in a small window over the page that you can move and resize; Window opens it in its own small browser window"},
+        {"names": [["Values on hover", "on"]], "details": "point at a coin amount to see what it's worth in your currency: your wallet, investments and stats, profile and bet popups, the bet feed, and in chat rains, tips, shared bets (on the link too) and amounts people type. TOK has no market price, so it's valued at Bitvest's best convert rate for that many TOK. It uses the Currency and Price source below, and asks for prices only when you point at an amount."},
+        {"names": [["Convert Comparison", "off"]], "details": "on the Account tab, the token convert worth the most at the current amount gets a green glow and the one worth the least a red outline (Bitvest's own tier colours stay), with the value in your currency on hover. A **Compare converts** row under Exchange opens a popup with all five converts and its own slider, so you can compare at any amount without moving Bitvest's. It only reads the amounts Bitvest has already worked out; it never presses a convert button. Prices are fetched by the extension at most once a minute."},
+        {"names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]]},
+        {"names": [["Currency", null]], "details": "32 currencies, including Malaysian ringgit and Nigerian naira, or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD, EUR, GBP and AUD for all five coins) are greyed out with \"(not available from …)\", and a warning shows if your saved currency isn't offered by the source you pick."},
+        {"names": [["Price source", null]], "details": "CoinGecko (default), Coinbase or Kraken. These need no API key. Only the coin prices are requested; nothing about you or your account is sent."},
+        {"names": [["Remember bet feed tab", "on"]], "details": "the bet feed in the footer opens on the tab you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest."}
+      ]
     },
     {
-      "name": "Warn when under",
-      "details": "how long before the deadline the first warning comes: 1, 2 (default), 4 or 8 hours."
+      "title": "Friends & chat",
+      "features": [
+        {"name": "PM notifications", "details": "(on) the switch for the four PM options below, which sit under it; turn it off to stop them all at once."},
+        {"name": "PM alerts", "details": "a desktop alert for a PM while the Bitvest tab isn't in focus."},
+        {"name": "Flash tab on new PMs", "details": "the tab title alternates with \"(N) PM from X\" and the favicon shows a red unread-count badge until you come back."},
+        {"name": "Flash taskbar on new PMs", "details": "flashes the browser's taskbar button."},
+        {"name": "PM count on toolbar button", "details": "the unread count on the Bitvest Plus button."},
+        {"name": "Tip & rain alerts", "details": "know when someone tips you or it rains on you, read from the tip and RainBot messages Bitvest already shows (no requests of its own). While it's on, PM alerts leave those messages to it. With these options under it."},
+        {"name": "Tips to you", "details": "an alert when a tip arrives, e.g. \"Kody tipped you 0.0002 BTC\"."},
+        {"name": "Rain to you", "details": "an alert when someone rains on you, or RainBot's rain in chat names you, with your amount. Rainbow rains, which come as several messages, count as one."},
+        {"name": "Every rain in chat", "details": "also alert for rains in chat that don't show your name: regular, rainbow and coin rains (off by default). Long lists get cut short in chat, so the alert says you may still have won."},
+        {"name": "Tip alert sound", "details": "a sound for tips and rains (Coin by default), played in one Bitvest tab, even while Bitvest is in focus, with a Play it button. Browsers only let a page play sound after you've clicked on it once."},
+        {"name": "Friend online alerts", "details": "a desktop alert when a friend you're watching comes online. Pick friends with the eye beside their PM icon in Friends, or with Watch / Unwatch in the chat right-click menu."},
+        {"names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]]},
+        {"name": "Chat watch", "details": "a desktop alert when someone on your watch list chats in a public room. Edit the list in a Bitvest-style popup, or right-click a name in chat."}
+      ]
     },
     {
-      "name": "Alarm sound",
-      "details": "a sound with each chain alarm (Bell by default), played in one Bitvest tab, with a Play it button to hear it."
+      "title": "Alerts",
+      "features": [
+        {"names": [["Alert even when Bitvest is in focus", "off"]]},
+        {"names": [["Silent alerts", "off"]], "details": "no Windows sound with alerts in Chrome and Edge. Firefox can't silence a single alert, so there the switch is greyed out with a note on muting Firefox in Windows' notification settings."}
+      ]
     },
     {
-      "name": "Highlight quests to do",
-      "details": "the Rewards tab's drop icon glows gold while you have quests left to finish, or a new set ready to start. It has its own switch, on by default, apart from the faucet's green glow: when both apply, the icon alternates green and gold, and the Quest chain alarm's red beats both."
-    },
-    {
-      "name": "Quest assist",
-      "details": "an Assist button on daily quests with a known low-risk way to finish them. It explains what it will set, and on Start fills in Bitvest's own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it, sized to what's left of the quest. It stops that Auto-Bet the moment the quest turns complete, an Abort button next to a running quest stops it sooner (in Run all, it then asks whether to go on with the next quest), and it never touches an Auto-Bet you started. It covers Dice, Slots, Plinko, Bit Spin, Keno, Roulette, Mines and Blackjack quests (on Roulette it clears the board and places the chips itself, and on Mines it sets the board size and mine count and marks the tiles), and lets you pick where a quest trades speed for cost (Keno winning bets: fastest or cheapest), and for quests to bet or win an amount (on Dice, Keno, Mines or Blackjack, or Tokens bet, Tokens won, Satoshis bet and Satoshis won) it lets you pick the bet size, showing what the run will likely cost and making the last bet just what is left (Keno swings far more, so it recommends a much smaller bet there). Satoshis bet and Satoshis won always bet BTC, and Tokens bet and Tokens won always bet TOK. Before anything bets real BTC, one more popup names the quests and bet sizes and asks you to confirm. Run all does every assistable quest in a row, stricter goals first, with tick boxes, reading each one's progress again before its turn. While it bets, a running profit and loss total shows under the quest list (for the whole set in Run all, with TOK and BTC apart). A Tip button says why when your settings keep it from running a quest, and the Quest guide shows every known quest type, with a number you choose to try one. A quest type it has never seen gets a Report button instead, which (after you confirm) PMs its name and progress to the author so a setup can be worked out"
-    },
-    {
-      "name": "Custom rows",
-      "details": "(set purple rows, under Quest assist) some quests go much faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit Spin 7.77x). Quest assist can set your purple row for the run and put yours back afterwards, or stick to Bitvest's default rows."
-    },
-    {
-      "name": "Faucet alerts",
-      "details": "one switch for knowing when your faucet can be claimed, with these options under it. It watches Bitvest's own Next Faucet countdown, Faucet Size and TOK balance, so it sends no requests."
-    },
-    {
-      "name": "Faucet ready alert",
-      "details": "(on, under Faucet alerts) a desktop alert when your faucet can be claimed."
-    },
-    {
-      "name": "Faucet full-size alert",
-      "details": "(off, under Faucet alerts) a desktop alert when your faucet is back to 100% size."
-    },
-    {
-      "name": "Highlight Rewards tab",
-      "details": "(on, under Faucet alerts) the Rewards tab's drop icon glows green while your faucet can be claimed."
-    },
-    {
-      "name": "Alert sound",
-      "details": "(under Faucet alerts) No sound, Chime, Bell or Coin, played with faucet alerts in one Bitvest tab. **Play it** previews it. Browsers only let a page play sound after you've clicked on it once."
-    },
-    {
-      "name": "Not while over 200 TOK",
-      "details": "(on, under Faucet alerts) Bitvest won't let you claim the faucet with more than 200 TOK, so there are no faucet alerts or glow until you're back to 200 or less."
-    },
-    {
-      "name": "Session tracker",
-      "details": "counts your bets from Start to Stop, across tabs and page reloads, until you press Reset: bets, amount wagered and profit/loss for each coin, with a breakdown by game, TOK kept separate from real coins, and one combined profit/loss in BTC, ETH, LTC, BCH, DOGE or your currency (prices from Convert Comparison's price source). It reads your bets from Bitvest's own bet feed. Pop out shows it in a small window over the page that you can move and resize; Window opens it in its own small browser window"
+      "title": "General",
+      "features": [
+        {"names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon."},
+        {"names": [["Check for updates", "on"]], "details": "Bitvest Plus isn't in an extension store, so it checks GitHub for a newer version every 6 hours (reading the public manifest.json; nothing about you is sent). A newer version puts a red dot on the Plus tab and a notice at the top of the panel with Download and What's new links. **Check now** checks straight away."}
+      ]
     }
-  ],
-
-  "chat": [
-    {
-      "name": "Friend online alerts",
-      "details": "a desktop alert when a friend you're watching comes online. Pick friends with the eye beside their PM icon in Friends, or with Watch / Unwatch in the chat right-click menu."
-    },
-    {
-      "name": "Chat watch",
-      "details": "a desktop alert when someone on your watch list chats in a public room. Edit the list in a Bitvest-style popup, or right-click a name in chat."
-    },
-    {
-      "name": "PM notifications",
-      "details": "(on) the switch for the four PM options below, which sit under it; turn it off to stop them all at once."
-    },
-    {
-      "name": "PM alerts",
-      "details": "a desktop alert for a PM while the Bitvest tab isn't in focus."
-    },
-    {
-      "name": "Flash tab on new PMs",
-      "details": "the tab title alternates with \"(N) PM from X\" and the favicon shows a red unread-count badge until you come back."
-    },
-    {
-      "name": "Flash taskbar on new PMs",
-      "details": "flashes the browser's taskbar button."
-    },
-    {
-      "name": "PM count on toolbar button",
-      "details": "the unread count on the Bitvest Plus button."
-    },
-    {
-      "name": "Tip & rain alerts",
-      "details": "know when someone tips you or it rains on you, read from the tip and RainBot messages Bitvest already shows (no requests of its own). While it's on, PM alerts leave those messages to it. With these options under it."
-    },
-    {
-      "name": "Tips to you",
-      "details": "an alert when a tip arrives, e.g. \"Kody tipped you 0.0002 BTC\"."
-    },
-    {
-      "name": "Rain to you",
-      "details": "an alert when someone rains on you, or RainBot's rain in chat names you, with your amount."
-    },
-    {
-      "name": "Every rain in chat",
-      "details": "also alert for RainBot rains that don't show your name (off by default). Long lists get cut short in chat, so the alert says you may still have won."
-    },
-    {
-      "name": "Tip alert sound",
-      "details": "a sound with tip and rain alerts (Coin by default), played in one Bitvest tab, with a Play it button."
-    }
-  ],
-  "settings": [
-    { "names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon." },
-    { "names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]] },
-    { "names": [["Remember bet feed tab", "on"]], "details": "the bet feed in the footer opens on the tab you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest." },
-    { "names": [["Values on hover", "on"]], "details": "point at a coin amount to see what it's worth in your currency: your wallet, investments and stats, profile and bet popups, the bet feed, and in chat rains, tips, shared bets (on the link too) and amounts people type. TOK has no market price, so it's valued at Bitvest's best convert rate for that many TOK. It uses the Currency and Price source under Convert Comparison, and asks for prices only when you point at an amount." },
-    { "names": [["Convert Comparison", "off"]], "details": "on the Account tab, the token convert worth the most at the current amount gets a green glow and the one worth the least a red outline (Bitvest's own tier colours stay), with the value in your currency on hover. A **Compare converts** row under Exchange opens a popup with all five converts and its own slider, so you can compare at any amount without moving Bitvest's. It only reads the amounts Bitvest has already worked out; it never presses a convert button. Prices are fetched by the extension at most once a minute." },
-    { "names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]] },
-    { "names": [["Price source", null]], "details": "CoinGecko (default), Coinbase or Kraken. These need no API key. Only the coin prices are requested; nothing about you or your account is sent." },
-    { "names": [["Currency", null]], "details": "32 currencies, including Malaysian ringgit and Nigerian naira, or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD, EUR, GBP and AUD for all five coins) are greyed out with \"(not available from …)\", and a warning shows if your saved currency isn't offered by the source you pick." },
-    { "names": [["Check for updates", "on"]], "details": "Bitvest Plus isn't in an extension store, so it checks GitHub for a newer version every 6 hours (reading the public manifest.json; nothing about you is sent). A newer version puts a red dot on the Plus tab and a notice at the top of the panel with Download and What's new links. **Check now** checks straight away." },
-    { "names": [["Alert even when Bitvest is in focus", "off"]] },
-    { "names": [["Silent alerts", "off"]], "details": "no Windows sound with alerts in Chrome and Edge. Firefox can't silence a single alert, so there the switch is greyed out with a note on muting Firefox in Windows' notification settings." }
   ],
 
   "_cards": "Feature cards on the website. Every utility above must be named in some card's covers.",

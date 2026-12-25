@@ -336,9 +336,10 @@
 
   // ------------------------------------------------------------ panel rows
 
-  // Settings: the switch, with its own options under it.
+  // The switch with its own options, then the currency and price source, which
+  // Values on hover and the session tracker use too.
   let currencyRow = null;
-  const CURRENCY_HINT = "Used for convert values, values on hover and the session tracker.";
+  const CURRENCY_HINT = "For converts, values on hover and the session tracker.";
   const paintCurrencyHint = () => {
     const hint = currencyRow?.querySelector(".bvplus-setting-hint");
     if (!hint) return;
@@ -360,23 +361,23 @@
     return currencyRow;
   };
   addRow(
-    "settings",
+    "money",
     () =>
       B.nest(
         "convertOn",
         switchRow(
           "convertOn",
           "Convert Comparison",
-          "On the Account tab, show which TOK convert is worth the most in your currency, and compare them at every amount.",
+          { short: "Shows which TOK convert is worth the most.", full: "On the Account tab, show which TOK convert is worth the most in your currency, and compare them at every amount." },
           status
         ),
         [
-          () => switchRow("convertHighlight", "Highlight best convert", "Green glow on the best convert button, red outline on the worst."),
-          () => switchRow("convertButton", "Compare button on Account tab", "A Compare converts row under Exchange that opens the comparison."),
-          () => selectRow("priceSource", "Price source", "Where coin prices come from.", SOURCES),
-          currencyBuild,
+          () => switchRow("convertHighlight", "Highlight best convert", { short: "Green on the best button, red on the worst.", full: "Green glow on the best convert button, red outline on the worst." }),
+          () => switchRow("convertButton", "Compare button on Account tab", { short: "A Compare converts row under Exchange.", full: "A Compare converts row under Exchange that opens the comparison." }),
         ]
       ),
-    70
+    30
   );
+  addRow("money", () => currencyBuild(), 40);
+  addRow("money", () => selectRow("priceSource", "Price source", "Where coin prices come from.", SOURCES), 41);
 })();

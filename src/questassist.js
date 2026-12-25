@@ -1986,7 +1986,7 @@
     paint();
   });
 
-  addRow("utilities", () => {
+  addRow("quests", () => {
     const guide = el("button", { type: "button", className: "side-input blue input-sm bvplus-guide-open", textContent: "Quest guide" });
     guide.addEventListener("click", (e) => {
       e.preventDefault(); // inside the row's <label>: don't flip the switch
@@ -1996,18 +1996,18 @@
     return nest(KEY, switchRow(
       KEY,
       "Quest assist",
-      "An Assist button on daily quests with a known low-risk way to finish them. It sets up Bitvest's Auto-Bet in TOK (or BTC at 1 satoshi a bet), starts it when you press Start, and stops it once the quest is done.",
+      { short: "Sets up low-risk bets to finish daily quests.", full: "An Assist button on daily quests with a known low-risk way to finish them. It sets up Bitvest's Auto-Bet in TOK (or BTC at 1 satoshi a bet), starts it when you press Start, and stops it once the quest is done." },
       guide
     ), [
       selectRow(
         "questAssistRows",
         "Custom rows",
-        "Some quests go much faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit Spin 7.77x). Quest assist can set your purple row for the run and put yours back afterwards, or stick to Bitvest's default rows.",
+        { short: "Purple rows that finish some quests faster.", full: "Some quests go much faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit Spin 7.77x). Quest assist can set your purple row for the run and put yours back afterwards, or stick to Bitvest's default rows." },
         [
           { value: "custom", label: "Set purple rows for quests" },
           { value: "default", label: "Default rows only" },
         ]
       ),
     ]);
-  });
+  }, 20);
 })();

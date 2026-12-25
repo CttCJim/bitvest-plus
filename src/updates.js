@@ -110,7 +110,7 @@
   });
 
   top.push(() => notice);
-  addRow("settings", () =>
-    switchRow("updateCheck", "Check for updates", "Look on GitHub for a newer Bitvest Plus every few hours.", status, checkNow), 85
+  addRow("general", () =>
+    switchRow("updateCheck", "Check for updates", "Looks on GitHub every few hours.", status, checkNow), 85
   );
 })();

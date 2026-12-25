@@ -149,11 +149,13 @@
     switchRow(
       "friendAlerts",
       "Friend online alerts",
-      "Alert when a friend you're watching comes online. Click the eye next to a friend in Friends, or right-click them in chat.",
+      { short: "Know when a friend you watch comes online.", full: "Alert when a friend you're watching comes online. Click the eye next to a friend in Friends, or right-click them in chat." },
       status
-    )
+    ),
+    30
   );
-  addRow("settings", () =>
-    switchRow("friendEyes", "Eye icons in Friends list", "Show the watch/unwatch eye next to each friend.")
+  addRow("chat", () =>
+    switchRow("friendEyes", "Eye icons in Friends list", "Click one to watch or unwatch a friend."),
+    31
   );
 })();

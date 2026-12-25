@@ -366,15 +366,17 @@
     if (settings[KEY] && sessionPop?.open) openPop();
   });
 
-  addRow("utilities", () =>
+  addRow("money", () =>
     nest(
       KEY,
       switchRow(
         KEY,
         "Session tracker",
-        "Count your bets from Start to Stop, across tabs and reloads: wagered and profit/loss per coin and game, TOK separately, and one combined total."
+        { short: "Your profit and loss from Start to Stop.", full: "Count your bets from Start to Stop, across tabs and reloads: wagered and profit/loss per coin and game, TOK separately, and one combined total." }
       ),
-      [() => createView().node]
-    )
+      [() => createView().node],
+      "Tracker"
+    ),
+    10
   );
 })();

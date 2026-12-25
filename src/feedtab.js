@@ -71,7 +71,7 @@
     attempt();
   });
 
-  addRow("settings", () =>
-    switchRow("feedRemember", "Remember bet feed tab", "Open the bet feed on the tab you last picked (All Bets, My Bets, …) when Bitvest loads."), 60
+  addRow("money", () =>
+    switchRow("feedRemember", "Remember bet feed tab", { short: "Opens the bet feed on the tab you last picked.", full: "Open the bet feed on the tab you last picked (All Bets, My Bets, …) when Bitvest loads." }), 60
   );
 })();

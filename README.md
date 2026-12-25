@@ -49,7 +49,7 @@ can be turned off on its own. If an element a feature relies on is missing, the
 feature stays out of the way instead of erroring.
 
 <!-- features:start (generated from docs/features.json) -->
-**Utilities**
+**Quests & faucet**
 - **Quest Auto-Start**: starts your daily quests as soon as Bitvest allows it.
   It watches the quest timer the site already updates (no requests of its own)
   and clicks only the site's own Start button. It also checks every 30 seconds,
@@ -57,20 +57,6 @@ feature stays out of the way instead of erroring.
   click Start (a duplicate start does no harm, a missed one can cost your
   chain), a failed start waits 5 minutes before retrying, and a status line
   shows progress and Bitvest's answer.
-- **Quest chain alarm**: warns before you lose your quest chain bonus: quests
-  still unfinished as Bitvest's Remaining time runs low, or the next set not
-  started as its Break time runs low. The alert shows even while Bitvest is in
-  focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until
-  it's resolved. On by default, with these options under it.
-- **Warn when under**: how long before the deadline the first warning comes: 1,
-  2 (default), 4 or 8 hours.
-- **Alarm sound**: a sound with each chain alarm (Bell by default), played in
-  one Bitvest tab, with a Play it button to hear it.
-- **Highlight quests to do**: the Rewards tab's drop icon glows gold while you
-  have quests left to finish, or a new set ready to start. It has its own
-  switch, on by default, apart from the faucet's green glow: when both apply,
-  the icon alternates green and gold, and the Quest chain alarm's red beats
-  both.
 - **Quest assist**: an Assist button on daily quests with a known low-risk way
   to finish them. It explains what it will set, and on Start fills in Bitvest's
   own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it,
@@ -100,6 +86,20 @@ feature stays out of the way instead of erroring.
   faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
   Spin 7.77x). Quest assist can set your purple row for the run and put yours
   back afterwards, or stick to Bitvest's default rows.
+- **Quest chain alarm**: warns before you lose your quest chain bonus: quests
+  still unfinished as Bitvest's Remaining time runs low, or the next set not
+  started as its Break time runs low. The alert shows even while Bitvest is in
+  focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until
+  it's resolved. On by default, with these options under it.
+- **Warn when under**: how long before the deadline the first warning comes: 1,
+  2 (default), 4 or 8 hours.
+- **Alarm sound**: a sound with each chain alarm (Bell by default), played in
+  one Bitvest tab, with a Play it button to hear it.
+- **Highlight quests to do**: the Rewards tab's drop icon glows gold while you
+  have quests left to finish, or a new set ready to start. It has its own
+  switch, on by default, apart from the faucet's green glow: when both apply,
+  the icon alternates green and gold, and the Quest chain alarm's red beats
+  both.
 - **Faucet alerts**: one switch for knowing when your faucet can be claimed,
   with these options under it. It watches Bitvest's own Next Faucet countdown,
   Faucet Size and TOK balance, so it sends no requests.
@@ -115,21 +115,43 @@ feature stays out of the way instead of erroring.
 - **Not while over 200 TOK**: (on, under Faucet alerts) Bitvest won't let you
   claim the faucet with more than 200 TOK, so there are no faucet alerts or glow
   until you're back to 200 or less.
+
+**Bets & money**
 - **Session tracker**: counts your bets from Start to Stop, across tabs and page
   reloads, until you press Reset: bets, amount wagered and profit/loss for each
   coin, with a breakdown by game, TOK kept separate from real coins, and one
   combined profit/loss in BTC, ETH, LTC, BCH, DOGE or your currency (prices from
-  Convert Comparison's price source). It reads your bets from Bitvest's own bet
-  feed. Pop out shows it in a small window over the page that you can move and
-  resize; Window opens it in its own small browser window
+  your Price source). It reads your bets from Bitvest's own bet feed. Pop out
+  shows it in a small window over the page that you can move and resize; Window
+  opens it in its own small browser window
+- **Values on hover** (on): point at a coin amount to see what it's worth in
+  your currency: your wallet, investments and stats, profile and bet popups, the
+  bet feed, and in chat rains, tips, shared bets (on the link too) and amounts
+  people type. TOK has no market price, so it's valued at Bitvest's best convert
+  rate for that many TOK. It uses the Currency and Price source below, and asks
+  for prices only when you point at an amount.
+- **Convert Comparison** (off): on the Account tab, the token convert worth the
+  most at the current amount gets a green glow and the one worth the least a red
+  outline (Bitvest's own tier colours stay), with the value in your currency on
+  hover. A **Compare converts** row under Exchange opens a popup with all five
+  converts and its own slider, so you can compare at any amount without moving
+  Bitvest's. It only reads the amounts Bitvest has already worked out; it never
+  presses a convert button. Prices are fetched by the extension at most once a
+  minute.
+- **Highlight best convert** (on) and **Compare button on Account tab** (on).
+- **Currency**: 32 currencies, including Malaysian ringgit and Nigerian naira,
+  or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD,
+  EUR, GBP and AUD for all five coins) are greyed out with "(not available from
+  …)", and a warning shows if your saved currency isn't offered by the source
+  you pick.
+- **Price source**: CoinGecko (default), Coinbase or Kraken. These need no API
+  key. Only the coin prices are requested; nothing about you or your account is
+  sent.
+- **Remember bet feed tab** (on): the bet feed in the footer opens on the tab
+  you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the
+  extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest.
 
-**Chat utilities**
-- **Friend online alerts**: a desktop alert when a friend you're watching comes
-  online. Pick friends with the eye beside their PM icon in Friends, or with
-  Watch / Unwatch in the chat right-click menu.
-- **Chat watch**: a desktop alert when someone on your watch list chats in a
-  public room. Edit the list in a Bitvest-style popup, or right-click a name in
-  chat.
+**Friends & chat**
 - **PM notifications**: (on) the switch for the four PM options below, which sit
   under it; turn it off to stop them all at once.
 - **PM alerts**: a desktop alert for a PM while the Bitvest tab isn't in focus.
@@ -144,51 +166,35 @@ feature stays out of the way instead of erroring.
 - **Tips to you**: an alert when a tip arrives, e.g. "Kody tipped you 0.0002
   BTC".
 - **Rain to you**: an alert when someone rains on you, or RainBot's rain in chat
-  names you, with your amount.
-- **Every rain in chat**: also alert for RainBot rains that don't show your name
-  (off by default). Long lists get cut short in chat, so the alert says you may
-  still have won.
-- **Tip alert sound**: a sound with tip and rain alerts (Coin by default),
-  played in one Bitvest tab, with a Play it button.
-
-**Settings**
-- **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
+  names you, with your amount. Rainbow rains, which come as several messages,
+  count as one.
+- **Every rain in chat**: also alert for rains in chat that don't show your
+  name: regular, rainbow and coin rains (off by default). Long lists get cut
+  short in chat, so the alert says you may still have won.
+- **Tip alert sound**: a sound for tips and rains (Coin by default), played in
+  one Bitvest tab, even while Bitvest is in focus, with a Play it button.
+  Browsers only let a page play sound after you've clicked on it once.
+- **Friend online alerts**: a desktop alert when a friend you're watching comes
+  online. Pick friends with the eye beside their PM icon in Friends, or with
+  Watch / Unwatch in the chat right-click menu.
 - **Eye icons in Friends list** (on) and **Right-click menu item** (on).
-- **Remember bet feed tab** (on): the bet feed in the footer opens on the tab
-  you last picked (All Bets, My Bets, High Rollers…). The choice is kept in the
-  extension's own storage, not a Bitvest cookie, so it isn't sent to Bitvest.
-- **Values on hover** (on): point at a coin amount to see what it's worth in
-  your currency: your wallet, investments and stats, profile and bet popups, the
-  bet feed, and in chat rains, tips, shared bets (on the link too) and amounts
-  people type. TOK has no market price, so it's valued at Bitvest's best convert
-  rate for that many TOK. It uses the Currency and Price source under Convert
-  Comparison, and asks for prices only when you point at an amount.
-- **Convert Comparison** (off): on the Account tab, the token convert worth the
-  most at the current amount gets a green glow and the one worth the least a red
-  outline (Bitvest's own tier colours stay), with the value in your currency on
-  hover. A **Compare converts** row under Exchange opens a popup with all five
-  converts and its own slider, so you can compare at any amount without moving
-  Bitvest's. It only reads the amounts Bitvest has already worked out; it never
-  presses a convert button. Prices are fetched by the extension at most once a
-  minute.
-- **Highlight best convert** (on) and **Compare button on Account tab** (on).
-- **Price source**: CoinGecko (default), Coinbase or Kraken. These need no API
-  key. Only the coin prices are requested; nothing about you or your account is
-  sent.
-- **Currency**: 32 currencies, including Malaysian ringgit and Nigerian naira,
-  or BTC/ETH. Currencies the chosen source doesn't offer (Kraken has only USD,
-  EUR, GBP and AUD for all five coins) are greyed out with "(not available from
-  …)", and a warning shows if your saved currency isn't offered by the source
-  you pick.
+- **Chat watch**: a desktop alert when someone on your watch list chats in a
+  public room. Edit the list in a Bitvest-style popup, or right-click a name in
+  chat.
+
+**Alerts**
+- **Alert even when Bitvest is in focus** (off).
+- **Silent alerts** (off): no Windows sound with alerts in Chrome and Edge.
+  Firefox can't silence a single alert, so there the switch is greyed out with a
+  note on muting Firefox in Windows' notification settings.
+
+**General**
+- **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
 - **Check for updates** (on): Bitvest Plus isn't in an extension store, so it
   checks GitHub for a newer version every 6 hours (reading the public
   manifest.json; nothing about you is sent). A newer version puts a red dot on
   the Plus tab and a notice at the top of the panel with Download and What's new
   links. **Check now** checks straight away.
-- **Alert even when Bitvest is in focus** (off).
-- **Silent alerts** (off): no Windows sound with alerts in Chrome and Edge.
-  Firefox can't silence a single alert, so there the switch is greyed out with a
-  note on muting Firefox in Windows' notification settings.
 <!-- features:end -->
 
 Alerts go through a background script that drops duplicates, so several open
@@ -252,7 +258,7 @@ notifications, sounds or network calls. Needs Node 22+, openssl and Edge.
 
 - Menu items are `.side-tabs > .tab[data-tab="NAME"]`.
 - Each one shows the panel `.tab-container > .section.NAME`. Hidden panels have the `closed` class, and the active tab has `active`.
-- The site binds its click handlers straight to its own tab elements, so the Plus tab does its own switching in `panel.js`. When a native tab is clicked, the Plus panel closes before the site's handler runs.
+- The site binds its click handlers straight to its own tab elements, so the Plus tab does its own switching in `panel.js`. When a native tab is clicked, the Plus panel closes before the site's handler runs. Clicking the open tab hides the sidebar (`hide-sidebar` on `<body>`), on Bitvest's tabs and ours.
 
 ## Install for development
 

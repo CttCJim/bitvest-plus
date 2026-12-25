@@ -155,16 +155,17 @@
   });
 
   addRow("chat", () =>
-    nest("pmOn", switchRow("pmOn", "PM notifications", "Ways to know a PM arrived while you're in another tab or window."), [
-      () => switchRow("pmAlerts", "PM alerts", "Desktop alert when you get a PM and the Bitvest tab isn't in focus."),
-      () => switchRow("pmFlashTab", "Flash tab on new PMs", "Flash the tab's title and show the unread count on its icon until you come back."),
-      () => switchRow("pmFlashTaskbar", "Flash taskbar on new PMs", "Flash the browser's taskbar button until you come back."),
+    nest("pmOn", switchRow("pmOn", "PM notifications", { short: "Know when a PM arrives.", full: "Ways to know a PM arrived while you're in another tab or window." }), [
+      () => switchRow("pmAlerts", "PM alerts", { short: "When the Bitvest tab isn't in focus.", full: "Desktop alert when you get a PM and the Bitvest tab isn't in focus." }),
+      () => switchRow("pmFlashTab", "Flash tab on new PMs", { short: "The title flashes and the icon shows the count.", full: "Flash the tab's title and show the unread count on its icon until you come back." }),
+      () => switchRow("pmFlashTaskbar", "Flash taskbar on new PMs", "The browser's taskbar button flashes."),
       () =>
         switchRow(
           "pmBadge",
           "PM count on toolbar button",
-          "Show how many PMs are waiting on the Bitvest Plus button next to the address bar (pin it to see it)."
+          { short: "On the Bitvest Plus button (pin it to see it).", full: "Show how many PMs are waiting on the Bitvest Plus button next to the address bar (pin it to see it)." }
         ),
-    ])
+    ]),
+    10
   );
 })();

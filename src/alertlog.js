@@ -1,4 +1,4 @@
-// Bitvest Plus: Recent alerts. The Plus panel lists the last 20 alerts the
+// Bitvest Plus: Recent alerts. The Alerts category lists the last 20 alerts the
 // extension showed, newest first: when, which feature, what it said, and
 // which sound came with it, so any popup or sound can be traced to its
 // reason. The background script keeps the list (alertLog in extension
@@ -6,7 +6,19 @@
 (() => {
   "use strict";
 
-  const { ext, el, bottom, SOUNDS } = BVPlus;
+  const { ext, settings, define, set, el, addRow, onStart, SOUNDS } = BVPlus;
+
+  // When you last had the list in view; the Alerts heading counts newer ones.
+  define("alertsSeenAt", 0);
+  let latest = [];
+  const watchers = [];
+  BVPlus.alertLog = {
+    fresh: () => latest.filter((a) => a.at > settings.alertsSeenAt).length,
+    seen: () => BVPlus.alertLog.fresh() && set("alertsSeenAt", Date.now()),
+    onUpdate: (fn) => watchers.push(fn),
+  };
+  // First run: what's already there isn't news.
+  onStart(() => settings.alertsSeenAt || set("alertsSeenAt", Date.now()));
 
   const soundName = (v) => SOUNDS.find((s) => s.value === v)?.label || v;
 
@@ -38,25 +50,29 @@
     );
   }
 
-  bottom.push(() => {
+  addRow("alerts", () => {
     const list = el("ul", { className: "bvplus-alert-log" });
     const empty = el("div", { className: "bvplus-alert-empty", textContent: "No alerts yet." });
     const clear = el("button", { type: "button", className: "bvplus-link-button", textContent: "Clear" });
     clear.addEventListener("click", () => ext.storage.local.set({ alertLog: [] }));
 
     const render = (log = []) => {
-      list.replaceChildren(...log.map(entry));
-      empty.hidden = log.length > 0;
-      clear.hidden = log.length === 0;
+      latest = log || [];
+      watchers.forEach((fn) => fn());
+      list.replaceChildren(...latest.map(entry));
+      empty.hidden = latest.length > 0;
+      clear.hidden = latest.length === 0;
     };
     ext.storage.local.get("alertLog").then(({ alertLog }) => render(alertLog), () => render());
     ext.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes.alertLog) render(changes.alertLog.newValue);
     });
 
-    return [
-      el("div", { className: "bvplus-heading", textContent: "Recent alerts" }),
-      el("div", { className: "bvplus-alerts" }, empty, list, clear),
-    ];
-  });
+    return el(
+      "div",
+      { className: "bvplus-recent" },
+      el("div", { className: "bvplus-setting-label", textContent: "Recent alerts" }),
+      el("div", { className: "bvplus-alerts" }, empty, list, clear)
+    );
+  }, 90);
 })();

@@ -313,13 +313,13 @@
   for (const k of ["priceSource", "priceCurrency"]) onChange(k, () => (priceError = ""));
 
   addRow(
-    "settings",
+    "money",
     () =>
       switchRow(
         KEY,
         "Values on hover",
-        "Point at a coin amount (your wallet and stats, rains, tips and bets in chat, the bet feed) to see it in your currency. The currency and price source are under Convert Comparison."
+        { short: "Point at a coin amount to see its value.", full: "Point at a coin amount (your wallet and stats, rains, tips and bets in chat, the bet feed) to see it in your currency. Currency and Price source are below." }
       ),
-    69
+    20
   );
 })();
