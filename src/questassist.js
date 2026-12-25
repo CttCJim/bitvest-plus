@@ -67,7 +67,8 @@
   // match: the quest's name. plan(left, coin, o): what to set, for `left`
   // more; o = { choice, rows, purple, bet } (the recipe's own choice if it has
   // `choices`, the Custom rows setting, the purple rows as they are now, and
-  // the bet size picked for a `betSize` recipe).
+  // the bet size picked for a `betSize` recipe), and `also`: what is left of
+  // the recipe's `partner` quest if one run is to do both.
   // A plan may come back as { unavailable: why } instead. `order`: lower runs first in
   // Run all, so a stricter goal (whose hits also count for a looser one) goes
   // first and the looser one has less left by its turn.
@@ -333,6 +334,59 @@
     };
   }
 
+  // Plinko plays and Bits dropped. Teal pays back 98.28% (the best default
+  // row, Orange, is only 0.01% better) and swings least by far. A bit costs one
+  // bet, so the cost follows the bits: plays alone go 1 bit each, bits alone
+  // go up to 32 a play. With both open (o.also: what's left of the other one),
+  // the bits are spread over the plays to finish both with no bit wasted: 430
+  // bits in 369 plays is 61 plays of 2 bits, then 308 of 1.
+  const PLINKO_MAX = 32;
+  const PLINKO_LOSS = 0.0172;
+  function plinkoPlan(kind, left, c, o) {
+    const plays = kind === "plays" ? left : o.also;
+    const bits = kind === "bits" ? left : o.also;
+    const per = (n) => s(n, "bit");
+    let runs; // [bits a play, plays]
+    let covers = null;
+    if (!o.also) {
+      const drops = kind === "bits" ? Math.min(PLINKO_MAX, bits) : 1;
+      runs = [[drops, kind === "bits" ? Math.ceil(bits / drops) : plays]];
+    } else if (bits < plays) {
+      // The bits run out first: 1 a play, up to the end of this quest.
+      runs = [[1, left]];
+      covers = kind === "plays" ? `this also finishes "Bits dropped" (${fmt(bits)} to go)` : `these also count as ${s(bits, "play")} for "Plinko plays"`;
+    } else if (bits > plays * PLINKO_MAX) {
+      runs = [[PLINKO_MAX, kind === "plays" ? plays : Math.ceil(bits / PLINKO_MAX)]];
+      covers = kind === "plays" ? `this also drops ${fmt(plays * PLINKO_MAX)} of the ${fmt(bits)} bits left for "Bits dropped"` : `this also finishes "Plinko plays" (${fmt(plays)} to go)`;
+    } else {
+      const base = Math.floor(bits / plays);
+      const extra = bits % plays;
+      runs = extra ? [[base + 1, extra], [base, plays - extra]] : [[base, plays]];
+      covers = `this also finishes "${kind === "plays" ? "Bits dropped" : "Plinko plays"}" (${fmt(o.also)} to go), with no extra bits`;
+    }
+    const total = runs.reduce((sum, [b, n]) => sum + b * n, 0);
+    const autos = runs.map(([b, n]) => ({ row: "teal", bits: b, games: n }));
+    const more = autos.slice(1).map((auto) => ({ auto, wait: 1000 }));
+    // Bits shown rounded ("1.20K") may leave a few over after an exact run.
+    if (kind === "bits" && o.also && o.round) {
+      const b = Math.min(PLINKO_MAX, o.round);
+      more.push({ auto: { row: "teal", bits: b, games: Math.ceil(o.round / b) }, wait: LAG_MS });
+    }
+    return {
+      game: "bitdrop",
+      lines: [
+        `Game: Plinko, in ${c.label}`,
+        `Bet: ${c.betText} a bit, ${runs.map(([b, n]) => (runs.length > 1 ? `${per(b)} a play for ${s(n, "play")}` : `${per(b)} a play`)).join(", then ")}`,
+        "Row: Teal, the steadiest by far (98.28% payback, and it never pays less than 0.4x)",
+        `Auto-Bet stops after ${s(runs.reduce((sum, [, n]) => sum + n, 0), "play")} (${s(total, "bit").replace(/^\d+/, fmt(total))})`,
+        ...(covers ? [`Covers: ${covers}`] : []),
+        `Cost: about ${c.many(fmt(total * PLINKO_LOSS))} on average, 1.7% of what's bet`,
+      ],
+      auto: autos[0],
+      more,
+    };
+  }
+
   const RECIPES = [
     {
       // Stricter goals first: a 25x win also counts as a winning bet.
@@ -516,24 +570,21 @@
     },
 
     // ------------------------------------------------------------ Plinko
+    // Partners: with both open, one run does both (see plinkoPlan). Plays
+    // goes first in Run all, as its bits count for Bits dropped too.
+    {
+      name: "Plinko plays",
+      match: /^plinko plays$/i,
+      order: 35,
+      partner: "Bits dropped",
+      plan: (left, c, o) => plinkoPlan("plays", left, c, o),
+    },
     {
       name: "Bits dropped",
       match: /^bits dropped$/i,
       order: 40,
-      plan: (left, c) => {
-        const drops = Math.min(32, left);
-        const plays = Math.ceil(left / drops);
-        return {
-          game: "bitdrop",
-          lines: [
-            `Game: Plinko, in ${c.label}`,
-            `Bet: ${c.betText} a bit, ${drops} bit${drops === 1 ? "" : "s"} a play (${c.many(drops)} a play)`,
-            "Row: Teal, the steadiest by far (it never pays less than 0.4x)",
-            `Auto-Bet stops after ${s(plays, "play")} (${(plays * drops).toLocaleString("en-US")} bits)`,
-          ],
-          auto: { row: "teal", bits: drops, games: plays },
-        };
-      },
+      partner: "Plinko plays",
+      plan: (left, c, o) => plinkoPlan("bits", left, c, o),
     },
     ...[
       [50, 10, 0.00418, 0.00052, "0.42%", "0.05%"],
@@ -965,6 +1016,30 @@
     return test();
   }
 
+  // While a game is still playing out (the last draw after our Stop, say),
+  // Bitvest silently ignores a new game, coin, board or Start. So each step
+  // asks again until it has taken, or `until` has passed.
+  const BUSY_MS = 10 * 1000;
+  async function keepTrying(until, act, ok) {
+    for (;;) {
+      act();
+      if (await waitFor(ok, 500)) return true;
+      if (Date.now() >= until) return false;
+    }
+  }
+  // The same for a board that throws when it didn't take the setup.
+  const notTaken = (message) => Object.assign(new Error(message), { retry: true });
+  async function untilTaken(until, set) {
+    for (;;) {
+      try {
+        return await set();
+      } catch (err) {
+        if (!err.retry || Date.now() >= until) throw err;
+        await sleep(500);
+      }
+    }
+  }
+
   function setValue(id, value, events = ["input", "change"]) {
     const node = $id(id);
     if (!node) throw new Error(`Bitvest's ${id} control is missing.`);
@@ -1012,7 +1087,7 @@
     const ok =
       mode.classList.contains("selected") &&
       (k.mode === "tb" ? !!keno.querySelector(".top-half.marked") : keno.querySelectorAll(".keno-cell.marked").length === k.spots);
-    if (!ok) throw new Error("Bitvest's Keno board didn't take the setup, so nothing was started.");
+    if (!ok) throw notTaken("Bitvest's Keno board didn't take the setup, so nothing was started.");
   }
 
   // Roulette's board: Clear empties it; picking the "1" chip and clicking a
@@ -1023,7 +1098,7 @@
   // .roulette_bet, and only spins when it matches the board.
   async function setRoulette(board, coin) {
     const game = document.querySelector(".game.roulette");
-    const fail = () => new Error("Bitvest's Roulette board didn't take the chips, so nothing was started.");
+    const fail = () => notTaken("Bitvest's Roulette board didn't take the chips, so nothing was started.");
     const clear = game?.querySelector(".clear");
     const one = game?.querySelector('.chips .chip[data-int="1"]');
     const spots = Object.keys(board).map((k) => [k, [...game.querySelectorAll(".board [data-target]")].find((e) => String(e.dataset.target) === k)]);
@@ -1129,20 +1204,17 @@
     if (!(coin in COINS)) throw new Error("Quest assist only bets TOK or BTC.");
     if (plan.unavailable) throw new Error(plan.unavailable);
     if (autoRunning()) throw new Error("An Auto-Bet is already running. Stop it first.");
-    if (activeGame() !== plan.game) {
-      setValue("auto-game-select", plan.game, ["change"]);
-      if (!(await waitFor(() => activeGame() === plan.game))) throw new Error(`Bitvest didn't switch to ${GAME_NAMES[plan.game] || plan.game}.`);
-    }
+    const until = Date.now() + BUSY_MS;
+    const onGame = () => activeGame() === plan.game;
+    if (!onGame() && !(await keepTrying(until, () => setValue("auto-game-select", plan.game, ["change"]), onGame)))
+      throw new Error(`Bitvest didn't switch to ${GAME_NAMES[plan.game] || plan.game}, so nothing was started.`);
     const name = COINS[coin].label;
     // The picker alone could just be showing what we put in it. Bitvest names
     // the coin it will really bet in a class on <body>, so check that too: a
     // "1" meant as 1 TOK must never go in as 1 BTC.
     const onCoin = () => $id("auto-currency-select")?.value === coin && document.body.classList.contains(coin);
-    if (!onCoin()) {
-      setValue("auto-currency-select", coin, ["change"]);
-      await waitFor(onCoin);
-    }
-    if (!onCoin()) throw new Error(`Bitvest didn't switch to ${name}, so nothing was started.`);
+    if (!onCoin() && !(await keepTrying(until, () => setValue("auto-currency-select", coin, ["change"]), onCoin)))
+      throw new Error(`Bitvest didn't switch to ${name}, so nothing was started.`);
     let restore = null;
     try {
       if (plan.custom) {
@@ -1153,8 +1225,8 @@
           await setRow(plan.custom.game, plan.custom.values);
         }
       }
-      if (plan.keno) await setKeno(plan.keno);
-      if (plan.roulette) await setRoulette(plan.roulette, coin);
+      if (plan.keno) await untilTaken(until, () => setKeno(plan.keno));
+      if (plan.roulette) await untilTaken(until, () => setRoulette(plan.roulette, coin));
       if (plan.mines) await setMines(plan.mines, bet);
       // Blackjack's own Auto-Bet options: no insurance, flat bets.
       if (plan.game === "blackjack")
@@ -1167,15 +1239,15 @@
       if (plan.mines && minesNow().open) throw minesOpenError();
       // Last look before betting: the chosen currency and bet, the right
       // game and row, nothing else running.
-      if (
-        !onCoin() ||
-        $id("auto-start").value !== bet ||
-        activeGame() !== plan.game ||
-        (plan.auto.row && $id("auto-row").value !== plan.auto.row) ||
-        (plan.mines && (!minesReady(plan.mines) || $id("auto-row").value !== $id("mines-row").value)) ||
-        (plan.custom && !sameRow(readRow(plan.custom.game), plan.custom.values)) ||
-        autoRunning()
-      )
+      const ready = () =>
+        onCoin() &&
+        $id("auto-start").value === bet &&
+        onGame() &&
+        (!plan.auto.row || $id("auto-row").value === plan.auto.row) &&
+        (!plan.mines || (minesReady(plan.mines) && $id("auto-row").value === $id("mines-row").value)) &&
+        (!plan.custom || sameRow(readRow(plan.custom.game), plan.custom.values)) &&
+        !autoRunning();
+      if (!ready())
         throw new Error("Something changed while setting up, so nothing was started.");
       if (!wanted()) throw new Error("Aborted, so nothing was started.");
       // So that afterwards it says why this run stopped, not an earlier one.
@@ -1183,8 +1255,11 @@
       $id("auto-start-button").click();
       const whyNot = () => ($id("auto-stop-reason")?.textContent || "").trim();
       let started = await waitFor(autoRunning, 2000);
-      // Mines can ask for another press while it's still loading.
-      for (let i = 0; plan.mines && !started && i < 3 && /press start again in a moment/i.test(whyNot()) && minesReady(plan.mines); i++) {
+      // Press again if Bitvest ignored it (it gives no reason while a game is
+      // still playing out) or, on Mines, asked for another press; each time
+      // only with everything still as set. Blackjack starts its own way.
+      const again = () => (whyNot() ? !!plan.mines && /press start again in a moment/i.test(whyNot()) : plan.game !== "blackjack");
+      while (!started && again() && Date.now() < until + 4000 && wanted() && ready()) {
         $id("auto-start-button").click();
         started = await waitFor(autoRunning, 2000);
       }
@@ -1213,6 +1288,77 @@
         feature: "Quest assist",
       });
     }
+  }
+
+  // ------------------------------------------------------- running total
+
+  // Profit and loss of the current run (all of them, in Run all), shown under
+  // the quest list. It counts your bets from Bitvest's own bet feed, as the
+  // Session tracker does, in the games and coins this run bets: { since: the
+  // newest bet id per game before it, plays: Set of "game:coin", coins:
+  // { tok: { bets, wagered, profit } }, live }. It stays up after the run,
+  // until the next one starts.
+  const TALLY_GRACE_MS = 5000; // the last bets can reach the feed a bit late
+  const FEED_COIN = { tokens: "tok", bitcoins: "btc" };
+  const feedGame = (game) => (game === "bitdrop" ? "plinko" : game); // the one Bitvest's feed names differently
+  let tally = null;
+  function tallyStart() {
+    // Bets already in the feed are reported as we ask, so ask first.
+    document.dispatchEvent(new CustomEvent("bvplus:bets-watch"));
+    tally = { since: B.bets.baseline(), plays: new Set(), coins: {}, live: true, open: true };
+    paintTally();
+  }
+  function tallyEnd() {
+    const mine = tally;
+    if (!mine) return;
+    mine.live = false;
+    paintTally();
+    setTimeout(() => {
+      document.dispatchEvent(new CustomEvent("bvplus:bets-watch"));
+      mine.open = false;
+    }, TALLY_GRACE_MS);
+  }
+  document.addEventListener("bvplus:bets", (e) => {
+    if (!tally?.open) return;
+    let bets = [];
+    try {
+      bets = JSON.parse(e.detail);
+    } catch {}
+    for (const b of bets) {
+      if (!tally.plays.has(`${b.game}:${b.coin}`) || Number(b.id) <= (tally.since[b.game] || 0)) continue;
+      const c = (tally.coins[b.coin] ??= { bets: 0, wagered: 0, profit: 0 });
+      c.bets += 1;
+      c.wagered += b.bet;
+      c.profit += b.payout - b.bet;
+    }
+    paintTally();
+  });
+
+  function paintTally() {
+    let line = document.querySelector(".bvplus-tally");
+    const table = document.querySelector('.quest-section tr[class*="quest-"]')?.closest("table");
+    const coins = Object.entries(tally?.coins || {});
+    if (!settings[KEY] || !table || !tally || (!tally.live && !coins.length)) {
+      line?.remove();
+      return;
+    }
+    if (!line) line = el("div", { className: "bvplus-tally" });
+    if (table.nextElementSibling !== line) table.after(line);
+    const amount = (coin, v, signed) =>
+      coin === "tok" ? `${B.bets.tokAmount(v, signed)} TOK` : `${B.bets.coinAmount(v, signed)} ${coin.toUpperCase()}`;
+    const rows = coins.map(([coin, c]) => ({
+      kind: B.bets.plClass(Math.abs(c.profit) < 5e-11 ? 0 : c.profit), // not a rounding crumb
+      profit: amount(coin, Math.abs(c.profit) < 5e-11 ? 0 : c.profit, true),
+      rest: ` (${s(c.bets, "bet").replace(/^\d+/, fmt(c.bets))}, ${amount(coin, c.wagered)} wagered)`,
+    }));
+    // The quest panel is watched for changes, so only touch what changed.
+    const key = JSON.stringify([tally.live, rows]);
+    if (line.dataset.shown === key) return;
+    line.dataset.shown = key;
+    line.replaceChildren(
+      el("b", { textContent: tally.live ? "Quest assist profit/loss so far: " : "Quest assist profit/loss, last run: " }),
+      ...(rows.length ? rows.map((r) => el("span", {}, el("b", { className: r.kind, textContent: r.profit }), r.rest)) : ["no bets yet"])
+    );
   }
 
   // ------------------------------------------------------------ our run
@@ -1295,6 +1441,7 @@
   // Starts one quest's plan and resolves once it ends: true if done, false if
   // it stopped short, "aborted" if you pressed Abort.
   async function runQuest(quest, name, plan, coin) {
+    tally?.plays.add(`${feedGame(plan.game)}:${FEED_COIN[plan.coin || coin]}`);
     const restore = await startPlan(plan, coin);
     return new Promise((resolve) => {
       run = { quest, name, plan, coin, more: [...(plan.more || [])], resolve, restore };
@@ -1327,10 +1474,11 @@
   }
 
   // What a plan is worked out from, besides the quest and coin.
-  const context = (choice, bet, round) => ({
+  const context = (choice, bet, round, also) => ({
     choice: choice ?? null,
     bet: bet ?? null,
     round: round || 0,
+    also: also || 0,
     rows: settings.questAssistRows === "default" ? "default" : "custom",
     purple: { slot: readRow("slot"), bitdrop: readRow("bitdrop"), bitspin: readRow("bitspin") },
   });
@@ -1350,8 +1498,9 @@
 
   // One recipe's setup as a list, with its own choice (if it has one), kept
   // in step with the coin picker. left: a number, or a function giving one;
-  // round: how far off it may be (see rounding).
-  function planView(recipe, left, coin, round = 0) {
+  // round: how far off it may be (see rounding); also: gives what's left of
+  // its partner quest, if that's to be done along with it.
+  function planView(recipe, left, coin, round = 0, also = () => 0) {
     const list = el("ul", { className: "bvplus-assist-list" });
     let choice = null;
     let choiceRow = null;
@@ -1378,7 +1527,7 @@
       choiceRow = choiceRow ? el("div", {}, choiceRow, row) : row;
     }
     const betNow = () => (bet ? Math.max(1, Math.floor(Number(bet.value) || 1)) : null);
-    const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow(), round));
+    const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow(), round, also()));
     const fill = () => {
       if (bet) {
         if (!betEdited) bet.value = String(niceBet(leftNow(), recipe.betParts));
@@ -1414,6 +1563,12 @@
   const questLeft = (quest) => remaining(questValue(quest));
   const questRound = (quest) => rounding(questValue(quest));
 
+  // What's left of a recipe's partner among these quests, or 0.
+  const partnerLeft = (recipe, quests) => {
+    const other = recipe.partner && quests.find((q) => q.recipe.name === recipe.partner);
+    return (other && questLeft(other.quest)) || 0;
+  };
+
   // Run all: one popup for every quest Quest assist can do, each with a
   // tick box; then they run one after another, stricter goals first. Each
   // quest's progress is read again just before its turn, so what an earlier
@@ -1422,10 +1577,11 @@
   function openRunAll() {
     const list = runnable();
     const pick = coinPick();
+    const boxes = new Map(list.map((q) => [q, el("input", { type: "checkbox", checked: true })]));
     const items = list.map((q) => {
-      const box = el("input", { type: "checkbox", checked: true });
+      const box = boxes.get(q);
       const left = questLeft(q.quest) || 0;
-      const view = planView(q.recipe, left, pick, questRound(q.quest));
+      const view = planView(q.recipe, left, pick, questRound(q.quest), () => partnerLeft(q.recipe, list.filter((x) => boxes.get(x).checked)));
       return {
         q,
         box,
@@ -1433,6 +1589,8 @@
         node: el("div", { className: "bvplus-runall-item" }, el("label", {}, box, ` ${q.name} (${fmt(left)} to go)`), view.list, view.choiceRow || "", view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : ""),
       };
     });
+    // Unticking one of a pair changes the other's setup.
+    for (const i of items) if (i.q.recipe.partner) i.box.addEventListener("change", () => items.forEach((x) => x.view.fill()));
     B.modal({
       title: "Quest assist: run all",
       body: el(
@@ -1480,6 +1638,7 @@
 
   async function runSeries(list, coin) {
     series = true;
+    tallyStart();
     paint();
     let done = 0;
     // Not there any more, or done along the way.
@@ -1493,7 +1652,7 @@
         const left = questLeft(q.quest);
         if (!left) continue;
         await waitFor(() => !autoRunning(), 5000); // the last one's Stop takes a moment
-        const ok = await runQuest(q.quest, q.name, q.recipe.plan(left, COINS[coin], context(q.choice, q.bet, questRound(q.quest))), coin);
+        const ok = await runQuest(q.quest, q.name, q.recipe.plan(left, COINS[coin], context(q.choice, q.bet, questRound(q.quest), partnerLeft(q.recipe, list.slice(i + 1).filter((x) => !over(x))))), coin);
         if (ok === "aborted") {
           const next = list.slice(i + 1).find((x) => !over(x));
           if (next && (await askContinue(q.name, next.name))) continue;
@@ -1507,6 +1666,7 @@
       B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
     } finally {
       series = false;
+      tallyEnd();
       paint();
     }
   }
@@ -1515,10 +1675,13 @@
 
   // Runs one plan by itself; whatever stops it from starting goes in a popup.
   async function startOne(quest, name, plan, coin) {
+    tallyStart();
     try {
       await runQuest(quest, name, plan, coin);
     } catch (err) {
       B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
+    } finally {
+      tallyEnd();
     }
   }
 
@@ -1531,7 +1694,7 @@
     const left = questLeft(quest);
     if (!left) return;
     const pick = coinPick();
-    const view = planView(recipe, left, pick, questRound(quest));
+    const view = planView(recipe, left, pick, questRound(quest), () => partnerLeft(recipe, runnable()));
     const body = el(
       "div",
       {},
@@ -1658,6 +1821,7 @@
   // all button above them when there are two or more.
   function paint() {
     paintRunAll();
+    paintTally();
     for (const row of document.querySelectorAll('.quest-section tr[class*="quest-"]')) {
       const quest = /\bquest-(\d)\b/.exec(row.className)?.[1];
       const nameCell = quest && row.querySelector(`.quest-${quest}-name`);

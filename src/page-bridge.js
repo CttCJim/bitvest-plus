@@ -151,8 +151,8 @@
     if (bets.length) document.dispatchEvent(new CustomEvent("bvplus:bets", { detail: JSON.stringify(bets) }));
   }
   document.addEventListener("bvplus:bets-watch", () => {
+    reportBets(); // asked again: anything new, without waiting for the next look
     if (betsTimer) return;
-    reportBets();
     betsTimer = setInterval(reportBets, 1000);
   });
   // The current newest bet id per game, so a new session starts after them.

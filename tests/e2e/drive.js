@@ -99,11 +99,18 @@ function finish(print = true) {
   const notes = async () => (await ev(ss, "__alerts.map(a => a.id)")) || [];
   const clearNotes = () => ev(ss, "__alerts.length = 0");
 
-  for (let i = 0; i < 40 && !(await P("!!document.querySelector('[data-tab=bvplus]')")); i++) await sleep(250);
+  const injected = async () => { for (let i = 0; i < 24; i++) { if (await P("!!document.querySelector('[data-tab=bvplus]')")) return true; await sleep(250); } return false; };
+  // On a busy computer the page can open before the extension is ready, and
+  // then never gets it: one reload settles that.
+  if (!(await injected())) {
+    results.push("      page opened before the extension: reloaded once");
+    await send("Page.reload", {}, ps);
+    await injected();
+  }
   check("Plus tab injected", await P("!!document.querySelector('[data-tab=bvplus]')"));
 
-  // PART=hover, quests and quests2 run only their own checks (run.sh starts all parts).
-  if (["hover", "quests", "quests2"].includes(process.env.PART)) {
+  // PART=hover and quests to quests4 run only their own checks (run.sh starts all parts).
+  if (/^(hover|quests\d?)$/.test(process.env.PART)) {
     await require(process.env.PART === "hover" ? "./hover.js" : "./quests.js")({ P, ev, ss, ps, send, check, sleep, clearNotes });
     finish();
   }

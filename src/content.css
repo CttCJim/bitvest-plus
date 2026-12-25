@@ -954,6 +954,21 @@ body.light .bvplus-session-pop {
   margin: 4px 0;
   text-align: right;
 }
+/* Quest assist's running profit and loss, under the quest list. */
+.bvplus-tally {
+  padding: 8px 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+.bvplus-tally > span {
+  display: block;
+}
+.bvplus-tally .bvplus-pl-up {
+  color: #2ecc71;
+}
+.bvplus-tally .bvplus-pl-down {
+  color: #ff6b5b;
+}
 .bvplus-runall-button {
   margin: 0;
 }

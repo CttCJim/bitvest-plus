@@ -284,18 +284,23 @@
   window.autoStarts = [];
   window.autoStops = 0;
   const $$ = (id) => document.getElementById(id);
+  // mock.busyFor(ms): a game still playing out. Like Bitvest, everything that
+  // would change the setup or start is then ignored, without a word.
+  const busy = () => Date.now() < (window.mockBusyUntil || 0);
   $$("auto-game-select").addEventListener("change", (e) => {
+    if (busy()) { e.target.value = document.querySelector(".game.active")?.dataset.game || ""; return; }
     const g = e.target.value;
     setTimeout(() => document.querySelectorAll(".game").forEach((x) => x.classList.toggle("active", x.dataset.game === g)), 150);
   });
   $$("auto-currency-select").addEventListener("change", (e) => {
     const want = e.target.value;
     e.target.value = window.mockCurrency || "bitcoins"; // Bitvest shows the current coin until it has switched
-    if (!window.mockCurrencyLocked) setTimeout(() => { window.mockCurrency = want; mock.paintCoin(); $$("auto-currency-select").value = want; }, 100);
+    if (!window.mockCurrencyLocked && !busy()) setTimeout(() => { window.mockCurrency = want; mock.paintCoin(); $$("auto-currency-select").value = want; }, 100);
   });
   $$("auto-start-button").addEventListener("click", () => {
     const b = $$("auto-start-button");
     if (b.disabled) return;
+    if (busy()) { window.busyStarts = (window.busyStarts || 0) + 1; return; }
     if (document.querySelector(".game.active")?.dataset.game === "mines" && !mockMines.autoReady()) return;
     const v = (id) => $$(id).value;
     autoStarts.push({
@@ -376,7 +381,7 @@
   half("top", 1); half("bottom", 41);
   const clearKeno = () => { document.querySelectorAll(".keno-cell, .top-half, .bottom-half").forEach((x) => x.classList.remove("marked")); };
   document.querySelectorAll(".keno-mode-select").forEach((b) => b.addEventListener("click", () => {
-    if (window.mockKenoStuck) return;
+    if (window.mockKenoStuck || busy()) return;
     document.querySelectorAll(".keno-mode-select").forEach((x) => x.classList.toggle("selected", x === b));
     clearKeno();
   }));
@@ -485,6 +490,7 @@
       document.querySelector(".quest-time-break").textContent = text;
     },
     autoFinish: () => autoEnd(),
+    busyFor(ms) { window.mockBusyUntil = Date.now() + ms; },
     // Ends the way Bitvest does at Games to play or Stop after wins: it says so.
     autoReach: () => { $$("auto-stop-reason").textContent = "Auto-Bet stopped: " + ($$("auto-games").value ? "game count" : "number of wins") + " reached."; autoEnd(); },
     row: (g) => [...document.querySelectorAll(`.game.${g} input.prize`)].map((i) => Number(i.value)),

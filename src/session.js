@@ -73,6 +73,9 @@
     return max;
   }
 
+  // Also for Quest assist's running total.
+  BVPlus.bets = { baseline, tokAmount, coinAmount, plClass };
+
   const send = (op, extra = {}) => ext.runtime.sendMessage({ type: "session", op, ...extra }).catch(() => {});
   const start = () => send("start", { baseline: baseline() });
   const stop = () => send("stop");

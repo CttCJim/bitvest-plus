@@ -3,31 +3,26 @@
 # bitvest.io at a local stand-in page (mock.html) and drives it over CDP.
 # Needs Node 22+, openssl and Microsoft Edge. Run from anywhere:
 #   bash tests/e2e/run.sh              all parts, side by side, each in its own browser
-#   PART=main|hover|quests|quests2 bash ...    just one of them
+#   PART=main|hover|quests|quests2|quests3|quests4 bash ...    just one of them
 set -u
+PARTS="hover quests quests2 quests3 quests4"
 if [ -z "${PART:-}" ]; then
-  HOVER_LOG="$(mktemp)" QUESTS_LOG="$(mktemp)" QUESTS2_LOG="$(mktemp)"
+  LOGS="$(mktemp -d)"
   # The certificate is made first, so the parts don't all try to.
   PART=cert bash "$0"
-  PART=hover bash "$0" >"$HOVER_LOG" 2>&1 & HOVER=$!
-  PART=quests bash "$0" >"$QUESTS_LOG" 2>&1 & QUESTS=$!
-  PART=quests2 bash "$0" >"$QUESTS2_LOG" 2>&1 & QUESTS2=$!
-  PART=main bash "$0"; A=$?
-  wait "$HOVER"; B=$?
-  wait "$QUESTS"; C=$?
-  wait "$QUESTS2"; D=$?
-  echo "--- values on hover"
-  cat "$HOVER_LOG"; rm -f "$HOVER_LOG"
-  echo "--- quest assist"
-  cat "$QUESTS_LOG"; rm -f "$QUESTS_LOG"
-  echo "--- quest assist, second half"
-  cat "$QUESTS2_LOG"; rm -f "$QUESTS2_LOG"
-  exit $((A || B || C || D))
+  PIDS=()
+  for p in $PARTS; do PART=$p bash "$0" >"$LOGS/$p" 2>&1 & PIDS+=($!); done
+  PART=main bash "$0"; FAILED=$?
+  for pid in "${PIDS[@]}"; do wait "$pid" || FAILED=1; done
+  for p in $PARTS; do echo "--- $p"; cat "$LOGS/$p"; done
+  exit $FAILED
 fi
 export PART WEB_PORT=8443 CDP_PORT=9334
 [ "$PART" = hover ] && WEB_PORT=8444 CDP_PORT=9335
 [ "$PART" = quests ] && WEB_PORT=8445 CDP_PORT=9336
 [ "$PART" = quests2 ] && WEB_PORT=8446 CDP_PORT=9337
+[ "$PART" = quests3 ] && WEB_PORT=8447 CDP_PORT=9338
+[ "$PART" = quests4 ] && WEB_PORT=8448 CDP_PORT=9339
 HERE="$(cd "$(dirname "$0")" && pwd)"
 EXT="$(cd "$HERE/../.." && pwd)"
 EDGE="${EDGE:-/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe}"

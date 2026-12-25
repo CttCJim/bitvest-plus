@@ -1,4 +1,4 @@
-// Quest assist: run by drive.js when PART=quests or PART=quests2, the two halves
+// Quest assist: run by drive.js when PART=quests to quests4, its four parts
 // (each in its own browser, so they run beside the rest).
 module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   const pms = () => P("chatCommands.filter(c => c.startsWith('/pm '))");
@@ -21,12 +21,15 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
     return text;
   };
   const abortBtns = () => P("document.querySelectorAll('.bvplus-abort').length");
+  const waitModal = async () => { for (let i = 0; i < 90 && !(await modalText()); i++) await sleep(150); };
   const waitStarts = async (n) => { for (let i = 0; i < 60 && (await autoStartsNow()).length < n; i++) await sleep(150); await sleep(200); };
+  const SLOT_PURPLE = [20, 20, 20, 20, 20, 20, 20, 20, 20, 21, 21, 21, 25, 25, 25, 25, 25, 25, 25, 25, 25, 24, 25, 25];
   let text, st;
   // The headless page counts as focused; show its alerts all the same.
   await ev(ss, "chrome.storage.local.set({ alertWhenFocused: true }).then(() => true)");
   await sleep(300);
-  if (process.env.PART === "quests2") return second();
+  const part = { quests2: second, quests3: third, quests4: fourth }[process.env.PART];
+  if (part) return part();
 
   await P(`mock.setQuestList([["Winning bets on Dice", "12 / 42", "incomplete"], ["Roll a 2 or lower on Dice", "0 / 5", "incomplete"], ["Satoshis bet", "0 / 8862", "incomplete"], ["Win at 9x or higher on Foo", "0 / 9", "incomplete"], ["Roll a 98 or higher on Dice", "3 / 3", "complete"]]); true`);
   await sleep(300);
@@ -90,7 +93,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(150);
   await P("(() => { const s = document.querySelector('.bvplus-modal-box .bvplus-assist-coin'); s.value = 'tokens'; s.dispatchEvent(new Event('change')); return true })()");
   await modalBtn(".bvplus-modal-ok");
-  await sleep(3800);
+  await waitModal();
   check("refuses to start if Bitvest won't switch to the chosen currency", (await autoStartsNow()).length === 2 && /didn't switch to TOK/.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-ok");
   await P("window.mockCurrencyLocked = false; true");
@@ -170,7 +173,6 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await modalBtn(".bvplus-modal-ok");
   // Other games: purple rows, Keno boards, Plinko drops, Blackjack.
   const SLOT_50X = [0, 50, 70, 50, 50, 55, 0, 0, 0, 0, 50, 50, 50, 50, 50, 0, 0, 0, 0, 0, 0, 50, 50, 50];
-  const SLOT_PURPLE = [20, 20, 20, 20, 20, 20, 20, 20, 20, 21, 21, 21, 25, 25, 25, 25, 25, 25, 25, 25, 25, 24, 25, 25];
   const mySlotRow = await P("mock.row('slot')");
   await P(`mock.setQuestList([["Hit 50x or higher on Slots", "3 / 11", "incomplete"], ["Win 3+ of a kind payouts on Slots", "0 / 132", "incomplete"], ["Bits dropped", "0 / 430", "incomplete"], ["Winning bets on Keno", "5 / 25", "incomplete"], ["Hit 7x or higher on Bit Spin", "0 / 4", "incomplete"]]); true`);
   await sleep(400);
@@ -216,7 +218,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(150);
   await P("(() => { const s = document.querySelector('.bvplus-modal-box .bvplus-assist-choice'); s.value = 'fast'; s.dispatchEvent(new Event('change')); return true })()"); // the board is still set for Top/Bottom
   await modalBtn(".bvplus-modal-ok");
-  await sleep(1500);
+  await waitModal();
   check("refuses if the Keno board doesn't take the setup", (await autoStartsNow()).length === n0 && /Keno board didn't take/.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-ok");
   await P("window.mockKenoStuck = false; window.mockRowInvalid = true; mock.setQuestState(1, 'incomplete'); true");
@@ -244,109 +246,6 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("mock.autoFinish(); true");
   await sleep(4200);
   await ev(ss, "chrome.storage.local.set({ questAssistRows: 'custom' }).then(() => true)");
-  // Abort, on its own and in Run all.
-  await P(`mock.setQuestList([["Hit 20x or higher on Slots", "26 / 100", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"], ["Games played", "0 / 9", "incomplete"]]); true`);
-  await sleep(400);
-  check("no Abort button while nothing runs", (await abortBtns()) === 0);
-  await startAssist(1);
-  st = await lastStart();
-  check("Slots 20x: default purple, stop after the 74 wins left", has(st, { game: "slot", row: "purple", bits: "1", purple: SLOT_PURPLE, win_def: "profit", wins: "74", games: "" }), JSON.stringify(st));
-  await sleep(200);
-  check("Abort shows next to Assisting…, only there", (await abortBtns()) === 1 && (await P("document.querySelector('.quest-1 .bvplus-assist').nextElementSibling?.className")) === "bvplus-abort red");
-  let stops = await P("autoStops");
-  await P("document.querySelector('.bvplus-abort').click(), true");
-  await sleep(1200);
-  check("Abort stops the Auto-Bet, puts your purple row back and asks nothing", (await P("autoStops")) === stops + 1 && (await assistBtns())[0] === "Assist" && (await abortBtns()) === 0 && (await modalText()) === null && JSON.stringify(await P("mock.row('slot')")) === JSON.stringify(mySlotRow), await modalText());
-  const runAllNow = async () => {
-    const n = (await autoStartsNow()).length;
-    await P("document.querySelector('.bvplus-runall-button').click(), true");
-    await sleep(200);
-    await modalBtn(".bvplus-modal-ok");
-    await waitStarts(n + 1);
-    return n;
-  };
-  let nAll = await runAllNow();
-  await P("document.querySelector('.bvplus-abort').click(), true");
-  for (let i = 0; i < 40 && !(await modalText()); i++) await sleep(150);
-  check("Run all: Abort stops at once, then asks about the next quest", /"Hit 20x or higher on Slots" is stopped.*next quest, "Winning bets on Dice"/.test(await modalText()) && !(await P("document.getElementById('auto-start-button').disabled")) && (await autoStartsNow()).length === nAll + 1, await modalText());
-  await modalBtn(".bvplus-modal-ok");
-  await waitStarts(nAll + 2);
-  check("…Next quest starts it", has(await lastStart(), { game: "dice", wins: "5" }) && (await autoStartsNow()).length === nAll + 2, JSON.stringify(await lastStart()));
-  await P("document.querySelector('.bvplus-abort').click(), true");
-  for (let i = 0; i < 40 && !(await modalText()); i++) await sleep(150);
-  await modalBtn(".bvplus-modal-cancel");
-  await sleep(1500);
-  check("…Abort all ends it", (await autoStartsNow()).length === nAll + 2 && (await modalText()) === null && (await P("!!document.querySelector('.bvplus-runall-button')")), await modalText());
-  // The picker says TOK but Bitvest is still on BTC.
-  await P("document.getElementById('auto-currency-select').value = 'tokens'; document.body.classList.replace('tokens', 'bitcoins'); window.mockCurrencyLocked = true; window.mockCurrency = 'tokens'; true");
-  await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
-  await sleep(150);
-  await modalBtn(".bvplus-modal-ok");
-  await sleep(3800);
-  check("refuses if the picker says TOK but Bitvest is still on BTC", (await autoStartsNow()).length === nAll + 2 && /didn't switch to TOK/.test(await modalText()), await modalText());
-  await modalBtn(".bvplus-modal-ok");
-  await P("window.mockCurrencyLocked = false; mock.paintCoin(); true");
-  // A short run's cost line has to add up: one lost bet is the likely worst.
-  await P(`mock.setQuestList([["Tokens won", "0 / 5000", "incomplete"], ["Tokens bet", "0 / 109620", "incomplete"]]); true`);
-  await sleep(400);
-  await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
-  await sleep(150);
-  await P("(() => { const b = document.querySelector('.bvplus-assist-bet'); b.value = '10000'; b.dispatchEvent(new Event('input')); return true })()");
-  check("a few big bets: 19 runs in 20 lose one bet or none", /88% chance of no losing bet.*each losing bet costs up to 10,000 TOK, and 19 runs in 20 cost 9,798 TOK or less/.test(await modalText()), await modalText());
-  await modalBtn(".bvplus-modal-cancel");
-  // The last bet covers just the remainder; a top-up follows only if the
-  // rounded numbers hid a bit more. None of it after a Stop or an Abort.
-  const startBig = async (bet) => {
-    const n = (await autoStartsNow()).length;
-    await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
-    await sleep(150);
-    await P(`(() => { const b = document.querySelector('.bvplus-assist-bet'); b.value = '${bet}'; b.dispatchEvent(new Event('input')); return true })()`);
-    const t = await modalText();
-    await modalBtn(".bvplus-modal-ok");
-    await sleep(300);
-    if (await btcWarning()) await modalBtn(".bvplus-modal-ok");
-    await waitStarts(n + 1);
-    return { n, t };
-  };
-  await P(`mock.setQuestList([["Satoshis bet", "0.93K / 109.62K", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"]]); true`);
-  await sleep(400);
-  let big = await startBig(10000);
-  check("the popup says so: 10 bets, then 8,690, and the rounding", /10 bets, then one last bet at 8,690 satoshis for the rest \(108,690 satoshis wagered\).*nearest 10 satoshis/s.test(big.t), big.t);
-  check("…10 full bets first", has(await lastStart(), { currency: "bitcoins", start: "0.00010000", games: "10", row: "high" }), JSON.stringify(await lastStart()));
-  await P("mock.autoReach(); true");
-  await waitStarts(big.n + 2);
-  check("…then one bet of just the remainder", has(await lastStart(), { game: "dice", currency: "bitcoins", chance: "98.8", start: "0.00008690", games: "1", row: "high" }), JSON.stringify(await lastStart()));
-  check("…still shown as running, with Abort", (await assistBtns())[0] === "Assisting…" && (await abortBtns()) === 1);
-  await P("mock.autoReach(); true");
-  await waitStarts(big.n + 3);
-  check("…and, still not complete, a top-up of what the rounding hid", has(await lastStart(), { start: "0.00000010", games: "1" }), JSON.stringify(await lastStart()));
-  await P("mock.autoReach(); mock.setQuestState(1, 'complete'); true");
-  await sleep(4000);
-  check("…then no more", (await autoStartsNow()).length === big.n + 3 && (await assistBtns())[0] === null);
-  await P("mock.setQuestState(1, 'incomplete'); true");
-  await sleep(400);
-  big = await startBig(10000);
-  await P("mock.autoReach(); mock.setQuestState(1, 'complete'); true");
-  await sleep(4000);
-  check("no last bet once the quest is complete", (await autoStartsNow()).length === big.n + 1);
-  await P("mock.setQuestState(1, 'incomplete'); true");
-  await sleep(400);
-  big = await startBig(10000);
-  await P("document.getElementById('auto-stop-button').click(), true");
-  await sleep(4500);
-  check("no last bet after you press Bitvest's Stop, even after an earlier run ended by itself", (await autoStartsNow()).length === big.n + 1 && (await assistBtns())[0] === "Assist", JSON.stringify(await assistBtns()));
-  big = await startBig(10000);
-  await P("mock.autoReach(); true");
-  await sleep(300);
-  await P("document.querySelector('.bvplus-abort').click(), true");
-  await sleep(4500);
-  check("no last bet after Abort, even between the two", (await autoStartsNow()).length === big.n + 1 && (await assistBtns())[0] === "Assist", JSON.stringify(await assistBtns()));
-  await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
-  await sleep(150);
-  await P("(() => { const b = document.querySelector('.bvplus-assist-bet'); b.value = '500000'; b.dispatchEvent(new Event('input')); return true })()");
-  check("a bet size over what's left is cut to it", /Bet: 108,690 satoshis a bet.*stops after 1 bet \(108,690/s.test(await modalText()), await modalText());
-  await modalBtn(".bvplus-modal-cancel");
-
   async function second() {
   await P(`mock.setQuestList([["Blackjack hands played", "10 / 50", "incomplete"], ["Mark 10 numbers in Keno", "0 / 79", "incomplete"], ["Natural Blackjacks", "0 / 8", "incomplete"]]); true`);
   await sleep(400);
@@ -364,14 +263,6 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   st = await lastStart();
   check("Mark 10 in Keno: Spot mode, 10 marked, Blue, 79 games", has(st, { game: "keno", row: "blue", games: "79", keno: { mode: "spot", marked: 10, top: false } }), JSON.stringify(st));
   await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
-  await sleep(900);
-  // 49 to go at 6.01% a bet: about 815 bets.
-  await P(`mock.setQuestList([["Hit 5x or higher on Keno", "0 / 49", "incomplete"]]); true`);
-  await sleep(400);
-  text = await startAssist(1);
-  st = await lastStart();
-  check("Hit 5x on Keno: 2 spots, Blue, stop after 49 wins, break-evens not wins", /2 spots marked, Blue.*stops after 49 wins.*about 815 bets/s.test(text) && has(st, { game: "keno", currency: "tokens", start: "1", row: "blue", win_def: "profit", even: "loss", wins: "49", games: "", keno: { mode: "spot", marked: 2, top: false } }), text + " " + JSON.stringify(st));
-  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
   await sleep(900);
   // Roulette: the board cleared, 1 chip on each spot, Start Bet = the board's total.
   await P(`mockRoulette.place("5", 10); mock.setQuestList([["Win straight 7, 17 or 27 bets on Roulette", "2 / 30", "incomplete"], ["Win red or black bets on Roulette", "0 / 40", "incomplete"]]); true`);
@@ -395,7 +286,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
   await sleep(150);
   await modalBtn(".bvplus-modal-ok");
-  await sleep(1200);
+  await waitModal();
   check("refuses if the board doesn't take the chips", (await autoStartsNow()).length === nR && /Roulette board didn't take the chips/.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-ok");
   await P("mockRoulette.stuck = false; mock.setQuestState(2, 'complete'); true");
@@ -730,5 +621,251 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await ev(ss, "chrome.storage.local.remove('questReported').then(() => true)");
   await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); true");
   await sleep(700);
+  }
+
+  async function third() {
+  const mySlotRow = await P("mock.row('slot')");
+  await P("window.mockCurrency = 'bitcoins'; mock.paintCoin(); true");
+  // Abort, on its own and in Run all.
+  await P(`mock.setQuestList([["Hit 20x or higher on Slots", "26 / 100", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"], ["Games played", "0 / 9", "incomplete"]]); true`);
+  await sleep(400);
+  check("no Abort button while nothing runs", (await abortBtns()) === 0);
+  await startAssist(1);
+  st = await lastStart();
+  check("Slots 20x: default purple, stop after the 74 wins left", has(st, { game: "slot", row: "purple", bits: "1", purple: SLOT_PURPLE, win_def: "profit", wins: "74", games: "" }), JSON.stringify(st));
+  await sleep(200);
+  check("Abort shows next to Assisting…, only there", (await abortBtns()) === 1 && (await P("document.querySelector('.quest-1 .bvplus-assist').nextElementSibling?.className")) === "bvplus-abort red");
+  let stops = await P("autoStops");
+  await P("document.querySelector('.bvplus-abort').click(), true");
+  await sleep(1200);
+  check("Abort stops the Auto-Bet, puts your purple row back and asks nothing", (await P("autoStops")) === stops + 1 && (await assistBtns())[0] === "Assist" && (await abortBtns()) === 0 && (await modalText()) === null && JSON.stringify(await P("mock.row('slot')")) === JSON.stringify(mySlotRow), await modalText());
+  const runAllNow = async () => {
+    const n = (await autoStartsNow()).length;
+    await P("document.querySelector('.bvplus-runall-button').click(), true");
+    await sleep(200);
+    await modalBtn(".bvplus-modal-ok");
+    await waitStarts(n + 1);
+    return n;
+  };
+  let nAll = await runAllNow();
+  await P("document.querySelector('.bvplus-abort').click(), true");
+  for (let i = 0; i < 40 && !(await modalText()); i++) await sleep(150);
+  check("Run all: Abort stops at once, then asks about the next quest", /"Hit 20x or higher on Slots" is stopped.*next quest, "Winning bets on Dice"/.test(await modalText()) && !(await P("document.getElementById('auto-start-button').disabled")) && (await autoStartsNow()).length === nAll + 1, await modalText());
+  await modalBtn(".bvplus-modal-ok");
+  await waitStarts(nAll + 2);
+  check("…Next quest starts it", has(await lastStart(), { game: "dice", wins: "5" }) && (await autoStartsNow()).length === nAll + 2, JSON.stringify(await lastStart()));
+  await P("document.querySelector('.bvplus-abort').click(), true");
+  for (let i = 0; i < 40 && !(await modalText()); i++) await sleep(150);
+  await modalBtn(".bvplus-modal-cancel");
+  await sleep(1500);
+  check("…Abort all ends it", (await autoStartsNow()).length === nAll + 2 && (await modalText()) === null && (await P("!!document.querySelector('.bvplus-runall-button')")), await modalText());
+  // The picker says TOK but Bitvest is still on BTC.
+  await P("document.getElementById('auto-currency-select').value = 'tokens'; document.body.classList.replace('tokens', 'bitcoins'); window.mockCurrencyLocked = true; window.mockCurrency = 'tokens'; true");
+  await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
+  await sleep(150);
+  await modalBtn(".bvplus-modal-ok");
+  await waitModal();
+  check("refuses if the picker says TOK but Bitvest is still on BTC", (await autoStartsNow()).length === nAll + 2 && /didn't switch to TOK/.test(await modalText()), await modalText());
+  await modalBtn(".bvplus-modal-ok");
+  await P("window.mockCurrencyLocked = false; mock.paintCoin(); true");
+  // A short run's cost line has to add up: one lost bet is the likely worst.
+  await P(`mock.setQuestList([["Tokens won", "0 / 5000", "incomplete"], ["Tokens bet", "0 / 109620", "incomplete"]]); true`);
+  await sleep(400);
+  await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
+  await sleep(150);
+  await P("(() => { const b = document.querySelector('.bvplus-assist-bet'); b.value = '10000'; b.dispatchEvent(new Event('input')); return true })()");
+  check("a few big bets: 19 runs in 20 lose one bet or none", /88% chance of no losing bet.*each losing bet costs up to 10,000 TOK, and 19 runs in 20 cost 9,798 TOK or less/.test(await modalText()), await modalText());
+  await modalBtn(".bvplus-modal-cancel");
+  // The last bet covers just the remainder; a top-up follows only if the
+  // rounded numbers hid a bit more. None of it after a Stop or an Abort.
+  const startBig = async (bet) => {
+    const n = (await autoStartsNow()).length;
+    await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
+    await sleep(150);
+    await P(`(() => { const b = document.querySelector('.bvplus-assist-bet'); b.value = '${bet}'; b.dispatchEvent(new Event('input')); return true })()`);
+    const t = await modalText();
+    await modalBtn(".bvplus-modal-ok");
+    await sleep(300);
+    if (await btcWarning()) await modalBtn(".bvplus-modal-ok");
+    await waitStarts(n + 1);
+    return { n, t };
+  };
+  await P(`mock.setQuestList([["Satoshis bet", "0.93K / 109.62K", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"]]); true`);
+  await sleep(400);
+  let big = await startBig(10000);
+  check("the popup says so: 10 bets, then 8,690, and the rounding", /10 bets, then one last bet at 8,690 satoshis for the rest \(108,690 satoshis wagered\).*nearest 10 satoshis/s.test(big.t), big.t);
+  check("…10 full bets first", has(await lastStart(), { currency: "bitcoins", start: "0.00010000", games: "10", row: "high" }), JSON.stringify(await lastStart()));
+  await P("mock.autoReach(); true");
+  await waitStarts(big.n + 2);
+  check("…then one bet of just the remainder", has(await lastStart(), { game: "dice", currency: "bitcoins", chance: "98.8", start: "0.00008690", games: "1", row: "high" }), JSON.stringify(await lastStart()));
+  check("…still shown as running, with Abort", (await assistBtns())[0] === "Assisting…" && (await abortBtns()) === 1);
+  await P("mock.autoReach(); true");
+  await waitStarts(big.n + 3);
+  check("…and, still not complete, a top-up of what the rounding hid", has(await lastStart(), { start: "0.00000010", games: "1" }), JSON.stringify(await lastStart()));
+  await P("mock.autoReach(); mock.setQuestState(1, 'complete'); true");
+  await sleep(4000);
+  check("…then no more", (await autoStartsNow()).length === big.n + 3 && (await assistBtns())[0] === null);
+  await P("mock.setQuestState(1, 'incomplete'); true");
+  await sleep(400);
+  big = await startBig(10000);
+  await P("mock.autoReach(); mock.setQuestState(1, 'complete'); true");
+  await sleep(4000);
+  check("no last bet once the quest is complete", (await autoStartsNow()).length === big.n + 1);
+  await P("mock.setQuestState(1, 'incomplete'); true");
+  await sleep(400);
+  big = await startBig(10000);
+  await P("document.getElementById('auto-stop-button').click(), true");
+  await sleep(4500);
+  check("no last bet after you press Bitvest's Stop, even after an earlier run ended by itself", (await autoStartsNow()).length === big.n + 1 && (await assistBtns())[0] === "Assist", JSON.stringify(await assistBtns()));
+  big = await startBig(10000);
+  await P("mock.autoReach(); true");
+  await sleep(300);
+  await P("document.querySelector('.bvplus-abort').click(), true");
+  await sleep(4500);
+  check("no last bet after Abort, even between the two", (await autoStartsNow()).length === big.n + 1 && (await assistBtns())[0] === "Assist", JSON.stringify(await assistBtns()));
+  await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
+  await sleep(150);
+  await P("(() => { const b = document.querySelector('.bvplus-assist-bet'); b.value = '500000'; b.dispatchEvent(new Event('input')); return true })()");
+  check("a bet size over what's left is cut to it", /Bet: 108,690 satoshis a bet.*stops after 1 bet \(108,690/s.test(await modalText()), await modalText());
+  await modalBtn(".bvplus-modal-cancel");
+  }
+
+  async function fourth() {
+  // 49 to go at 6.01% a bet: about 815 bets.
+  await P(`mock.setQuestList([["Hit 5x or higher on Keno", "0 / 49", "incomplete"]]); true`);
+  await sleep(400);
+  text = await startAssist(1);
+  st = await lastStart();
+  check("Hit 5x on Keno: 2 spots, Blue, stop after 49 wins, break-evens not wins", /2 spots marked, Blue.*stops after 49 wins.*about 815 bets/s.test(text) && has(st, { game: "keno", currency: "tokens", start: "1", row: "blue", win_def: "profit", even: "loss", wins: "49", games: "", keno: { mode: "spot", marked: 2, top: false } }), text + " " + JSON.stringify(st));
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
+  await P(`mock.setQuestList([["Plinko plays", "9 / 369", "incomplete"]]); true`);
+  await sleep(400);
+  text = await startAssist(1);
+  st = await lastStart();
+  check("Plinko plays: Teal, 1 bit a play, 360 plays", /1 bit a play.*Teal.*stops after 360 plays.*about 6 TOK on average/s.test(text) && !/Covers/.test(text) && has(st, { game: "bitdrop", currency: "tokens", start: "1", row: "teal", bits: "1", games: "360", wins: "" }), text + " " + JSON.stringify(st));
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
+  // Both Plinko counting quests at once: 430 bits spread over 369 plays.
+  const bothPlinko = (plays, bits) => P(`mock.setQuestList([["Bits dropped", "0 / ${bits}", "incomplete"], ["Plinko plays", "0 / ${plays}", "incomplete"]]); true`);
+  await bothPlinko(369, 430);
+  await sleep(400);
+  let nPlinko = (await autoStartsNow()).length;
+  text = await startAssist(2);
+  st = await lastStart();
+  check("Plinko plays with Bits dropped: 61 plays of 2 bits first", /2 bits a play for 61 plays, then 1 bit a play for 308 plays.*369 plays \(430 bits\).*also finishes "Bits dropped" \(430 to go\)/s.test(text) && has(st, { game: "bitdrop", row: "teal", bits: "2", games: "61" }), text + " " + JSON.stringify(st));
+  await P("mock.autoReach(); true");
+  await waitStarts(nPlinko + 2);
+  check("…then 308 plays of 1 bit", has(await lastStart(), { game: "bitdrop", row: "teal", start: "1", bits: "1", games: "308" }), JSON.stringify(await lastStart()));
+  await P("mock.autoReach(); mock.setQuestState(1, 'complete'); mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
+  await bothPlinko(10, 430);
+  await sleep(400);
+  text = await startAssist(2);
+  check("…more bits than 32 a play can cover: 32 a play for the plays", /32 bits a play.*drops 320 of the 430 bits/s.test(text) && has(await lastStart(), { bits: "32", games: "10" }), text);
+  await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
+  await bothPlinko(369, 100);
+  await sleep(400);
+  text = await startAssist(1);
+  check("…started from Bits dropped with fewer bits than plays: 1 a play", /count as 100 plays/.test(text) && has(await lastStart(), { bits: "1", games: "100" }), text);
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
+  // Run all: one run for the pair; unticking one leaves the other on its own.
+  await bothPlinko(369, 430);
+  await sleep(400);
+  nPlinko = (await autoStartsNow()).length;
+  await P("document.querySelector('.bvplus-runall-button').click(), true");
+  await sleep(200);
+  const tick = (i) => P(`document.querySelectorAll('.bvplus-runall-item input[type=checkbox]')[${i}].click(), true`);
+  check("Run all: Plinko plays first, both shown as one run", /Plinko plays \(369 to go\).*61 plays.*Bits dropped \(430 to go\).*61 plays/s.test(await modalText()), await modalText());
+  await tick(1);
+  await sleep(100);
+  check("…Bits dropped unticked: plays go back to 1 bit each", /Plinko plays \(369 to go\).*1 bit a play.*369 plays \(369 bits\)/s.test(await modalText()), await modalText());
+  await tick(1);
+  await modalBtn(".bvplus-modal-ok");
+  await waitStarts(nPlinko + 1);
+  check("…starts the shared run", has(await lastStart(), { bits: "2", games: "61" }), JSON.stringify(await lastStart()));
+  await P("mock.autoReach(); true");
+  await waitStarts(nPlinko + 2);
+  await P("mock.autoReach(); mock.setQuestState(1, 'complete'); mock.setQuestState(2, 'complete'); true");
+  await sleep(2500);
+  check("…and both are done with no third run", (await autoStartsNow()).length === nPlinko + 2, String((await autoStartsNow()).length));
+  // Run all right after a Stop, with the last draw still playing out: Bitvest
+  // ignores the switch, the board and Start until it's over.
+  const busyRun = async (first, next) => {
+    await P(`mock.setQuestList([["${first}", "0 / 50", "incomplete"], ["${next}", "0 / 60", "incomplete"]]); true`);
+    await sleep(400);
+    const before = (await autoStartsNow()).length;
+    await P("document.querySelector('.bvplus-runall-button').click(), true");
+    await sleep(200);
+    await modalBtn(".bvplus-modal-ok");
+    await waitStarts(before + 1);
+    await P("mock.busyFor(4500); mock.setQuestState(1, 'complete'); true");
+    await waitStarts(before + 2);
+    const out = { started: (await autoStartsNow()).length - before, popup: await modalText(), st: await lastStart() };
+    await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
+    await sleep(900);
+    return out;
+  };
+  let busy = await busyRun("Hit numbers in Keno", "Plinko plays");
+  check("Keno still finishing: waits, then switches to Plinko", busy.started === 2 && !busy.popup && has(busy.st, { game: "bitdrop", row: "teal", bits: "1", games: "60" }), JSON.stringify(busy));
+  busy = await busyRun("Hit 5x or higher on Keno", "Hit numbers in Keno");
+  check("…from one Keno quest to the next, waits for the board", busy.started === 2 && !busy.popup && has(busy.st, { game: "keno", row: "blue", keno: { mode: "tb", marked: 0, top: true } }), JSON.stringify(busy));
+  await P("window.busyStarts = 0; true");
+  busy = await busyRun("Hit 15x or higher on Bit Spin", "Hit 7x or higher on Bit Spin");
+  check("…and presses Start again if it was ignored", busy.started === 2 && !busy.popup && busy.st.row === "orange" && (await P("busyStarts")) > 0, JSON.stringify(busy));
+  // The running total under the quest list, from Bitvest's own bet feed.
+  const tallyText = () => P("document.querySelector('.bvplus-tally')?.textContent ?? null");
+  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0, 500); true"); // before the run: not counted
+  await P(`mock.setQuestList([["Winning bets on Dice", "0 / 5", "incomplete"], ["Satoshis bet", "0 / 5000", "incomplete"]]); true`);
+  await sleep(400);
+  await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
+  await sleep(150);
+  await modalBtn(".bvplus-modal-ok");
+  await sleep(800);
+  check("running total: shown as soon as it starts", (await tallyText()) === "Quest assist profit/loss so far: no bets yet", await tallyText());
+  check("…right under the quest list", await P("document.querySelector('.quest-rows').closest('table').nextElementSibling.classList.contains('bvplus-tally')"));
+  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0.0000000102, 501); mock.bet('dice', 'tok', 0.00000001, 0, 0, 502); mock.bet('dice', 'btc', 0.5, 0, 0, 503); mock.bet('keno', 'tok', 0.00001, 0, 0, 504); true");
+  await sleep(1500);
+  check("…counts this run's bets only: not older ones, nor another game or coin", (await tallyText()) === "Quest assist profit/loss so far: −0.98 TOK (2 bets, 2 TOK wagered)", await tallyText());
+  check("…a loss in red", await P("!!document.querySelector('.bvplus-tally .bvplus-pl-down')"));
+  await P("mock.setQuestState(1, 'complete'); true");
+  await sleep(1200);
+  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0.00000004, 505); true"); // the last bet, a bit late in the feed
+  await sleep(1500);
+  check("…stays up afterwards, with a last bet that came in late", (await tallyText()) === "Quest assist profit/loss, last run: +2.02 TOK (3 bets, 3 TOK wagered)" && (await P("!!document.querySelector('.bvplus-tally .bvplus-pl-up')")), await tallyText());
+  await sleep(3500);
+  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0, 506); true");
+  await sleep(1500);
+  check("…but your own later bets aren't counted", (await tallyText()).includes("(3 bets"), await tallyText());
+  // Plinko goes by another name in the feed, with a bet per bit.
+  await P(`mock.setQuestList([["Bits dropped", "0 / 64", "incomplete"]]); true`);
+  await sleep(400);
+  await startAssist(1);
+  await P("mock.bet('plinko', 'tok', 0.00000001, 32, 0.0000003, 20); true");
+  await sleep(1300);
+  check("…Plinko bets count too, with every bit", (await tallyText()) === "Quest assist profit/loss so far: −2 TOK (1 bet, 32 TOK wagered)", await tallyText());
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
+  // Run all: one total for the set, each coin apart.
+  await P(`mock.setQuestList([["Winning bets on Dice", "0 / 5", "incomplete"], ["Satoshis bet", "0 / 5000", "incomplete"]]); true`);
+  await sleep(400);
+  let nT = (await autoStartsNow()).length;
+  await P("document.querySelector('.bvplus-runall-button').click(), true");
+  await sleep(200);
+  await modalBtn(".bvplus-modal-ok");
+  await sleep(300);
+  if (await btcWarning()) await modalBtn(".bvplus-modal-ok");
+  await waitStarts(nT + 1);
+  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0, 507); true");
+  await sleep(1200);
+  await P("mock.setQuestState(1, 'complete'); true");
+  await waitStarts(nT + 2);
+  await P("mock.bet('dice', 'btc', 0.00000005, 0, 0.00000006, 508); true");
+  await sleep(1300);
+  check("Run all: one total for the set, TOK and BTC apart", (await tallyText()) === "Quest assist profit/loss so far: −1 TOK (1 bet, 1 TOK wagered)+0.00000001 BTC (1 bet, 0.00000005 BTC wagered)", await tallyText());
+  await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
   }
 };

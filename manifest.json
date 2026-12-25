@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bitvest Plus",
-  "version": "0.6.11",
+  "version": "0.6.12",
   "description": "Extra player features for bitvest.io.",
   "icons": {
     "16": "icons/icon-16.png",
