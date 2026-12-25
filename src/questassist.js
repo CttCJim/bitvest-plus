@@ -848,6 +848,27 @@
       },
     },
     {
+      // 2.54% of rounds with the standard strategy (simulated, as above); a
+      // hand can only be split once. Rarer than doubles, so it goes first.
+      name: "Splits in Blackjack",
+      match: /^splits in blackjack$/i,
+      order: 25,
+      plan: (left, c) => {
+        const n = cap(left, 0.0254);
+        return {
+          game: "blackjack",
+          lines: [
+            `Game: Blackjack, in ${c.label}`,
+            `Bet: ${c.betText}, no increase on win or loss`,
+            "Plays your Blackjack Auto-Bet strategy as it's set (the standard one splits on about 1 hand in 39)",
+            `About ${fmt(left / 0.0254)} hands on average, costing about ${c.many(fmt(Math.max(1, (left / 0.0254) * 0.0097)))}`,
+            capLine(n),
+          ],
+          auto: { games: n },
+        };
+      },
+    },
+    {
       name: "Doubles in Blackjack",
       match: /^doubles in blackjack$/i,
       order: 30,
@@ -1897,7 +1918,9 @@
       button?.remove();
       return;
     }
-    if (button) return;
+    // The row may have changed to another quest since the button was made.
+    if (button?.dataset.quest === name) return;
+    button?.remove();
     button = el("button", { type: "button", className: "bvplus-report purple", textContent: "Report" });
     B.hint(button, "Quest assist doesn't know this quest yet. Send it to the Bitvest Plus author so it can learn it.");
     button.addEventListener("click", (e) => {
@@ -1905,6 +1928,7 @@
       e.stopPropagation();
       openReport(quest, name);
     });
+    button.dataset.quest = name;
     nameCell.append(button);
   }
 

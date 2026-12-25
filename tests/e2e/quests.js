@@ -586,6 +586,12 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await modalBtn(".bvplus-modal-cancel");
   await sleep(300);
   check("…Cancel starts nothing", (await autoStartsNow()).length === n0w);
+  await P(`mock.setQuestList([["Doubles in Blackjack", "0 / 17", "incomplete"], ["Splits in Blackjack", "2 / 12", "incomplete"]]); true`);
+  await sleep(400);
+  text = await openAssist(2);
+  st = await okAssist();
+  check("Splits in Blackjack: 1 TOK, about 394 hands, a safety limit of 3,716", /1 hand in 39.*About 394 hands on average, costing about 4 TOK.*3,716 only as a safety limit/s.test(text) && has(st, { game: "blackjack", currency: "tokens", start: "1", games: "3716" }), text + " " + JSON.stringify(st));
+  await finishAssist(2);
   // A quest type we've never seen: a Report button that PMs it to the author.
   const reportBtns = () => P("[1,2,3].map(n => !!document.querySelector(`.quest-${n} .bvplus-report`))");
   await P(`mock.setQuestList([["Win at 9x or higher on Foo", "0 / 52", "incomplete"], ["Satoshis won", "1 / 5", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"]]); true`);
@@ -601,6 +607,17 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 9x or higher on Foo'; document.querySelector('.quest-1-value').textContent = '0 / 52'; true");
   await sleep(300);
   check("…and it comes when an unknown quest fills the row", JSON.stringify(await reportBtns()) === "[true,false,false]", JSON.stringify(await reportBtns()));
+  // Another unknown quest in the same row: the PM names that one, not the first.
+  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 8x or higher on Bar'; true");
+  await sleep(300);
+  await P("document.querySelector('.quest-1 .bvplus-report').click(), true");
+  await sleep(150);
+  text = await modalText();
+  check("…and it reports the quest now in the row, with one button", /doesn't know "Win at 8x or higher on Bar"/.test(text) && (await P("document.querySelectorAll('.quest-1 .bvplus-report').length")) === 1, text);
+  await modalBtn(".bvplus-modal-cancel");
+  await sleep(200);
+  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 9x or higher on Foo'; true");
+  await sleep(300);
   const pmsBefore = (await pms()).length;
   await P("document.querySelector('.quest-1 .bvplus-report').click(), true");
   await sleep(150);
