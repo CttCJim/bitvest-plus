@@ -349,6 +349,16 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   st = await lastStart();
   check("6x6 rounds: 1 mine, 1 tile, 70 games", /6x6, 1 mine, Marked mode with 1 tile marked.*97% of rounds win, paying 1\.013x/s.test(text) && has(st, { start: "1", games: "70", wins: "", mines: { side: 6, mines: 1, tiles: 1 } }), text + " " + JSON.stringify(st));
   await endMines(1);
+  await P(`mock.setQuestList([["Reveal safe tiles on Mines", "0 / 3412", "incomplete"], ["Reveal safe tiles on Mines", "3405 / 3412", "incomplete"]]); true`);
+  await sleep(400);
+  text = await startAssist(1);
+  st = await lastStart();
+  check("Safe tiles: 7x7, 1 mine, 10 tiles, stop after 342 wins", /7x7, 1 mine, Marked mode with 10 tiles marked.*80% of rounds win, paying 1\.237x.*stops after 342 wins \(about 430 rounds\).*about 7 TOK on average.*under 28 TOK/s.test(text) && has(st, { currency: "tokens", start: "1", games: "", win_def: "profit", wins: "342", mines: { side: 7, mines: 1, tiles: 10 } }), text + " " + JSON.stringify(st));
+  await endMines(1);
+  text = await startAssist(2);
+  st = await lastStart();
+  check("…and only the tiles still needed at the end: 7 tiles, 1 win", /7 tiles marked.*stops after 1 win /s.test(text) && has(st, { wins: "1", mines: { side: 7, mines: 1, tiles: 7 } }), text + " " + JSON.stringify(st));
+  await endMines(2);
   // Refusals: a board that won't take the marks; a round left open.
   const refuseMines = async (setup) => {
     await P(`${setup}; mock.setQuestState(1, 'incomplete'); true`);

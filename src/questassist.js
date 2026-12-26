@@ -271,6 +271,35 @@
     auto,
   });
 
+  // Reveal safe tiles. A round costs 1.5% of the bet however many tiles are
+  // marked, so more tiles means fewer rounds and less lost, until losing rounds
+  // swing the result more than that saves. 10 tiles on 7x7 with 1 mine is the
+  // best of every board and tile count by average cost plus two standard
+  // deviations. Only winning rounds surely count (all their tiles are safe), so
+  // the stop is enough wins for the quest; if the tiles found before a mine
+  // count too, the quest completes sooner and Quest assist stops the run then.
+  function minesTilesPlan(left, c, o) {
+    const need = left + (o.round || 0);
+    const tiles = Math.min(10, need);
+    const p = (49 - tiles) / 49;
+    const pays = Math.floor(985 / p + 1e-6) / 1000;
+    const wins = Math.ceil(need / tiles);
+    const mean = wins * ((1 - p) / p - (pays - 1));
+    const hi = mean + (2 * Math.sqrt(wins * (1 - p))) / p;
+    return {
+      game: "mines",
+      mines: { side: 7, mines: 1, tiles },
+      lines: [
+        `Game: Mines, in ${c.label}`,
+        `Bet: ${c.betText} a round, no increase on win or loss`,
+        minesBoard({ side: 7, mines: 1, tiles }, `${Math.round(p * 100)}% of rounds win, paying ${pays.toFixed(3)}x and revealing ${s(tiles, "safe tile")}`),
+        `Auto-Bet stops after ${s(wins, "win")} (about ${fmt(wins / p)} round${Math.round(wins / p) === 1 ? "" : "s"}), or as soon as the quest is complete`,
+        `Cost: about ${c.many(mean < 1 ? "1" : fmt(mean))}${mean < 1 ? " or less" : ""} on average; most runs cost under ${c.many(Math.ceil(hi))}`,
+      ],
+      auto: { win_def: "profit", "stop-wins": wins },
+    };
+  }
+
   // Bet or win an amount on Mines: as wagerPlan does on Dice, and "win" counts
   // the same way (what a winning round pays back, stake included).
   function minesWagerPlan(kind, left, c, o) {
@@ -931,6 +960,13 @@
       order: 12,
       plan: (left, c) =>
         minesRounds(left, c, { side: 7, mines: 27, tiles: 2, pays: 5 }, "19.6% of rounds win, paying 5.014x, the closest Mines gets to 5x from above", "win", { win_def: "profit", "stop-wins": left }),
+    },
+    {
+      // Before the round quests: its 7x7 rounds and wins count for those too.
+      name: "Reveal safe tiles on Mines",
+      match: /^reveal safe tiles on mines$/i,
+      order: 27,
+      plan: minesTilesPlan,
     },
     // One per board size. 4x4, 5x5 and 7x7 have been seen; 3x3 and 6x6 are
     // guessed to be named the same way.
