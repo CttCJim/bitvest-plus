@@ -853,7 +853,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(800);
   check("running total: shown as soon as it starts", (await tallyText()) === "Quest assist profit/loss so far: no bets yet", await tallyText());
   check("…right under the quest list", await P("document.querySelector('.quest-rows').closest('table').nextElementSibling.classList.contains('bvplus-tally')"));
-  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0.0000000102, 501); mock.bet('dice', 'tok', 0.00000001, 0, 0, 502); mock.bet('dice', 'btc', 0.5, 0, 0, 503); mock.bet('keno', 'tok', 0.00001, 0, 0, 504); true");
+  await P("mock.bet('dice', 'tok', 0.00000001, 0, 0.0000000102, 501); mock.betFromServer('dice', 'tok', 0.00000001, 0, 0, 502); mock.bet('dice', 'tok', 0.00000001, 0, 0, 502); mock.bet('dice', 'btc', 0.5, 0, 0, 503); mock.bet('keno', 'tok', 0.00001, 0, 0, 504); true");
   await sleep(1500);
   check("…counts this run's bets only: not older ones, nor another game or coin", (await tallyText()) === "Quest assist profit/loss so far: −0.98 TOK (2 bets, 2 TOK wagered)", await tallyText());
   check("…a loss in red", await P("!!document.querySelector('.bvplus-tally .bvplus-pl-down')"));

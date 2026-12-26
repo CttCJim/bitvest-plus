@@ -488,9 +488,14 @@
     // Bitvest names the coin in play in a class on <body>.
     paintCoin() { for (const c of ["bitcoins", "tokens"]) document.body.classList.toggle(c, c === (window.mockCurrency || "bitcoins")); },
     // A bet of yours: bet per line and payout in coin units (TOK in
-    // hundred-millionths), lines 0 for one.
+    // hundred-millionths), lines 0 for one. As Bitvest's page stores a bet
+    // played on it; betFromServer: as its server sends one.
     bet(game, coin, bet, lines, payout, id) {
-      result_store.self.push([game, "Tester", coin, String(bet), lines, String(payout), id, "green", "self", 2, 16, null, null, null, id]);
+      const name = { tok: "tokens", btc: "bitcoins", ltc: "litecoins", eth: "ethers", doge: "dogecoins", bch: "bcash" }[coin];
+      result_store.self.push([game, "Tester", name, Number(bet).toFixed(13), lines || 1, Number(payout).toFixed(13), id, "green", "self", 2, 16, null, null, null, false, 0]);
+    },
+    betFromServer(game, coin, bet, lines, payout, id) {
+      result_store.self.push([game, "Tester", coin, String(bet), lines, String(payout), String(id), "green", "self", 2, 16, null, null, null, String(id)]);
     },
     questReply: { success: 1, msg: "Your quests have started." },
     questTimerLate: false,

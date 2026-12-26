@@ -982,7 +982,7 @@ function finish(print = true) {
   check("expanded breakdown stays open as totals update", await P("document.querySelector('.section.bvplus [data-coin=tok]').open"));
   await send("Page.reload", {}, ps);
   for (let i = 0; i < 40 && !(await P("!!document.querySelector('.section.bvplus .bvplus-session')")); i++) await sleep(250);
-  await P("mock.bet('dice', 'btc', 0.0001, 0, 0.000198, 101); true"); // the same bet, seen again after the reload
+  await P("mock.betFromServer('dice', 'btc', 0.0001, 0, 0.000198, 101); true"); // the same bet, seen again after the reload
   await sleep(1500);
   check("still running after a reload, nothing counted twice", (await sess(".bvplus-session-state")).startsWith("Running") && (await coinLine("btc")) === "BTC 1 bet 0.0001 wagered +0.000098", (await sess(".bvplus-session-state")) + " / " + (await coinLine("btc")));
   await sessBtn("Stop");

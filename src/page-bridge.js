@@ -124,12 +124,17 @@
     questArmed = true;
   });
 
-  // Your bets, for the session tracker: Bitvest keeps your recent bets in
+  // Your bets, for the session tracker and Quest assist's total: Bitvest keeps your recent bets in
   // result_store.self (newest last), one array per bet:
-  //   [game, user, coin, bet per line, lines (0 = 1), payout, id, ..., id]
+  //   [game, user, coin, bet per line, lines (0 = 1), payout, id, ...]
+  // Rows Bitvest's server sent name the coin "tok", "btc", …; rows for bets
+  // played on this page say "tokens", "bitcoins", … (and end differently, so
+  // the id is only ever read from its own place).
   // Coins are in coin units; TOK in hundred-millionths, like satoshis.
   // Once asked, we report every bet there at first (the tracker skips the
   // ones it has already counted), then each new one, once a second.
+  const COIN_CODES = { tokens: "tok", bitcoins: "btc", ethers: "eth", litecoins: "ltc", dogecoins: "doge", bcash: "bch", "bitcoin cash": "bch" };
+  const betId = (r) => (/^[1-9]\d*$/.test(String(r[6])) ? String(r[6]) : "");
   let betsTimer = 0;
   const reported = new Set();
   function reportBets() {
@@ -138,7 +143,7 @@
     const bets = [];
     for (const r of self) {
       if (!Array.isArray(r)) continue;
-      const id = String(r[14] ?? r[6] ?? "");
+      const id = betId(r);
       const key = `${r[0]}:${id}`;
       if (!id || reported.has(key)) continue;
       reported.add(key);
@@ -146,7 +151,8 @@
       const bet = Number(r[3]) * lines;
       const payout = Number(r[5]);
       if (!Number.isFinite(bet) || !Number.isFinite(payout)) continue;
-      bets.push({ game: String(r[0]), coin: String(r[2]).toLowerCase(), bet, payout, id });
+      const coin = String(r[2]).toLowerCase();
+      bets.push({ game: String(r[0]), coin: COIN_CODES[coin] || coin, bet, payout, id });
     }
     if (bets.length) document.dispatchEvent(new CustomEvent("bvplus:bets", { detail: JSON.stringify(bets) }));
   }
@@ -160,8 +166,8 @@
     const max = {};
     for (const r of window.result_store?.self || []) {
       if (!Array.isArray(r)) continue;
-      const id = Number(r[14] ?? r[6]);
-      if (Number.isFinite(id)) max[r[0]] = Math.max(max[r[0]] || 0, id);
+      const id = Number(betId(r));
+      if (id) max[r[0]] = Math.max(max[r[0]] || 0, id);
     }
     document.dispatchEvent(new CustomEvent("bvplus:bets-baseline-data", { detail: JSON.stringify(max) }));
   });
