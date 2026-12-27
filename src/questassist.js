@@ -24,7 +24,7 @@
 // mode and marks; a purple row, put back afterwards) and the rest through
 // the Auto-Bet fields.
 //
-// Quest rows are tr.quest-N with .quest-N-name and .quest-N-value
+// Quest rows (BVPlus.questRows) are .quest-N with .quest-N-name and .quest-N-value
 // ("12 / 42", "1.92M / 2.72M") and class complete / incomplete / expired.
 (() => {
   "use strict";
@@ -57,7 +57,7 @@
     return pick;
   };
   B.requires(KEY, [
-    ['.quest-section tr[class*="quest-"]', "the list of today's quests"],
+    [B.QUEST_ROW, "the list of today's quests"],
     ["#auto-start-button", "the Auto-Bet Start button"],
     ["#auto-game-select", "the Auto-Bet game picker"],
     ["#auto-currency-select", "the Auto-Bet currency picker"],
@@ -598,6 +598,44 @@
       },
     },
 
+    {
+      // Every line of a spin counts, and each costs one bet, so 20 at a time
+      // costs no more than 1 and is 20 times faster. Before Slot plays in Run
+      // all: these spins count for that one too.
+      name: "Slot lines played",
+      match: /^slot lines played$/i,
+      order: 55,
+      plan: (left, c, o) => {
+        const purple = o.rows === "custom" || sameRow(o.purple.slot, SLOT_PURPLE);
+        const row = purple ? "purple" : "orange";
+        const spins = Math.floor(left / 20);
+        const rest = left % 20;
+        const runs = [...(spins ? [[20, spins]] : []), ...(rest ? [[rest, 1]] : [])];
+        const autos = runs.map(([bits, games]) => ({ row, bits, games }));
+        const more = autos.slice(1).map((auto) => ({ auto, wait: 1000 }));
+        // Lines shown rounded ("1.20K") may leave a few over after an exact run.
+        if (o.round) {
+          const bits = Math.min(20, o.round);
+          more.push({ auto: { row, bits, games: Math.ceil(o.round / bits) }, wait: LAG_MS });
+        }
+        return {
+          game: "slot",
+          custom: purple ? { game: "slot", values: SLOT_PURPLE } : null,
+          lines: [
+            `Game: Slots, in ${c.label}`,
+            `Bet: ${c.betText} a line, ${runs.map(([bits, games]) => `${s(games, "spin")} of ${s(bits, "line")}`).join(", then ")}`,
+            purple
+              ? rowLine(o, "slot", SLOT_PURPLE, "Bitvest's default purple row: it loses least and swings least")
+              : "Row: Orange (your purple row is custom, and Orange is the next steadiest)",
+            `Auto-Bet stops after ${s(spins + (rest ? 1 : 0), "spin")} (${s(left, "line").replace(/^\d+/, fmt(left))})`,
+            `Cost: about ${c.many(fmt(left * 0.0176))} on average, 1.8% of what's bet`,
+          ],
+          auto: autos[0],
+          more,
+        };
+      },
+    },
+
     // ------------------------------------------------------------ Plinko
     // Partners: with both open, one run does both (see plinkoPlan). Plays
     // goes first in Run all, as its bits count for Bits dropped too.
@@ -1045,7 +1083,7 @@
   ];
 
   // Quest types seen so far with no low-risk setup known yet (none now): no
-  // Assist button, and no Report button either.
+  // Assist button, only a line in the Quest guide.
   const NO_SETUP = [];
 
   const recipeFor = (name) => RECIPES.find((r) => r.match.test(name.trim()));
@@ -1444,7 +1482,7 @@
 
   function paintTally() {
     let line = document.querySelector(".bvplus-tally");
-    const table = document.querySelector('.quest-section tr[class*="quest-"]')?.closest("table");
+    const table = questList();
     const coins = Object.entries(tally?.coins || {});
     if (!settings[KEY] || !table || !tally || (!tally.live && !coins.length)) {
       line?.remove();
@@ -1504,7 +1542,7 @@
     clearInterval(watchTimer);
     watchTimer = setInterval(() => {
       if (!run) return clearInterval(watchTimer);
-      const row = run.quest && document.querySelector(`.quest-section tr.quest-${run.quest}`);
+      const row = run.quest && questRow(run.quest);
       const done = !!row?.classList.contains("complete");
       if (done && autoRunning() && !run.stopping) {
         run.stopping = true;
@@ -1676,8 +1714,8 @@
   // The open quests Quest assist can run, in the order to run them.
   function runnable() {
     const list = [];
-    for (const row of document.querySelectorAll('.quest-section tr[class*="quest-"]')) {
-      const quest = /\bquest-(\d)\b/.exec(row.className)?.[1];
+    for (const row of B.questRows()) {
+      const quest = questNumber(row);
       const name = quest && questName(row, quest);
       const recipe = name && recipeFor(name);
       if (!recipe || tipOf(recipe) || !row.classList.contains("incomplete") || row.classList.contains("expired")) continue;
@@ -1686,11 +1724,16 @@
     return list.sort((a, b) => (a.recipe.order ?? 50) - (b.recipe.order ?? 50));
   }
 
+  const questNumber = (row) => /\bquest-(\d)\b/.exec(row.className)?.[1];
+  const questRow = (quest) => B.questRows().find((r) => questNumber(r) === String(quest));
+  // What holds all the rows: the old table, or the new list.
+  const questList = () => B.questRows()[0]?.closest("table, #dq-list");
+
   function questName(row, quest) {
     const cell = row.querySelector(`.quest-${quest}-name`);
     return cell ? [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() : "";
   }
-  const questValue = (quest) => document.querySelector(`.quest-section tr.quest-${quest} .quest-${quest}-value`)?.textContent;
+  const questValue = (quest) => questRow(quest)?.querySelector(`.quest-${quest}-value`)?.textContent;
   const questLeft = (quest) => remaining(questValue(quest));
   const questRound = (quest) => rounding(questValue(quest));
 
@@ -1774,7 +1817,7 @@
     let done = 0;
     // Not there any more, or done along the way.
     const over = (q) => {
-      const row = document.querySelector(`.quest-section tr.quest-${q.quest}`);
+      const row = questRow(q.quest);
       return !row || row.classList.contains("complete");
     };
     try {
@@ -1948,19 +1991,34 @@
     show();
   }
 
+  // Where a row's buttons go: after the name in the old table. A new row folds
+  // open when clicked and keeps the full name in the folded part, so there they
+  // go in the part that always shows, beside the game and goal (our clicks are
+  // kept from folding it).
+  function buttonPlace(row, quest) {
+    const text = row.querySelector("summary .dq-game")?.parentElement;
+    if (!text) return row.querySelector(`.quest-${quest}-name`);
+    let place = text.querySelector(".bvplus-quest-buttons");
+    if (!place) {
+      place = el("span", { className: "bvplus-quest-buttons" });
+      text.classList.add("bvplus-quest-text");
+      text.append(place);
+    }
+    return place;
+  }
+
   // Puts an Assist button on each open quest we have a recipe for, and a Run
   // all button above them when there are two or more.
   function paint() {
     paintRunAll();
     paintTally();
-    for (const row of document.querySelectorAll('.quest-section tr[class*="quest-"]')) {
-      const quest = /\bquest-(\d)\b/.exec(row.className)?.[1];
-      const nameCell = quest && row.querySelector(`.quest-${quest}-name`);
+    for (const row of B.questRows()) {
+      const quest = questNumber(row);
+      const nameCell = quest && buttonPlace(row, quest);
       if (!nameCell) continue;
-      const name = [...nameCell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+      const name = questName(row, quest);
       const recipe = name && recipeFor(name);
       const open = row.classList.contains("incomplete") && !row.classList.contains("expired");
-      paintReport(row, quest, nameCell, name, recipe);
       paintAbort(nameCell, !!run && run.quest === quest);
       let button = nameCell.querySelector(".bvplus-assist");
       if (!settings[KEY] || !recipe || !open) {
@@ -1972,9 +2030,9 @@
         button.addEventListener("click", (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const r = button.closest("tr");
-          const q = /\bquest-(\d)\b/.exec(r.className)?.[1];
-          const n = [...r.querySelector(`.quest-${q}-name`).childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join("").trim();
+          const r = button.closest("details, tr");
+          const q = questNumber(r);
+          const n = questName(r, q);
           if (run?.quest === q) return;
           openAssist(q, n, recipeFor(n));
         });
@@ -2009,67 +2067,8 @@
     nameCell.append(button);
   }
 
-  // A quest type we've never seen gets a Report button instead: after you
-  // confirm, it PMs its name and progress to the author, so a setup can be
-  // worked out. Reported names are remembered, and the button goes.
-  B.define("questReported", []);
-  const REPORT_TO = "DarkneSS";
-  const knownType = (name) => !!recipeFor(name) || NO_SETUP.some((n) => n.toLowerCase() === name.toLowerCase());
-  const reported = (name) => (settings.questReported || []).some((n) => n.toLowerCase() === name.toLowerCase());
-  const reportText = (name, progress) =>
-    `/pm ${REPORT_TO} Bitvest Plus ${chrome.runtime.getManifest().version}, new quest type: "${name}"${progress ? ` (${progress})` : ""}`;
-
-  function paintReport(row, quest, nameCell, name, recipe) {
-    let button = nameCell.querySelector(".bvplus-report");
-    // With no quests yet, Bitvest's rows read "None" and "0 / 0".
-    const value = row.querySelector(`.quest-${quest}-value`)?.textContent || "";
-    const empty = !name || /^none$/i.test(name) || /\/\s*0\s*$/.test(value);
-    if (!settings[KEY] || empty || recipe || knownType(name) || reported(name)) {
-      button?.remove();
-      return;
-    }
-    // The row may have changed to another quest since the button was made.
-    if (button?.dataset.quest === name) return;
-    button?.remove();
-    button = el("button", { type: "button", className: "bvplus-report purple", textContent: "Report" });
-    B.hint(button, "Quest assist doesn't know this quest yet. Send it to the Bitvest Plus author so it can learn it.");
-    button.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openReport(quest, name);
-    });
-    button.dataset.quest = name;
-    nameCell.append(button);
-  }
-
-  function openReport(quest, name) {
-    if (!document.body.classList.contains("logged-in")) {
-      B.modal({ title: "Report a new quest", body: el("p", { textContent: "Log in to Bitvest to send it." }) });
-      return;
-    }
-    const progress = (document.querySelector(`.quest-section tr.quest-${quest} .quest-${quest}-value`)?.textContent || "").trim();
-    const text = reportText(name, progress);
-    B.modal({
-      title: "Report a new quest",
-      body: el(
-        "div",
-        {},
-        el("p", { textContent: `Quest assist doesn't know "${name}" yet. Send it to ${REPORT_TO}, the Bitvest Plus author, in a PM from you, so a setup can be worked out for it?` }),
-        el("p", { className: "bvplus-assist-note", textContent: `The PM: ${text.replace(/^\/pm \S+ /, "")}` })
-      ),
-      okLabel: "Send PM",
-      cancelLabel: "Cancel",
-      onOk: () => {
-        if (reported(name)) return;
-        document.dispatchEvent(new CustomEvent("bvplus:chat-command", { detail: JSON.stringify({ text }) }));
-        B.set("questReported", [...(settings.questReported || []), name]);
-      },
-    });
-  }
-
   function paintRunAll() {
-    const first = document.querySelector('.quest-section tr[class*="quest-"]');
-    const table = first?.closest("table");
+    const table = questList();
     let bar = document.querySelector(".bvplus-runall");
     const show = settings[KEY] && !run && !series && runnable().length >= 2;
     if (!show || !table) {
@@ -2092,7 +2091,6 @@
     if (section) new MutationObserver(paint).observe(section, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], characterData: true });
     B.onChange(KEY, paint);
     B.onChange("questAssistRows", paint);
-    B.onChange("questReported", paint);
     paint();
   });
 

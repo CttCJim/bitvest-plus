@@ -7,7 +7,7 @@
 // - "Remaining" (.quest-time-remaining, H:MM): time left to finish the set;
 //   0:00 once it's over, which is also when a new set can be started.
 // - "Break" (.quest-time-break, HH:MM): time left to start the next set.
-// Each quest row is tr.quest-N with class complete or incomplete.
+// The quests themselves come from BVPlus.questRows() (core.js).
 //
 // So there are two ways to lose the chain, and we watch both:
 // - quests still incomplete while Remaining runs low;
@@ -29,7 +29,7 @@
   BVPlus.requires(KEY, [
     [".quest-section .quest-time-remaining", "the quest Remaining timer"],
     [".quest-section .quest-time-break", "the quest Break timer"],
-    ['.quest-section tr[class*="quest-"]', "the list of today's quests"],
+    [BVPlus.QUEST_ROW, "the list of today's quests"],
   ]);
   define("chainAlarmLead", "120"); // minutes before the deadline
   define("chainAlarmSound", "bell");
@@ -63,7 +63,7 @@
     const remaining = minutes(section?.querySelector(".quest-time-remaining"));
     if (remaining === null) return null;
     if (remaining > 0) {
-      const open = section.querySelectorAll('tr[class*="quest-"].incomplete:not(.expired)').length;
+      const open = BVPlus.questRows().filter((r) => r.matches(".incomplete:not(.expired)")).length;
       return { kind: "finish", left: remaining, open };
     }
     const brk = minutes(section.querySelector(".quest-time-break"));

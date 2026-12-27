@@ -140,6 +140,12 @@
 
   // parts: [[selector, "what it is, in words"], ...]. loggedIn: only check
   // while logged in (the part only exists then).
+  // Today's quests, one element each with class quest-N and complete or
+  // incomplete: <details> since Bitvest's redesign of 2026-12-27, table rows
+  // before it (a tab left open keeps the old page). Empty ones are hidden.
+  const QUEST_ROW = '.quest-section :is(details, tr)[class*="quest-"]';
+  const questRows = () => [...document.querySelectorAll(QUEST_ROW)].filter((r) => !r.hidden);
+
   function requires(key, parts, { loggedIn = true } = {}) {
     needs[key] = { parts, loggedIn };
   }
@@ -509,6 +515,8 @@
   );
 
   globalThis.BVPlus = {
+    QUEST_ROW,
+    questRows,
     requires,
     checkParts,
     onChecked: (fn) => checked.push(fn),

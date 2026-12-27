@@ -609,50 +609,56 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   st = await okAssist();
   check("Splits in Blackjack: 1 TOK, about 394 hands, a safety limit of 3,716", /1 hand in 39.*About 394 hands on average, costing about 4 TOK.*3,716 only as a safety limit/s.test(text) && has(st, { game: "blackjack", currency: "tokens", start: "1", games: "3716" }), text + " " + JSON.stringify(st));
   await finishAssist(2);
-  // A quest type we've never seen: a Report button that PMs it to the author.
-  const reportBtns = () => P("[1,2,3].map(n => !!document.querySelector(`.quest-${n} .bvplus-report`))");
-  await P(`mock.setQuestList([["Win at 9x or higher on Foo", "0 / 52", "incomplete"], ["Satoshis won", "1 / 5", "incomplete"], ["Winning bets on Dice", "0 / 5", "incomplete"]]); true`);
+  // A quest type we've never seen, and Bitvest's empty rows, get no button.
+  await P(`mock.setQuestList([["Win at 9x or higher on Foo", "0 / 52", "incomplete"], ["Satoshis won", "1 / 5", "incomplete"], ["None", "0 / 0", "incomplete"]]); true`);
   await sleep(400);
-  check("Report button only on a quest type nobody has seen", JSON.stringify(await reportBtns()) === "[true,false,false]", JSON.stringify(await reportBtns()));
-  // Bitvest's rows with no quests in them read "None", "0 / 0".
-  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'None'; document.querySelector('.quest-1-value').textContent = '0 / 0'; true");
-  await sleep(300);
-  check("…and it goes when the row becomes empty", JSON.stringify(await reportBtns()) === "[false,false,false]", JSON.stringify(await reportBtns()));
-  await P(`mock.setQuestList([["None", "0 / 0", "incomplete"], ["None", "0 / 0", "incomplete"], ["None", "0 / 0", "incomplete"]]); true`);
-  await sleep(300);
-  check("no Report button on empty quest rows", JSON.stringify(await reportBtns()) === "[false,false,false]", JSON.stringify(await reportBtns()));
-  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 9x or higher on Foo'; document.querySelector('.quest-1-value').textContent = '0 / 52'; true");
-  await sleep(300);
-  check("…and it comes when an unknown quest fills the row", JSON.stringify(await reportBtns()) === "[true,false,false]", JSON.stringify(await reportBtns()));
-  // Another unknown quest in the same row: the PM names that one, not the first.
-  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 8x or higher on Bar'; true");
-  await sleep(300);
-  await P("document.querySelector('.quest-1 .bvplus-report').click(), true");
+  check("an unknown quest or an empty row gets no button", JSON.stringify(await P("[1,2,3].map(n => document.querySelectorAll(`.quest-${n} button`).length)")) === "[0,1,0]", JSON.stringify(await P("[1,2,3].map(n => document.querySelectorAll(`.quest-${n} button`).length)")));
+
+  // Bitvest's quest rows fold open when clicked; our buttons don't fold them.
+  check("the button is in the part of the row that always shows", await P("!!document.querySelector('.quest-2 > summary .bvplus-assist')"));
+  await P("document.querySelector('.quest-2 .bvplus-assist').click(), true");
   await sleep(150);
-  text = await modalText();
-  check("…and it reports the quest now in the row, with one button", /doesn't know "Win at 8x or higher on Bar"/.test(text) && (await P("document.querySelectorAll('.quest-1 .bvplus-report').length")) === 1, text);
+  check("Assist opens its popup and leaves the row folded", /Quest assist: Satoshis won/.test(await modalText()) && !(await P("document.querySelector('.quest-2').open")), await modalText());
   await modalBtn(".bvplus-modal-cancel");
   await sleep(200);
-  await P("document.querySelector('.quest-1-name').firstChild.textContent = 'Win at 9x or higher on Foo'; true");
-  await sleep(300);
-  const pmsBefore = (await pms()).length;
-  await P("document.querySelector('.quest-1 .bvplus-report').click(), true");
-  await sleep(150);
-  text = await modalText();
-  check("…it asks first, showing the PM", /doesn't know "Win at 9x or higher on Foo".*DarkneSS.*new quest type: "Win at 9x or higher on Foo" \(0 \/ 52\)/s.test(text), text);
-  await modalBtn(".bvplus-modal-cancel");
-  await sleep(200);
-  check("…Cancel sends nothing", (await pms()).length === pmsBefore);
-  await P("document.querySelector('.quest-1 .bvplus-report').click(), true");
-  await sleep(150);
-  await modalBtn(".bvplus-modal-ok");
+  await P("document.querySelector('.quest-2 .dq-goal').click(), true");
+  check("…a click elsewhere on the row still folds it open", await P("document.querySelector('.quest-2').open"));
+
+  // Slot lines: whole spins of 20 lines, one spin of the rest, then a top-up
+  // where Bitvest shows a rounded number.
+  await P(`window.mockCurrency = 'tokens'; mock.paintCoin(); mock.setQuestList([["Slot lines played", "3 / 250", "incomplete"], ["Slot lines played", "0 / 1.25K", "incomplete"], ["Slot lines played", "0 / 7", "incomplete"]]); true`);
   await sleep(400);
-  const sentPm = (await pms()).slice(pmsBefore);
-  check("…Send PM sends one PM to DarkneSS with the name and progress", sentPm.length === 1 && /^\/pm DarkneSS Bitvest Plus [\d.]+, new quest type: "Win at 9x or higher on Foo" \(0 \/ 52\)$/.test(sentPm[0]), JSON.stringify(sentPm));
-  await sleep(1400);
-  check("…and the chat box doesn't stay in PM mode", (await P("document.querySelector('#nullChat input[name=message]').value")) === "", await P("document.querySelector('#nullChat input[name=message]').value"));
-  check("…and the button goes once it's reported", JSON.stringify(await reportBtns()) === "[false,false,false]", JSON.stringify(await reportBtns()));
-  await ev(ss, "chrome.storage.local.remove('questReported').then(() => true)");
+  const slotText = async (n) => {
+    await P(`document.querySelector('.quest-${n} .bvplus-assist').click(), true`);
+    await sleep(150);
+    const t = await modalText();
+    await modalBtn(".bvplus-modal-cancel");
+    await sleep(200);
+    return t;
+  };
+  text = await slotText(3);
+  check("Slot lines, fewer than one spin's worth: one short spin", /1 spin of 7 lines/.test(text) && !/then/.test(text) && /stops after 1 spin \(7 lines\)/.test(text), text);
+  text = await startAssist(1);
+  check("Slot lines: 20 at a time, then the rest", /12 spins of 20 lines, then 1 spin of 7 lines/.test(text) && /stops after 13 spins \(247 lines\)/.test(text), text);
+  check("…12 games of 20 lines", has(await lastStart(), { game: "slot", row: "purple", bits: "20", games: "12" }), JSON.stringify(await lastStart()));
+  let slotStarts = (await autoStartsNow()).length;
+  await P("mock.autoReach(), true");
+  for (let i = 0; i < 40 && (await autoStartsNow()).length === slotStarts; i++) await sleep(150);
+  check("…then 1 game of 7 lines", (await autoStartsNow()).length === slotStarts + 1 && has(await lastStart(), { game: "slot", bits: "7", games: "1" }), JSON.stringify(await lastStart()));
+  await P("mock.setQuestState(1, 'complete'); true");
+  await sleep(1500);
+
+  // The table Bitvest had before, for tabs that haven't been refreshed.
+  await P(`mock.questTable(true); mock.setQuestList([["Winning bets on Dice", "0 / 5", "incomplete"], ["Games played", "0 / 9", "incomplete"]]); true`);
+  await sleep(400);
+  check("the old quest table still gets its buttons", JSON.stringify((await assistBtns()).slice(0, 2)) === '["Assist","Assist"]' && (await P("document.querySelector('.quest-rows').closest('table').previousElementSibling?.classList.contains('bvplus-runall')")), JSON.stringify(await assistBtns()));
+  text = await startAssist(1);
+  check("…and runs", /Quest assist: Winning bets on Dice/.test(text) && has(await lastStart(), { game: "dice" }), text);
+  await P("mock.setQuestState(1, 'complete'); true");
+  for (let i = 0; i < 30 && (await P("/running/i.test(document.getElementById('auto-start-button').textContent)")); i++) await sleep(150);
+  check("…and stops when the quest is done", !(await P("/running/i.test(document.getElementById('auto-start-button').textContent)")));
+  await sleep(700);
+  await P("mock.questTable(false); true");
   await P("mock.setQuestRows(['complete', 'complete', 'complete', 'complete', 'complete']); true");
   await sleep(700);
   }
@@ -884,7 +890,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await modalBtn(".bvplus-modal-ok");
   await sleep(800);
   check("running total: shown as soon as it starts", (await tallyText()) === "Quest assist profit/loss so far: no bets yet", await tallyText());
-  check("…right under the quest list", await P("document.querySelector('.quest-rows').closest('table').nextElementSibling.classList.contains('bvplus-tally')"));
+  check("…right under the quest list", await P("document.querySelector('#dq-list').nextElementSibling.classList.contains('bvplus-tally')"));
   await P("mock.bet('dice', 'tok', 0.00000001, 0, 0.0000000102, 501); mock.betFromServer('dice', 'tok', 0.00000001, 0, 0, 502); mock.bet('dice', 'tok', 0.00000001, 0, 0, 502); mock.bet('dice', 'btc', 0.5, 0, 0, 503); mock.bet('keno', 'tok', 0.00001, 0, 0, 504); true");
   await sleep(1500);
   check("…counts this run's bets only: not older ones, nor another game or coin", (await tallyText()) === "Quest assist profit/loss so far: −0.98 TOK (2 bets, 2 TOK wagered)", await tallyText());

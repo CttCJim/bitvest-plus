@@ -609,6 +609,11 @@ function finish(print = true) {
   await P("mock.setQuestRows(['complete', 'incomplete', 'complete', 'complete', 'complete']); true");
   await sleep(200);
   check("a quest left: Rewards tab glows gold, not red", (await goldTab()) && !(await redTab()) && (await iconAnim()) === "bvplus-quests-pulse", await iconAnim());
+  await P("mock.questTable(true); mock.setQuestRows(['complete', 'incomplete', 'incomplete', 'complete', 'complete']); true");
+  await sleep(200);
+  check("the old quest table is still read: glow, and 2 quests left", (await goldTab()) && (await chainStatus()).startsWith("Chain safe. 2 quests left"), await chainStatus());
+  await P("mock.questTable(false); mock.setQuestRows(['complete', 'incomplete', 'complete', 'complete', 'complete']); true");
+  await sleep(200);
   await P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.add('bvplus-faucet-ready'); true");
   check("faucet ready too: both colours take turns", (await iconAnim()) === "bvplus-both-pulse", await iconAnim());
   await P("document.querySelector('.side-tabs .tab[data-tab=faucet]').classList.add('bvplus-chain-risk'); true");

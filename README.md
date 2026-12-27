@@ -79,9 +79,7 @@ feature stays out of the way instead of erroring.
   bets, a running profit and loss total shows under the quest list (for the
   whole set in Run all, with TOK and BTC apart). A Tip button says why when your
   settings keep it from running a quest, and the Quest guide shows every known
-  quest type, with a number you choose to try one. A quest type it has never
-  seen gets a Report button instead, which (after you confirm) PMs its name and
-  progress to the author so a setup can be worked out
+  quest type, with a number you choose to try one.
 - **Custom rows**: (set purple rows, under Quest assist) some quests go much
   faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
   Spin 7.77x). Quest assist can set your purple row for the run and put yours

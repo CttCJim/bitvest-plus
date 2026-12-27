@@ -938,8 +938,7 @@ body.light .bvplus-session-pop {
    other button 40px tall), in em so it grows with the text on phones; the
    negative margin keeps the row as tall as one without a button. */
 .bvplus-assist,
-.bvplus-abort,
-.bvplus-report {
+.bvplus-abort {
   height: 2.15em;
   margin: -4px 0 -4px 6px;
   padding: 0 9px 1px;
@@ -1014,6 +1013,53 @@ body.light .bvplus-session-pop {
 }
 .bvplus-guide {
   padding-bottom: 48px; /* room for the popup's own Close button */
+}
+
+/* On Bitvest's quest rows since 2026-12-27 (sized in em of its panel, which
+   scales with the sidebar): the buttons sit right of the game and goal, or
+   under them where there's no room. */
+.bvplus-quest-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.6em;
+}
+.bvplus-quest-text > .dq-game,
+.bvplus-quest-text > .dq-goal {
+  grid-column: 1;
+}
+.bvplus-quest-buttons {
+  display: flex;
+  gap: 0.6em;
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.bvplus-quest-buttons:empty {
+  display: none;
+}
+.bvplus-quest-buttons:has(.bvplus-abort) {
+  grid-column: 1 / 3;
+  grid-row: 3;
+  margin-top: 0.4em;
+}
+@container (max-width: 424px) {
+  .bvplus-quest-buttons {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    margin-top: 0.4em;
+  }
+}
+.dq-panel .bvplus-assist,
+.dq-panel .bvplus-abort {
+  margin: 0;
+  font-size: 1.25em;
+  white-space: nowrap;
+}
+.dq-panel .bvplus-runall {
+  margin: 0.8em 1.2em;
+}
+.dq-panel .bvplus-tally {
+  font-size: 1.3em;
 }
 
 /* Quest assist: Run all. */

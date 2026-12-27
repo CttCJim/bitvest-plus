@@ -28,7 +28,7 @@
   <div class="closed section faucet"><div class="rewards-tabs quest-section">
     <span class="quest-chain">200.00</span>
     <span class="quest-time-remaining">5:00</span> <span class="quest-time-break">35:00</span>
-    <table><tbody class="quest-rows"><tr class="quest-1 complete expired"><td>Quest 1</td></tr><tr class="quest-2 complete expired"><td>Quest 2</td></tr><tr class="quest-3 complete expired"><td>Quest 3</td></tr><tr class="quest-4 complete expired"><td>Quest 4</td></tr><tr class="quest-5 complete expired"><td>Quest 5</td></tr></tbody></table>
+    <div class="dq-panel"><div id="dq-list" class="quest-rows"></div></div>
     <form><input type="hidden" name="act" value="start_quest"><button type="button" class="submit">Start</button></form>
   </div><div class="rewards-tabs faucet-section"><table><tbody>
     <tr><td>Next Faucet</td><td><span class="faucet-available">45 Seconds</span></td></tr>
@@ -542,17 +542,28 @@
     setRow(g, vals) { document.querySelectorAll(`.game.${g} input.prize`).forEach((i, n) => (i.value = String(vals[n]))); },
     autoRunMine() { $$("auto-start-button").textContent = "Running!"; $$("auto-start-button").disabled = true; },
     // Quest rows with names and progress: [[name, "0 / 42", "incomplete"], ...]
+    // As Bitvest builds them since 2026-12-27: fold-outs, hidden while "None",
+    // with the full name and progress in the folded part. mock.questTable(true)
+    // goes back to the table rows it had before.
     setQuestList(list) {
-      document.querySelector(".quest-rows").innerHTML = list
-        .map(([name, value, st], i) => `<tr class="quest-${i + 1} ${st}"><td class="quest-${i + 1}-name">${name}</td><td class="quest-${i + 1}-value">${value}</td></tr>`).join("");
+      const box = document.querySelector(".quest-rows");
+      if (box.matches("tbody"))
+        box.innerHTML = list
+          .map(([name, value, st], i) => `<tr class="quest-${i + 1} ${st}"><td class="quest-${i + 1}-name">${name}</td><td class="quest-${i + 1}-value">${value}</td></tr>`).join("");
+      else
+        box.innerHTML = list
+          .map(([name, value, st], i) => `<details class="quest-${i + 1} ${st}"${name === "None" ? " hidden" : ""}><summary><span class="dq-crest"></span><span><b class="dq-game">Game</b><small class="dq-goal">Goal</small></span><span class="dq-values">${value}</span></summary>` +
+            `<div class="dq-detail"><b><span class="dq-value quest-${i + 1}-value">${value}</span></b> <span class="dq-name quest-${i + 1}-name">${name}</span></div></details>`).join("");
+    },
+    questTable(old) {
+      document.querySelector(".dq-panel").innerHTML = old ? '<table><tbody class="quest-rows"></tbody></table>' : '<div id="dq-list" class="quest-rows"></div>';
     },
     setQuestState(n, st) {
       document.querySelector(`.quest-rows .quest-${n}`).className = `quest-${n} ${st}`;
     },
     // Today's quest rows: e.g. ["complete", "incomplete", ...]; [] for none.
     setQuestRows(states) {
-      document.querySelector(".quest-rows").innerHTML = states
-        .map((st, i) => `<tr class="quest-${i + 1} ${st}"><td>Quest ${i + 1}</td></tr>`).join("");
+      mock.setQuestList(states.map((st, i) => [`Quest ${i + 1}`, "1 / 2", st]));
     },
     // Like Bitvest, only writes when the value changes.
     setQuestTimer(text) {
@@ -597,5 +608,6 @@
       m.style.display = "block";
     },
   };
+  mock.setQuestRows(Array(5).fill("complete expired"));
 </script>
 </body></html>

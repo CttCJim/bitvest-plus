@@ -17,7 +17,7 @@
   define(KEY, true);
   B.requires(KEY, [
     [".quest-section .quest-time-remaining", "the quest Remaining timer"],
-    ['.quest-section tr[class*="quest-"]', "the list of today's quests"],
+    [B.QUEST_ROW, "the list of today's quests"],
     ['.side-tabs .tab[data-tab="faucet"]', "the Rewards tab"],
   ]);
 
