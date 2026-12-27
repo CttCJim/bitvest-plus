@@ -1,5 +1,7 @@
 // Bitvest Plus: tells you when a newer version is on GitHub. Bitvest Plus isn't
-// in an extension store, so nothing updates it for you.
+// in an extension store, so nothing updates it for you. The exception is the
+// signed Firefox version (scripts/firefox.mjs), which has an update_url in its
+// manifest: Firefox updates that one by itself, so none of this runs there.
 //
 // The background script reads the version from manifest.json on GitHub at most
 // every 6 hours and keeps the answer in extension storage. Each Bitvest tab
@@ -11,6 +13,8 @@
 
   const B = BVPlus;
   const { ext, settings, define, onChange, el, switchRow, addRow, top, onStart } = B;
+
+  if (ext.runtime.getManifest().browser_specific_settings?.gecko?.update_url) return;
 
   const REPO = "https://github.com/CttCJim/bitvest-plus";
   const ZIP = `${REPO}/archive/refs/heads/main.zip`;

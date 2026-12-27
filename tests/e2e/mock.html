@@ -45,7 +45,7 @@
     <select id="auto-even"><option value="win">win</option><option value="loss">loss</option><option value="repeat">repeat</option></select>
     <input id="auto-games" type="number"><input id="auto-stop-wins" type="number"><input id="auto-stop-losses" type="number" value="7">
     <input id="auto-stop-profit" type="number"><input id="auto-stop-loss" type="number"><input id="auto-stop-win_single" type="number"><input id="auto-stop-loss_single" type="number"><input id="auto-stop-multiplier" type="number">
-    <span id="auto-stop-reason"></span>
+    <span id="auto-stop-reason"></span><span class="total_plays">0</span>
     <button id="auto-start-button">Start Auto-Bet</button><button id="auto-stop-button">Stop Auto-Bet</button>
   </div>
   <div class="closed section account"><table class="sidebar-table side-40-60"><tbody>
@@ -72,7 +72,9 @@
 </div>
 <div class="game slot" data-game="slot"><div class="custom"><span class="rtp"></span></div></div>
 <div class="game bitspin" data-game="bitspin"><div class="custom"><span class="rtp"></span></div></div>
-<div class="game blackjack" data-game="blackjack"></div>
+<div class="game blackjack" data-game="blackjack">
+  <span id="bj-message"></span><div id="bj-bar" data-layout="deal"></div><div id="bj-betrow"><button data-bj-bet="undo">Undo</button></div>
+</div>
 <select id="bj-auto-insurance"><option value="no">Never</option><option value="table" selected>Table</option></select>
 <select id="bj-auto-next-bet-from"><option value="opening">Opening</option><option value="total" selected>Total</option></select>
 <div class="game roulette" data-game="roulette">
@@ -295,9 +297,34 @@
   // mock.busyFor(ms): a game still playing out. Like Bitvest, everything that
   // would change the setup or start is then ignored, without a word.
   const busy = () => Date.now() < (window.mockBusyUntil || 0);
+  // Blackjack, like Bitvest's: opening it loads for mockBj.loadMs, and until
+  // then (or with a hand open) Start is refused in its own message line only.
+  // greyMs: Start itself is greyed out for the first part of that. Stop in the
+  // middle of a hand leaves the hand open. mockBj.lateMs: the bet buttons look
+  // ready that long before Bitvest really is.
+  window.mockBj = { loadMs: 0, greyMs: 0, lateMs: 0, until: 0, refused: 0, hand: false };
+  mockBj.paint = () => {
+    $$("bj-bar").dataset.layout = mockBj.hand ? "act" : "deal";
+    document.querySelector("#bj-betrow button").disabled = mockBj.hand || Date.now() < mockBj.until - mockBj.lateMs;
+  };
+  mockBj.deal = () => { mockBj.hand = true; mockBj.paint(); };
+  mockBj.finishHand = () => {
+    mockBj.hand = false;
+    mockBj.paint();
+    const n = document.querySelector(".auto_bet .total_plays");
+    n.textContent = String(Number(n.textContent) + 1);
+    setTimeout(() => { if ($$("auto-start-button").disabled) mockBj.deal(); }, 0);
+  };
   $$("auto-game-select").addEventListener("change", (e) => {
     if (busy()) { e.target.value = document.querySelector(".game.active")?.dataset.game || ""; return; }
     const g = e.target.value;
+    if (g === "blackjack" && mockBj.loadMs) setTimeout(() => {
+      mockBj.until = Date.now() + mockBj.loadMs;
+      mockBj.paint();
+      $$("auto-start-button").disabled = mockBj.greyMs > 0;
+      setTimeout(() => ($$("auto-start-button").disabled = false), mockBj.greyMs);
+      setTimeout(mockBj.paint, mockBj.loadMs - mockBj.lateMs + 5);
+    }, 150);
     setTimeout(() => document.querySelectorAll(".game").forEach((x) => x.classList.toggle("active", x.dataset.game === g)), 150);
   });
   $$("auto-currency-select").addEventListener("change", (e) => {
@@ -309,6 +336,11 @@
     const b = $$("auto-start-button");
     if (b.disabled) return;
     if (busy()) { window.busyStarts = (window.busyStarts || 0) + 1; return; }
+    if (document.querySelector(".game.active")?.dataset.game === "blackjack" && (mockBj.hand || Date.now() < mockBj.until)) {
+      mockBj.refused++;
+      $$("bj-message").textContent = "Finish or refresh the current round before starting Auto-Bet.";
+      return;
+    }
     if (document.querySelector(".game.active")?.dataset.game === "mines" && !mockMines.autoReady()) return;
     const v = (id) => $$(id).value;
     autoStarts.push({

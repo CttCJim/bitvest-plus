@@ -66,6 +66,9 @@
     return node;
   }
 
+  // An icon from one of our own SVG strings, as an element to append.
+  const icon = (svg) => new DOMParser().parseFromString(svg, "text/html").body.firstElementChild;
+
   // Hover text in Bitvest's own tooltip style. The page helper turns any
   // [data-bvplus-tooltip] element into one of Bitvest's (Bootstrap) tooltips
   // the first time the pointer reaches it, the way Bitvest does, and Bootstrap
@@ -516,6 +519,7 @@
     set,
     onChange,
     el,
+    icon,
     hint,
     switchRow,
     selectRow,

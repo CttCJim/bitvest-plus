@@ -827,7 +827,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   check("…and both are done with no third run", (await autoStartsNow()).length === nPlinko + 2, String((await autoStartsNow()).length));
   // Run all right after a Stop, with the last draw still playing out: Bitvest
   // ignores the switch, the board and Start until it's over.
-  const busyRun = async (first, next) => {
+  const busyRun = async (first, next, ms = 4500) => {
     await P(`mock.setQuestList([["${first}", "0 / 50", "incomplete"], ["${next}", "0 / 60", "incomplete"]]); true`);
     await sleep(400);
     const before = (await autoStartsNow()).length;
@@ -835,7 +835,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
     await sleep(200);
     await modalBtn(".bvplus-modal-ok");
     await waitStarts(before + 1);
-    await P("mock.busyFor(4500); mock.setQuestState(1, 'complete'); true");
+    await P(`mock.busyFor(${ms}); mock.setQuestState(1, 'complete'); true`);
     await waitStarts(before + 2);
     const out = { started: (await autoStartsNow()).length - before, popup: await modalText(), st: await lastStart() };
     await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
@@ -849,6 +849,31 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("window.busyStarts = 0; true");
   busy = await busyRun("Hit 15x or higher on Bit Spin", "Hit 7x or higher on Bit Spin");
   check("…and presses Start again if it was ignored", busy.started === 2 && !busy.popup && busy.st.row === "orange" && (await P("busyStarts")) > 0, JSON.stringify(busy));
+  // Blackjack loads when it's opened, and refuses Start until it has.
+  const bjRun = async (setup) => {
+    await P(`Object.assign(mockBj, { loadMs: 0, greyMs: 0, lateMs: 0, until: 0, refused: 0 }, ${JSON.stringify(setup)}); true`);
+    return busyRun("Hit 15x or higher on Bit Spin", "Natural Blackjacks", 300);
+  };
+  let bj = await bjRun({ loadMs: 7000, greyMs: 1000 });
+  check("Blackjack still loading: waits for it, then starts", bj.started === 2 && !bj.popup && bj.st.game === "blackjack" && (await P("mockBj.refused")) === 0, JSON.stringify(bj));
+  bj = await bjRun({ loadMs: 6000, lateMs: 3000 });
+  check("…and presses Start again if Blackjack refused it", bj.started === 2 && !bj.popup && bj.st.game === "blackjack" && (await P("mockBj.refused")) > 0, JSON.stringify(bj) + " refused " + (await P("mockBj.refused")));
+  // Two Blackjack quests in a row: the first ends between hands, not in one.
+  await P(`Object.assign(mockBj, { loadMs: 0, greyMs: 0, lateMs: 0, until: 0 }); mock.setQuestList([["Natural Blackjacks", "0 / 8", "incomplete"], ["Splits in Blackjack", "0 / 12", "incomplete"]]); true`);
+  await sleep(400);
+  const bjBefore = (await autoStartsNow()).length;
+  await P("document.querySelector('.bvplus-runall-button').click(), true");
+  await sleep(200);
+  await modalBtn(".bvplus-modal-ok");
+  await waitStarts(bjBefore + 1);
+  await P("mockBj.deal(); mock.setQuestState(1, 'complete'); true");
+  await sleep(1500);
+  check("quest done in the middle of a Blackjack hand: lets the hand finish", (await P("document.getElementById('auto-start-button').disabled && mockBj.hand")) === true);
+  await P("mockBj.finishHand(); true");
+  await waitStarts(bjBefore + 2);
+  check("…stops before the next is dealt, and starts the next Blackjack quest", (await autoStartsNow()).length === bjBefore + 2 && (await P("mockBj.hand")) === false && !(await modalText()), await modalText());
+  await P("mock.autoFinish(); mock.setQuestState(2, 'complete'); true");
+  await sleep(900);
   // The running total under the quest list, from Bitvest's own bet feed.
   const tallyText = () => P("document.querySelector('.bvplus-tally')?.textContent ?? null");
   await P("mock.bet('dice', 'tok', 0.00000001, 0, 0, 500); true"); // before the run: not counted

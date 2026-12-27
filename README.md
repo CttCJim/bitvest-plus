@@ -7,7 +7,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/manifest-json/v/CttCJim/bitvest-plus?style=flat-square&label=alpha&color=ffc425" alt="Current version">
   <img src="https://img.shields.io/badge/Chrome%20%C2%B7%20Edge-supported-5476d6?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome and Edge supported">
-  <img src="https://img.shields.io/badge/Firefox%20128%2B-supported-5476d6?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 128+ supported">
+  <img src="https://img.shields.io/badge/Firefox%20140%2B-supported-5476d6?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 140+ supported">
   <img src="https://img.shields.io/badge/Manifest-V3-3a5ea6?style=flat-square" alt="Manifest V3">
   <a href="https://www.patreon.com/CttCJim"><img src="https://img.shields.io/badge/Patreon-support-ff424d?style=flat-square&logo=patreon&logoColor=white" alt="Support on Patreon"></a>
 </p>
@@ -194,7 +194,8 @@ feature stays out of the way instead of erroring.
   checks GitHub for a newer version every 6 hours (reading the public
   manifest.json; nothing about you is sent). A newer version puts a red dot on
   the Plus tab and a notice at the top of the panel with Download and What's new
-  links. **Check now** checks straight away.
+  links. **Check now** checks straight away. Firefox updates its signed version
+  by itself, so this switch isn't shown there
 <!-- features:end -->
 
 Alerts go through a background script that drops duplicates, so several open
@@ -228,8 +229,11 @@ src/content.css      Styles
 icons/icon.svg       Source icon; icon-16/32/48/128.png are rendered from it
 tests/e2e/           End-to-end test (see below)
 docs/                GitHub Pages site (index.html, style.css, banner.svg)
+docs/privacy.html    Privacy page
+docs/firefox/        The signed Firefox version and updates.json, which Firefox reads to update it
 docs/features.json   The feature list; the README list and site cards are generated from it
 scripts/sync-features.mjs  Regenerates both, and checks every panel row is listed
+scripts/firefox.mjs  Builds the Firefox package, and publishes the signed one
 .github/workflows/   Runs the sync on push to main and deploys the site
 ```
 
@@ -254,6 +258,13 @@ the popup, the Account tab's convert buttons, and every switch. Alerts are recor
 rather than shown and price requests get fake answers, so a run makes no real
 notifications, sounds or network calls. Needs Node 22+, openssl and Edge.
 
+```
+node tests/e2e/firefox.js
+```
+
+A quick check of the package from `scripts/firefox.mjs build` in headless
+Firefox (its own empty profile), on the same stand-in page.
+
 ## How the side menu works
 
 - Menu items are `.side-tabs > .tab[data-tab="NAME"]`.
@@ -267,7 +278,7 @@ notifications, sounds or network calls. Needs Node 22+, openssl and Edge.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this folder.
 
-**Firefox** (128 or newer)
+**Firefox** (140 or newer)
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…** and pick `manifest.json`.
 3. If Firefox asks, allow the extension to access bitvest.io (MV3 host access is opt-in in Firefox).
@@ -279,6 +290,20 @@ After editing files, reload the extension and refresh the bitvest.io tab.
 The update check compares the installed version with `version` in
 `manifest.json` on `main`. Bump it (for example 0.2.0 → 0.3.0) in the commit
 that ships a change users should download; without a bump nobody is told.
+
+**The signed Firefox version.** Firefox only keeps extensions Mozilla has
+signed, and each version is signed separately:
+
+1. `node scripts/firefox.mjs build` writes
+   `web-ext-artifacts/bitvest-plus-firefox-VERSION.zip`.
+2. Upload it at <https://addons.mozilla.org/developers/>, choosing **On your
+   own** for distribution, and download the signed `.xpi`.
+3. `node scripts/firefox.mjs publish path/to/signed.xpi` checks it, copies it to
+   `docs/firefox/` and updates `docs/firefox/updates.json`.
+4. Commit and push. The website's Firefox tab then offers that version, and
+   installed copies update by themselves (Firefox checks about once a day).
+
+The `.zip` install and its update notice are not affected.
 
 ## Re-rendering the icon PNGs
 

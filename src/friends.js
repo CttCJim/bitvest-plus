@@ -67,7 +67,7 @@
   function paintEye(eye, name) {
     const on = B.hasName("friendWatch", name);
     eye.classList.toggle("bvplus-eye-on", on);
-    eye.innerHTML = on ? B.EYE_OPEN_SVG : B.EYE_CLOSED_SVG;
+    eye.replaceChildren(B.icon(on ? B.EYE_OPEN_SVG : B.EYE_CLOSED_SVG));
     let text = on
       ? `Watching ${name}: you'll get an alert when they come online. Click to stop.`
       : `Click to get an alert when ${name} comes online.`;

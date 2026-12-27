@@ -42,7 +42,7 @@
     // would be off screen: open it below (Bootstrap reads data-placement).
     a.dataset.placement = "bottom";
     a.setAttribute("aria-label", label);
-    a.innerHTML = svg;
+    a.append(BVPlus.icon(svg));
     return a;
   }
 
@@ -64,7 +64,7 @@
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-2.81a5.99 5.99 0 0 0-1.82-1.96L17 4.41 15.59 3l-2.17 2.17a6 6 0 0 0-2.83 0L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81A5.99 5.99 0 0 0 12 21a5.99 5.99 0 0 0 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20zm-6 8h-4v-2h4zm0-4h-4v-2h4z"/></svg>';
   function bugButton() {
     const button = el("button", { type: "button", className: "bvplus-icon-link bvplus-bug-report" });
-    button.innerHTML = BUG_SVG;
+    button.append(BVPlus.icon(BUG_SVG));
     BVPlus.hint(button, "Report a bug (starts a PM to DarkneSS in chat; you write it and send it)");
     button.dataset.placement = "bottom"; // title bar: tooltip below, not off screen
     button.setAttribute("aria-label", "Report a bug");
@@ -83,7 +83,7 @@
     warn.setAttribute("aria-label", "Something in here isn't working right now");
     BVPlus.hint(warn, "Something in here isn't working right now. Open it to see what.");
     const svg = el("span", { className: "bvplus-cat-icon" });
-    svg.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
+    svg.append(BVPlus.icon(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`));
     const head = el(
       "button",
       { type: "button", className: "bvplus-cat-head" },
@@ -139,8 +139,7 @@
     // No hover text, like Bitvest's own side-menu tabs.
     const tab = el("div", { className: "tab" });
     tab.dataset.tab = TAB;
-    tab.innerHTML = PLUS_SVG;
-    tab.append("Plus");
+    tab.append(BVPlus.icon(PLUS_SVG), "Plus");
 
     // Sit just above Help, or at the end if Help ever moves.
     const help = sideTabs.querySelector('.tab[data-tab="help"]');

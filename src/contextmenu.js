@@ -33,8 +33,7 @@
     if (!name) return;
     const t = target(name);
     const watching = B.hasName(t.key, name);
-    item.innerHTML = watching ? B.EYE_CLOSED_SVG : B.EYE_OPEN_SVG;
-    item.append(watching ? "Unwatch" : "Watch");
+    item.replaceChildren(B.icon(watching ? B.EYE_CLOSED_SVG : B.EYE_OPEN_SVG), watching ? "Unwatch" : "Watch");
     B.hint(item, watching ? t.stop : t.tip);
   }
 

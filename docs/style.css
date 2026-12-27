@@ -464,3 +464,12 @@ section { padding: 88px 0; }
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+
+/* ------------------------------------------------ privacy page */
+.prose { max-width: 760px; margin: 0 auto; padding: 48px 24px 72px; }
+.prose h1 { margin-bottom: 16px; }
+.prose h2 { margin: 36px 0 10px; font-size: 22px; text-align: left; }
+.prose p, .prose li { color: var(--muted); line-height: 1.6; }
+.prose ul { margin: 10px 0; padding-left: 22px; }
+.prose li { margin: 6px 0; }
+.prose b { color: var(--text); }

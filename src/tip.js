@@ -133,7 +133,7 @@
     B.hint(button, `Tip the author (opens Bitvest's tip form for ${TIP_TO})`);
     button.dataset.placement = "bottom"; // title bar: tooltip below, not off screen
     button.setAttribute("aria-label", "Tip the author");
-    button.innerHTML = COIN_SVG;
+    button.append(B.icon(COIN_SVG));
     button.addEventListener("click", openTip); // always shown
     return button;
   });

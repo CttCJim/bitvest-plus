@@ -1082,6 +1082,10 @@
     const b = $id("auto-start-button");
     return !!b && (b.disabled || /running/i.test(b.textContent));
   };
+  // Really betting. Bitvest also greys the button out at other times: while
+  // Blackjack loads, or works out your table's house edge ("Checking…").
+  const betting = () => /running/i.test($id("auto-start-button")?.textContent || "");
+  const checkingEdge = () => /checking/i.test($id("auto-start-button")?.textContent || "");
   const activeGame = () => document.querySelector(".game.active")?.dataset.game || "";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -1124,6 +1128,15 @@
     for (const type of events) node.dispatchEvent(new Event(type, { bubbles: true }));
     return node;
   }
+
+  // Blackjack. Opening it loads its rules and any hand left open, and until
+  // that's in, Bitvest greys out its bet buttons and refuses Start, saying so
+  // only in Blackjack's own message line. It refuses while a hand is open too.
+  const BJ_LOAD_MS = 20 * 1000;
+  const bjHandOpen = () => /^(act|ins)$/.test($id("bj-bar")?.dataset.layout || "");
+  const bjReady = () => !bjHandOpen() && !$id("auto-start-button")?.disabled && ![...document.querySelectorAll("#bj-betrow button")].some((b) => b.disabled);
+  const bjMessage = () => ($id("bj-message")?.textContent || "").trim();
+  const BJ_NOT_YET = /finish or refresh|coming soon|unavailable|could not load|reconnecting|wait/i;
 
   // Purple rows: Bitvest's "Customize prizes" inputs (.game.<g> input.prize)
   // are the purple row of Slots, Plinko (bitdrop) and Bit Spin. Its own
@@ -1280,8 +1293,10 @@
     const bet = plan.bet || COINS[coin]?.bet;
     if (!(coin in COINS)) throw new Error("Quest assist only bets TOK or BTC.");
     if (plan.unavailable) throw new Error(plan.unavailable);
-    if (autoRunning()) throw new Error("An Auto-Bet is already running. Stop it first.");
-    const until = Date.now() + BUSY_MS;
+    // Greyed out but not betting: Blackjack is loading, so give it a moment.
+    if (betting() || checkingEdge() || !(await waitFor(() => !autoRunning(), BUSY_MS))) throw new Error("An Auto-Bet is already running. Stop it first.");
+    const blackjack = plan.game === "blackjack";
+    const until = Date.now() + (blackjack ? BJ_LOAD_MS : BUSY_MS);
     const onGame = () => activeGame() === plan.game;
     if (!onGame() && !(await keepTrying(until, () => setValue("auto-game-select", plan.game, ["change"]), onGame)))
       throw new Error(`Bitvest didn't switch to ${GAME_NAMES[plan.game] || plan.game}, so nothing was started.`);
@@ -1292,6 +1307,10 @@
     const onCoin = () => $id("auto-currency-select")?.value === coin && document.body.classList.contains(coin);
     if (!onCoin() && !(await keepTrying(until, () => setValue("auto-currency-select", coin, ["change"]), onCoin)))
       throw new Error(`Bitvest didn't switch to ${name}, so nothing was started.`);
+    if (blackjack && !(await waitFor(bjReady, until - Date.now()))) {
+      if (bjHandOpen()) throw new Error("You have a Blackjack hand open. Finish it first, then start this again.");
+      throw new Error(bjMessage() || "Blackjack is still loading, so nothing was started. Try again in a moment.");
+    }
     let restore = null;
     try {
       if (plan.custom) {
@@ -1329,16 +1348,28 @@
       if (!wanted()) throw new Error("Aborted, so nothing was started.");
       // So that afterwards it says why this run stopped, not an earlier one.
       if ($id("auto-stop-reason")) $id("auto-stop-reason").textContent = "";
-      $id("auto-start-button").click();
-      const whyNot = () => ($id("auto-stop-reason")?.textContent || "").trim();
-      let started = await waitFor(autoRunning, 2000);
-      // Press again if Bitvest ignored it (it gives no reason while a game is
-      // still playing out) or, on Mines, asked for another press; each time
-      // only with everything still as set. Blackjack starts its own way.
-      const again = () => (whyNot() ? !!plan.mines && /press start again in a moment/i.test(whyNot()) : plan.game !== "blackjack");
-      while (!started && again() && Date.now() < until + 4000 && wanted() && ready()) {
+      const whyNot = () => ($id("auto-stop-reason")?.textContent || "").trim() || (blackjack ? bjMessage() : "");
+      let asked = false; // Bitvest asked you something first, and you said no
+      const press = async () => {
+        if (blackjack && $id("bj-message")) $id("bj-message").textContent = "";
+        const at = Date.now();
         $id("auto-start-button").click();
-        started = await waitFor(autoRunning, 2000);
+        if (Date.now() - at > 500) asked = true; // its confirm boxes hold up the page
+        if (await waitFor(() => betting() || checkingEdge(), 2000) && checkingEdge()) {
+          await waitFor(() => !checkingEdge(), 30 * 1000);
+          asked = true; // it's asked by now, or didn't need to
+        }
+        return waitFor(betting, 200);
+      };
+      let started = await press();
+      // Press again if Bitvest ignored it (it gives no reason while a game is
+      // still playing out) or, on Mines and Blackjack, said not yet; each time
+      // only with everything still as set.
+      const again = () => !asked && (!whyNot() || (!!plan.mines && /press start again in a moment/i.test(whyNot())) || (blackjack && BJ_NOT_YET.test(whyNot())));
+      while (!started && again() && Date.now() < until + 4000 && wanted()) {
+        if (blackjack) await waitFor(bjReady, 2000);
+        if (!wanted() || !ready()) break;
+        started = await press();
       }
       if (!started) {
         const why = whyNot();
@@ -1449,15 +1480,38 @@
   // (or an error) stopped it: only the first may have a follow-up.
   const reachedCount = () => /(game count|number of wins) reached/i.test($id("auto-stop-reason")?.textContent || "");
 
+  // Stops our Auto-Bet once the quest is complete. On Blackjack a Stop in the
+  // middle of a hand leaves that hand open, and Bitvest then refuses the next
+  // Blackjack run: so stop right as a hand is counted in Total Plays, which is
+  // just before the next one is dealt.
+  function stopOurs(mine) {
+    const stop = () => {
+      if (run === mine && autoRunning()) $id("auto-stop-button")?.click();
+    };
+    const plays = mine.plan.game === "blackjack" && document.querySelector(".auto_bet .total_plays");
+    if (!plays) return stop();
+    const end = () => {
+      seen.disconnect();
+      clearTimeout(late);
+      stop();
+    };
+    const seen = new MutationObserver(end);
+    seen.observe(plays, { childList: true, characterData: true, subtree: true });
+    const late = setTimeout(end, 20 * 1000);
+  }
+
   function watchRun() {
     clearInterval(watchTimer);
     watchTimer = setInterval(() => {
       if (!run) return clearInterval(watchTimer);
       const row = run.quest && document.querySelector(`.quest-section tr.quest-${run.quest}`);
       const done = !!row?.classList.contains("complete");
-      if (done && autoRunning()) {
-        $id("auto-stop-button")?.click();
-        finish(`${run.name}: done. Quest assist stopped the Auto-Bet.`, true);
+      if (done && autoRunning() && !run.stopping) {
+        run.stopping = true;
+        stopOurs(run);
+      }
+      if (done && run.stopping) {
+        if (!autoRunning()) finish(`${run.name}: done. Quest assist stopped the Auto-Bet.`, true);
       } else if (!autoRunning() && !(run.starting && !done)) {
         run.endedAt ??= Date.now();
         if (!done && run.more.length && reachedCount()) {

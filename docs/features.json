@@ -61,7 +61,7 @@
       "title": "General",
       "features": [
         {"names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon."},
-        {"names": [["Check for updates", "on"]], "details": "Bitvest Plus isn't in an extension store, so it checks GitHub for a newer version every 6 hours (reading the public manifest.json; nothing about you is sent). A newer version puts a red dot on the Plus tab and a notice at the top of the panel with Download and What's new links. **Check now** checks straight away."}
+        {"names": [["Check for updates", "on"]], "details": "Bitvest Plus isn't in an extension store, so it checks GitHub for a newer version every 6 hours (reading the public manifest.json; nothing about you is sent). A newer version puts a red dot on the Plus tab and a notice at the top of the panel with Download and What's new links. **Check now** checks straight away. Firefox updates its signed version by itself, so this switch isn't shown there"}
       ]
     }
   ],

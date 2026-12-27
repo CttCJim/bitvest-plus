@@ -1,5 +1,6 @@
 *.zip
 *.xpi
+!docs/firefox/*.xpi
 *.crx
 *.pem
 web-ext-artifacts/
