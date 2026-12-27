@@ -736,8 +736,8 @@ button.bvplus-icon-link {
   opacity: 0.55;
 }
 
-/* Alpha notice at the top of the Plus panel, with the bug-report link. */
-.section.bvplus .bvplus-alpha {
+/* Beta notice at the top of the Plus panel, with the bug-report link. */
+.section.bvplus .bvplus-beta {
   margin: 8px 10px 4px;
   padding: 7px 10px;
   border-radius: 4px;
@@ -748,12 +748,12 @@ button.bvplus-icon-link {
   line-height: 1.45;
 }
 /* Its last paragraph: not Bitvest's own. */
-.section.bvplus .bvplus-alpha .bvplus-disclaimer {
+.section.bvplus .bvplus-beta .bvplus-disclaimer {
   margin: 6px 0 0;
   padding: 0;
   font: inherit;
 }
-.section.bvplus .bvplus-alpha .bvplus-bug-report {
+.section.bvplus .bvplus-beta .bvplus-bug-report {
   margin: 0;
   font-weight: 700;
   white-space: nowrap;

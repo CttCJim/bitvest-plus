@@ -26,7 +26,7 @@ Installed copies check `version` in `manifest.json` on `main` to tell users an
 update is out (`src/updates.js`). When a change to `src/`, `manifest.json` or
 `icons/` is meant for users, raise the version in that change.
 
-While Bitvest Plus is in alpha, raise only the last number, once per shipped
-batch (features or fixes alike): 0.6.1, 0.6.2, … The middle number goes up only
+While Bitvest Plus is in beta, raise only the last number, once per shipped
+batch (features or fixes alike): 0.7.1, 0.7.2, … The middle number goes up only
 when the user decides a batch is a milestone, and 1.0 is the user's call too.
-The update check compares each part as a number, so 0.6.10 follows 0.6.9.
+The update check compares each part as a number, so 0.7.10 follows 0.7.9.

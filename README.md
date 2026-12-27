@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/manifest-json/v/CttCJim/bitvest-plus?style=flat-square&label=alpha&color=ffc425" alt="Current version">
+  <img src="https://img.shields.io/github/manifest-json/v/CttCJim/bitvest-plus?style=flat-square&label=beta&color=ffc425" alt="Current version">
   <img src="https://img.shields.io/badge/Chrome%20%C2%B7%20Edge-supported-5476d6?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome and Edge supported">
   <img src="https://img.shields.io/badge/Firefox%20140%2B-supported-5476d6?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 140+ supported">
   <img src="https://img.shields.io/badge/Manifest-V3-3a5ea6?style=flat-square" alt="Manifest V3">
@@ -288,7 +288,7 @@ After editing files, reload the extension and refresh the bitvest.io tab.
 ## Releasing
 
 The update check compares the installed version with `version` in
-`manifest.json` on `main`. Bump it (for example 0.2.0 → 0.3.0) in the commit
+`manifest.json` on `main`. Bump it (for example 0.7.0 → 0.7.1) in the commit
 that ships a change users should download; without a bump nobody is told.
 
 **The signed Firefox version.** Firefox only keeps extensions Mozilla has

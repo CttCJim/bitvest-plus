@@ -465,11 +465,11 @@ function finish(print = true) {
   await forget();
   await clearNotes();
 
-  // --- Alpha notice and bug report
-  check("alpha notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-alpha')"));
-  check("alpha notice wording", (await P("document.querySelector('.bvplus-alpha').textContent")) === "Alpha: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.", await P("document.querySelector('.bvplus-alpha').textContent"));
-  check("unofficial notice ends the Alpha box, and is there only once", await P("(() => { const all = document.querySelectorAll('.section.bvplus .bvplus-disclaimer'); const d = document.querySelector('.bvplus-alpha').lastElementChild; return all.length === 1 && d === all[0] && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
-  check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && !document.querySelector('.bvplus-alpha button') })()"));
+  // --- Beta notice and bug report
+  check("beta notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-beta')"));
+  check("beta notice wording", (await P("document.querySelector('.bvplus-beta').textContent")) === "Beta: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.", await P("document.querySelector('.bvplus-beta').textContent"));
+  check("unofficial notice ends the Beta box, and is there only once", await P("(() => { const all = document.querySelectorAll('.section.bvplus .bvplus-disclaimer'); const d = document.querySelector('.bvplus-beta').lastElementChild; return all.length === 1 && d === all[0] && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
+  check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && !document.querySelector('.bvplus-beta button') })()"));
   // The title bar at Bitvest's own sizes: [panel width, title font, title height].
   // 340 is a normal window, 490 a wide one, 591 the mobile layout, 325 with a scrollbar.
   const titleBar = (w, font, h) => P(`(() => {

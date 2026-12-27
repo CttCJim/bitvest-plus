@@ -48,11 +48,11 @@
 
   // Top of the panel: these features are early, where to report bugs, and that
   // this isn't Bitvest's own.
-  function alphaNotice() {
+  function betaNotice() {
     return el(
       "div",
-      { className: "bvplus-alpha" },
-      el("b", { textContent: "Alpha: " }),
+      { className: "bvplus-beta" },
+      el("b", { textContent: "Beta: " }),
       "All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.",
       el("p", { className: "bvplus-disclaimer", textContent: "Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest." })
     );
@@ -161,7 +161,7 @@
           ...corner.map((build) => build())
         )
       ),
-      alphaNotice(),
+      betaNotice(),
       ...top.map((build) => build()),
       ...CATEGORIES.map(category)
     );
