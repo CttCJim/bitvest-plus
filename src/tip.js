@@ -4,8 +4,8 @@
 //
 // We add a note to that form with a "Send a thank-you PM" box, and a choice of
 // the default message or your own (all remembered). If the box is ticked and
-// Bitvest confirms the tip to DarkneSS, we send one PM from you to CttCJim and
-// DarkneSS with "/pm CttCJim,DarkneSS ...", by itself. The page helper
+// Bitvest confirms the tip to DarkneSS, we send one PM from you to DarkneSS
+// with "/pm DarkneSS ...", by itself. The page helper
 // (page-bridge.js) runs both commands and reports the confirmed tip, with the
 // message the form had when it was sent.
 (() => {
@@ -15,7 +15,6 @@
   const { settings, define, set, onChange, el, switchRow, addRow, corner, modal } = B;
 
   const TIP_TO = "DarkneSS";
-  const THANK = ["CttCJim", "DarkneSS"];
   const FORM_WAIT_MS = 8000;
 
   define("tipThanks", true);
@@ -81,7 +80,7 @@
         "label",
         { className: "bvplus-tip-thanks" },
         box,
-        el("span", { textContent: ` Send a thank-you PM: after the tip goes through, Bitvest Plus sends it from you to ${THANK.join(" and ")} by itself.` })
+        el("span", { textContent: ` Send a thank-you PM: after the tip goes through, Bitvest Plus sends it from you to ${TIP_TO} by itself.` })
       ),
       el("div", { className: "bvplus-tip-message" }, mode, text, preview)
     );
@@ -123,7 +122,7 @@
     if (!tip.ours || !tip.thanks || tip.rainbot) return;
     if (String(tip.username).toLowerCase() !== TIP_TO.toLowerCase()) return;
     const amount = [tip.quantity, String(tip.currency).toUpperCase()].filter(Boolean).join(" ");
-    command(`/pm ${THANK.join(",")} ${cleanMessage(tip.message) || defaultMessage(amount)}`);
+    command(`/pm ${TIP_TO} ${cleanMessage(tip.message) || defaultMessage(amount)}`);
   });
 
   corner.push(() => {

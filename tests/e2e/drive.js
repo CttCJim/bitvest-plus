@@ -801,7 +801,7 @@ function finish(print = true) {
   check("failed tip sends no PM", (await pms()).length === 0);
   await P("sendTip({ success: true, msg: 'Tip sent' })");
   await sleep(300);
-  check("confirmed tip sends one thank-you PM to both", JSON.stringify(await pms()) === JSON.stringify(["/pm CttCJim,DarkneSS I just tipped you 0.0001 BTC from Bitvest Plus!"]), JSON.stringify(await pms()));
+  check("confirmed tip sends one thank-you PM, to DarkneSS only", JSON.stringify(await pms()) === JSON.stringify(["/pm DarkneSS I just tipped you 0.0001 BTC from Bitvest Plus!"]), JSON.stringify(await pms()));
   await P("sendTip({ success: true, msg: 'Tip sent' })");
   await sleep(300);
   check("a second send from the same form doesn't PM again", (await pms()).length === 1);
@@ -835,13 +835,13 @@ function finish(print = true) {
   check("my own message: a text box in place of the preview", !(await P(`${tipNote(".bvplus-tip-text")}.hidden`)) && (await P(`${tipNote(".bvplus-tip-preview")}.hidden`)));
   await P("sendTip({ success: true, msg: 'Tip sent' })");
   await sleep(300);
-  check("…sent by itself as one line, never as a chat command", (await pms()).at(-1) === "/pm CttCJim,DarkneSS Thanks for Quest assist!", JSON.stringify(await pms()));
+  check("…sent by itself as one line, never as a chat command", (await pms()).at(-1) === "/pm DarkneSS Thanks for Quest assist!", JSON.stringify(await pms()));
   await tipForm();
   check("…and remembered for the next tip", (await P(`${tipNote(".bvplus-tip-mode")}.value`)) === "custom" && (await P(`${tipNote(".bvplus-tip-text")}.value`)) === "  /Thanks for   Quest assist!  ");
   await P(`(()=>{const t=${tipNote(".bvplus-tip-text")};t.value='   ';t.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
   await P("sendTip({ success: true, msg: 'Tip sent' })");
   await sleep(300);
-  check("an empty own message sends the default one", (await pms()).at(-1) === "/pm CttCJim,DarkneSS I just tipped you 0.0001 BTC from Bitvest Plus!", JSON.stringify(await pms()));
+  check("an empty own message sends the default one", (await pms()).at(-1) === "/pm DarkneSS I just tipped you 0.0001 BTC from Bitvest Plus!", JSON.stringify(await pms()));
   await ev(ss, "chrome.storage.local.set({ tipThanksMode: 'default', tipThanksText: '' }).then(() => true)");
   await P("document.getElementById('modal-back').style.display='none'");
 
