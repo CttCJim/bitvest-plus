@@ -835,6 +835,26 @@
       }),
     },
 
+    {
+      // One chip is the least a spin can cost; on Red it swings least. After
+      // the two above in Run all: their spins count for this too.
+      name: "Roulette plays",
+      match: /^roulette plays$/i,
+      order: 30,
+      plan: (left, c) => ({
+        game: "roulette",
+        roulette: { "1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36": 1 },
+        bet: c.amount(1),
+        lines: [
+          `Game: Roulette, in ${c.label}`,
+          `Board: cleared, then ${c.many(1)} on Red (the least a spin can cost)`,
+          "Red wins 18 times in 37 and pays 2x, so a spin costs under 3% of the bet on average",
+          `Auto-Bet stops after ${s(left, "spin")}`,
+        ],
+        auto: { games: left },
+      }),
+    },
+
     // --------------------------------------------------------- Blackjack
     {
       // An ace and a ten-value card as the first two: 2 × 4/13 × 1/13 of

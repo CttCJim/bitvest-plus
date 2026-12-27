@@ -291,6 +291,13 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await modalBtn(".bvplus-modal-ok");
   await P("mockRoulette.stuck = false; mock.setQuestState(2, 'complete'); true");
   await sleep(900);
+  await P(`mockRoulette.place("5", 10); mock.setQuestList([["Roulette plays", "2 / 232", "incomplete"]]); true`);
+  await sleep(400);
+  text = await startAssist(1);
+  st = await lastStart();
+  check("Roulette plays: the board cleared, 1 TOK on Red, 230 spins", /cleared, then 1 TOK on Red .*stops after 230 spins/s.test(text) && has(st, { game: "roulette", currency: "tokens", start: "1", games: "230" }) && JSON.stringify(st.roulette) === JSON.stringify({ "1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36": 1 }), text + " " + JSON.stringify(st));
+  await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
+  await sleep(900);
   // Mines: the board size, mine count and marked tiles set first; tiles only
   // ever clicked in Marked mode with no round open (elsewhere a click bets).
   const endMines = async (n) => {
