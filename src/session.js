@@ -11,7 +11,7 @@
 (() => {
   "use strict";
 
-  const { ext, settings, define, set, onChange, el, switchRow, nest, addRow, onStart } = BVPlus;
+  const { ext, settings, define, set, onChange, el, switchRow, numberRow, nest, addRow, onStart, notify } = BVPlus;
 
   const KEY = "sessionOn";
   // Also runs in the tracker's own window (src/tracker.html), an extension
@@ -19,6 +19,11 @@
   const IN_WINDOW = /-extension:$/.test(location.protocol);
   define(KEY, true);
   define("sessionUnit", "BTC");
+  define("sessionLimits", false);
+  define("limitTok", 0); // TOK down
+  define("limitMoney", 0); // real coins down, in your currency
+  define("limitMinutes", 0);
+  define("limitStop", true); // stop the Auto-Bet too
   BVPlus.requires(KEY, [[".bet-select .filter[data-filter=\"self\"]", "the My Bets feed"]]);
 
   const COINS = ["btc", "eth", "ltc", "bch", "doge"];
@@ -115,6 +120,45 @@
   }
 
   const units = () => [...COINS.map((c) => c.toUpperCase()), settings.priceCurrency];
+
+  // ----------------------------------------------------------------- limits
+  // A loss or time limit for the whole tracked session, over every game. Each
+  // fires once a session (until Reset, or until you change that limit): an
+  // urgent alert, once whatever the number of tabs, and in each tab a press of
+  // Bitvest's own Stop if its Auto-Bet is running.
+
+  const LIMITS = [
+    { key: "limitTok", down: () => -Math.round((session.coins.tok?.profit || 0) * TOK_SCALE), say: (v) => `You're down ${v.toLocaleString("en-US")} TOK this session.` },
+    {
+      key: "limitMoney",
+      down: () => -(combined(settings.priceCurrency) ?? 0),
+      say: (v) => `You're down ${v.toLocaleString([], { style: "currency", currency: settings.priceCurrency })} in coins this session.`,
+    },
+    { key: "limitMinutes", down: () => Math.floor(elapsed() / 60000), say: (v) => `You've been playing for ${v} minute${v === 1 ? "" : "s"} this session.` },
+  ];
+  const limitId = (l) => `${session.id || 0}:${l.key}:${settings[l.key]}`;
+  let limitsHit = null; // ids that have fired, from storage; null until read
+  async function checkLimits() {
+    if (IN_WINDOW || !limitsHit || !settings[KEY] || !settings.sessionLimits || !session.running) return;
+    for (const l of LIMITS) {
+      const value = l.down();
+      const id = limitId(l);
+      if (!(settings[l.key] > 0) || value < settings[l.key] || limitsHit.includes(id)) continue;
+      limitsHit = [...limitsHit, id].slice(-20);
+      ext.storage.local.set({ sessionLimitsHit: limitsHit }).catch(() => {});
+      const button = document.getElementById("auto-stop-button");
+      const running = /running/i.test(document.getElementById("auto-start-button")?.textContent || "");
+      if (settings.limitStop && running) button?.click();
+      notify({
+        key: `limit:${id}`,
+        slot: "limit",
+        title: "Session limit reached",
+        message: `${l.say(value)}${settings.limitStop ? " Any Auto-Bet running was stopped." : ""} Time for a break?`,
+        urgent: true,
+        feature: "Session limits",
+      });
+    }
+  }
 
   // ------------------------------------------------------------------- view
 
@@ -335,6 +379,7 @@
       if (area !== "local" || !changes.session) return;
       session = changes.session.newValue || session;
       renderAll();
+      checkLimits();
       loadPrices();
     });
     for (const k of ["sessionUnit", "priceCurrency", "priceSource"]) onChange(k, () => {
@@ -360,8 +405,13 @@
       if (on) watchBets();
       else closePop();
     });
-    setInterval(() => views.forEach((v) => v.tick()), 1000);
+    setInterval(() => {
+      views.forEach((v) => v.tick());
+      checkLimits();
+      if (settings.sessionLimits && settings.limitMoney > 0 && session.running) loadPrices();
+    }, 1000);
     loadPrices();
+    limitsHit = (await ext.storage.local.get("sessionLimitsHit").catch(() => ({}))).sessionLimitsHit || [];
     const { sessionPop } = await ext.storage.local.get("sessionPop").catch(() => ({}));
     if (settings[KEY] && sessionPop?.open) openPop();
   });
@@ -379,4 +429,22 @@
     ),
     10
   );
+
+  addRow("money", () => {
+    const money = numberRow("limitMoney", () => `Coins lost (${settings.priceCurrency})`, "All real coins together, at today's prices.", { step: 0.01 });
+    onChange("priceCurrency", money.refresh);
+    return nest(
+      "sessionLimits",
+      switchRow("sessionLimits", "Session limits", {
+        short: "Tells you when you hit your loss or time limit.",
+        full: "Set a loss or time limit for a whole tracked session, over every game, not just one Auto-Bet. You get an alert when you reach it, and it can stop the Auto-Bet. Needs the Session tracker running; Reset starts the count again.",
+      }),
+      [
+        numberRow("limitTok", "Tokens lost", "TOK down since the session started."),
+        money,
+        numberRow("limitMinutes", "Minutes played", "While the Session tracker runs."),
+        switchRow("limitStop", "Stop the Auto-Bet", "Presses Bitvest's own Stop when you reach a limit."),
+      ]
+    );
+  }, 12);
 })();

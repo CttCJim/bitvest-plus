@@ -111,6 +111,7 @@
         `Cost: about ${c.many(fmt(Math.max(1, (left / p) * edge)))} on average, ${(edge * 100).toFixed(1)}% of what's bet`,
       ],
       auto: { row, bits: SLOT_LINES, games },
+      rounds: spins,
     };
   }
   const rowLine = (o, game, values, what) =>
@@ -268,6 +269,7 @@
         ...(sp ? sp.lines : []),
       ],
       auto: { row: "blue", games },
+      rounds: sp ? null : n,
       more: sp?.more,
     };
   }
@@ -540,6 +542,7 @@
             ...hits.lines.slice(1),
           ],
           auto: hits.auto,
+          rounds: hits.rounds,
         };
       },
     },
@@ -564,6 +567,7 @@
             ...hits.lines.slice(1),
           ],
           auto: hits.auto,
+          rounds: hits.rounds,
         };
       },
     },
@@ -587,6 +591,7 @@
             capLine(n),
           ],
           auto: { row: purple ? "purple" : "orange", bits: 20, games: n },
+          rounds: left / 0.83, // lines that pay per spin, on average
         };
       },
     },
@@ -689,6 +694,7 @@
             capLine(n),
           ],
           auto: { row: custom ? "purple" : "red", bits: 1, games: n },
+          rounds: left / (custom ? pCustom : pRed),
         };
       },
     })),
@@ -797,6 +803,7 @@
             capLine(n),
           ],
           auto: { row: "blue", games: n },
+          rounds: left / 10,
         };
       },
     },
@@ -926,6 +933,7 @@
             capLine(n),
           ],
           auto: { games: n },
+          rounds: left / 0.0473,
         };
       },
     },
@@ -945,6 +953,7 @@
             capLine(n),
           ],
           auto: { games: n },
+          rounds: left / 0.0544,
         };
       },
     },
@@ -966,6 +975,7 @@
             capLine(n),
           ],
           auto: { games: n },
+          rounds: left / 0.0254,
         };
       },
     },
@@ -984,6 +994,7 @@
             capLine(n),
           ],
           auto: { games: n },
+          rounds: left / 0.0759,
         };
       },
     },
@@ -1096,6 +1107,117 @@
     })),
   ];
 
+  // --------------------------------------------------------------- estimates
+  // What a plan will likely take: { rounds, ms, cost, bad, coin }. cost is the
+  // average in TOK or satoshis; bad is what about 1 run in 20 goes over. Both
+  // come from the rounds expected and what one bet of that setup loses on
+  // average (edge) and swings (sd), per unit bet. Sums of many bets spread
+  // with the square root of their number, also when a run stops at so many wins.
+  const minesOdds = ({ side, mines, tiles }) => {
+    let p = 1;
+    for (let i = 0; i < tiles; i++) p *= (side * side - mines - i) / (side * side - i);
+    return p;
+  };
+  // { edge, sd, win: chance a round counts as a win for Stop after wins }.
+  function odds(plan) {
+    const { game, auto } = plan;
+    const flat = (p, pays) => ({ edge: 1 - p * pays, sd: pays * Math.sqrt(p * (1 - p)), win: p });
+    if (game === "dice") {
+      const p = Number(plan.dice.chance) / 100;
+      return flat(p, 0.99 / p);
+    }
+    if (game === "mines") {
+      const p = minesOdds(plan.mines);
+      return flat(p, Math.floor(985 / p + 1e-6) / 1000);
+    }
+    if (B.rows.GAMES[game]) {
+      const row = plan.custom?.values || B.rows.DEFAULTS[game][auto.row] || SLOT_PURPLE;
+      const x = B.rows.stats(game, row, 1.0001);
+      return { edge: 1 - x.payback, sd: x.sd, win: x.hit };
+    }
+    if (game === "keno") {
+      if (plan.keno.mode === "tb") return { edge: 1 - KENO_PAYS, sd: KENO_SD, win: 0.32 };
+      if (plan.keno.spots === 2) return auto.row === "teal" ? { edge: 0.06, sd: 1.1, win: 0.44 } : { edge: 0.019, sd: 1.6, win: 0.0601 };
+      return { edge: 0.017, sd: 4, win: 0.3 };
+    }
+    if (game === "roulette") {
+      const chips = Object.values(plan.roulette);
+      if (chips.length === 3) return { edge: 1 / 37, sd: 3.28, win: 3 / 37 };
+      return chips.length === 2 ? { edge: 1 / 37, sd: 0.163, win: 36 / 37 } : { edge: 1 / 37, sd: 1, win: 18 / 37 };
+    }
+    return { edge: 0.0097, sd: 1.15, win: 0.433 }; // Blackjack, the standard strategy
+  }
+  // How long one Auto-Bet round takes, per game: a rough guess until one of
+  // our own runs has been timed (see clockRun), as it depends on your speed
+  // setting and connection.
+  define("questPace", {});
+  const PACE_GUESS = { dice: 1100, slot: 2500, bitdrop: 2500, bitspin: 2500, keno: 2000, roulette: 3000, mines: 2500, blackjack: 6000 };
+  const pace = (game) => settings.questPace?.[game] || PACE_GUESS[game] || 2500;
+  const paceKnown = (game) => !!settings.questPace?.[game];
+  function estimate(plan, coin) {
+    const key = plan.coin || coin;
+    const unit = key === "bitcoins" ? 1e-8 : 1;
+    const o = odds(plan);
+    // The runs, without the top-ups that only cover Bitvest's rounding.
+    const runs = [plan, ...(plan.more || []).filter((m) => m.wait !== LAG_MS)];
+    let rounds = 0;
+    let cost = 0;
+    let spread = 0;
+    let staked = 0;
+    for (const [i, run] of runs.entries()) {
+      const a = run.auto;
+      const n =
+        i === 0 && plan.rounds ? plan.rounds : a["stop-wins"] ? a["stop-wins"] / o.win : a["stop-losses"] ? a["stop-losses"] / (1 - o.win) : Number(a.games) || 0;
+      const bet = Number(run.bet || plan.bet || COINS[key].bet) / unit;
+      const lines = a.bits || 1;
+      rounds += n;
+      staked += n * lines * bet;
+      cost += n * lines * bet * o.edge;
+      spread += n * lines * (bet * o.sd) ** 2;
+    }
+    return { rounds, ms: rounds * pace(plan.game), known: paceKnown(plan.game), cost, bad: Math.min(staked, cost + 1.65 * Math.sqrt(spread)), coin: key };
+  }
+  const amount = (n, coin) => (n < 1 ? `under ${coin === "bitcoins" ? "1 satoshi" : "1 TOK"}` : COINS[coin].many(fmt(n)));
+  function spellMs(ms) {
+    const m = Math.max(1, Math.round(ms / 60000));
+    if (ms < 60000) return "under a minute";
+    if (m < 60) return `about ${m} minute${m === 1 ? "" : "s"}`;
+    const h = Math.floor(m / 60);
+    const rest = Math.round((m % 60) / 5) * 5;
+    return `about ${h + (rest === 60 ? 1 : 0)} hour${h + (rest === 60 ? 1 : 0) === 1 ? "" : "s"}${rest && rest !== 60 ? ` ${rest} min` : ""}`;
+  }
+  const estimateLines = (e, plan) => [
+    ...(plan.lines.some((l) => /^Cost:/.test(l) || /costing about/.test(l)) ? [] : [`Cost: about ${amount(e.cost, e.coin)} on average`]),
+    ...(plan.lines.some((l) => /^(Likely range|Risk):|most runs cost under/.test(l)) ? [] : [`With bad luck: up to about ${amount(e.bad, e.coin)} (1 run in 20 costs more)`]),
+    `Time: ${spellMs(e.ms)}${e.known ? "" : " (a rough guess until a run on this game has been timed)"}`,
+  ];
+
+  // Everything still to do today, for the lines under the quests, the chain
+  // alarm and the toolbar dashboard: { ms, known, costs: { coin: { cost, bad } },
+  // open, noAssist }. A pair of quests one run can do together counts once.
+  function outlook() {
+    if (!settings[KEY]) return null;
+    const open = B.questRows().filter((r) => r.matches(".incomplete:not(.expired)"));
+    const list = runnable();
+    const out = { ms: 0, known: true, costs: {}, open: open.length, noAssist: open.length - list.length };
+    const paired = new Set();
+    for (const q of list) {
+      const left = questLeft(q.quest);
+      if (!left || paired.has(q.recipe.name)) continue;
+      const also = partnerLeft(q.recipe, list);
+      if (also) paired.add(q.recipe.partner);
+      const e = estimate(q.recipe.plan(left, COINS.tokens, context(q.recipe.choices?.[0].value, null, questRound(q.quest), also)), "tokens");
+      out.ms += e.ms;
+      out.known &&= e.known;
+      const c = (out.costs[e.coin] ??= { cost: 0, bad: 0, over: 0 });
+      c.cost += e.cost;
+      c.over += (e.bad - e.cost) ** 2;
+      c.bad = c.cost + Math.sqrt(c.over); // bad luck on every quest at once is far rarer
+    }
+    return out;
+  }
+  B.assist = { outlook, spellMs, amount };
+
   // Quest types seen so far with no low-risk setup known yet (none now): no
   // Assist button, only a line in the Quest guide.
   const NO_SETUP = [];
@@ -1196,21 +1318,11 @@
   // are the purple row of Slots, Plinko (bitdrop) and Bit Spin. Its own
   // handlers check each value and work out the payback when one changes.
   const GAME_NAMES = { dice: "Dice", slot: "Slots", bitdrop: "Plinko", bitspin: "Bit Spin", keno: "Keno", blackjack: "Blackjack", roulette: "Roulette", mines: "Mines" };
-  const rowInputs = (game) => [...document.querySelectorAll(`.game.${game} input.prize`)];
-  function readRow(game) {
-    const inputs = rowInputs(game);
-    return inputs.length ? inputs.map((i) => Number(i.value)) : null;
-  }
-  const sameRow = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  const { read: readRow, same: sameRow } = B.rows;
 
   async function setRow(game, values) {
-    const inputs = rowInputs(game);
-    if (inputs.length !== values.length) throw new Error(`Bitvest's ${GAME_NAMES[game]} custom row isn't what Quest assist expects, so nothing was started.`);
-    inputs.forEach((input, i) => (input.value = String(values[i])));
-    for (const input of inputs) input.dispatchEvent(new Event("change", { bubbles: true }));
-    await sleep(50);
-    if (!sameRow(readRow(game), values) || document.querySelector(`.game.${game} .rtp.invalid`))
-      throw new Error(`Bitvest didn't accept the ${GAME_NAMES[game]} purple row, so nothing was started.`);
+    if (B.rows.count(game) !== values.length) throw new Error(`Bitvest's ${GAME_NAMES[game]} custom row isn't what Quest assist expects, so nothing was started.`);
+    if (!(await B.rows.write(game, values))) throw new Error(`Bitvest didn't accept the ${GAME_NAMES[game]} purple row, so nothing was started.`);
   }
 
   // Keno's board: the mode buttons clear it; Spot mode marks cells on
@@ -1464,10 +1576,11 @@
   const FEED_COIN = { tokens: "tok", bitcoins: "btc" };
   const feedGame = (game) => (game === "bitdrop" ? "plinko" : game); // the one Bitvest's feed names differently
   let tally = null;
-  function tallyStart() {
+  // quests: for real quests, so the quest ledger counts it (not a try from the guide).
+  function tallyStart(quests = true) {
     // Bets already in the feed are reported as we ask, so ask first.
     document.dispatchEvent(new CustomEvent("bvplus:bets-watch"));
-    tally = { since: B.bets.baseline(), plays: new Set(), coins: {}, live: true, open: true };
+    tally = { since: B.bets.baseline(), plays: new Set(), coins: {}, live: true, open: true, quests };
     paintTally();
   }
   function tallyEnd() {
@@ -1486,13 +1599,19 @@
     try {
       bets = JSON.parse(e.detail);
     } catch {}
+    const fresh = {};
     for (const b of bets) {
       if (!tally.plays.has(`${b.game}:${b.coin}`) || Number(b.id) <= (tally.since[b.game] || 0)) continue;
       const c = (tally.coins[b.coin] ??= { bets: 0, wagered: 0, profit: 0 });
       c.bets += 1;
       c.wagered += b.bet;
       c.profit += b.payout - b.bet;
+      const f = (fresh[b.coin] ??= { bets: 0, wagered: 0, profit: 0 });
+      f.bets += 1;
+      f.wagered += b.bet;
+      f.profit += b.payout - b.bet;
     }
+    if (tally.quests && Object.keys(fresh).length) B.ledger?.addBets(fresh);
     paintTally();
   });
 
@@ -1554,10 +1673,35 @@
     const late = setTimeout(end, 20 * 1000);
   }
 
+  // Times our runs by Bitvest's Total Plays, for the estimates: from the first
+  // play seen to the last, at least CLOCK_PLAYS of them, averaged with before.
+  const CLOCK_PLAYS = 10;
+  function clockRun(mine) {
+    const n = Number((document.querySelector(".auto_bet .total_plays")?.textContent || "").replace(/,/g, ""));
+    if (!Number.isFinite(n)) return;
+    const c = mine.clock;
+    if (!c || n < c.n) mine.clock = { from: null, n, at: 0 };
+    else if (n > c.n) {
+      c.from ??= { n, at: Date.now() };
+      c.n = n;
+      c.at = Date.now();
+    }
+  }
+  function clockDone(mine) {
+    const c = mine?.clock;
+    if (!c?.from || c.n - c.from.n < CLOCK_PLAYS) return;
+    const ms = (c.at - c.from.at) / (c.n - c.from.n);
+    if (!(ms > 50 && ms < 60000)) return;
+    const game = mine.plan.game;
+    const old = settings.questPace?.[game];
+    B.set("questPace", { ...settings.questPace, [game]: Math.round(old ? (old + ms) / 2 : ms) });
+  }
+
   function watchRun() {
     clearInterval(watchTimer);
     watchTimer = setInterval(() => {
       if (!run) return clearInterval(watchTimer);
+      clockRun(run);
       const row = run.quest && questRow(run.quest);
       const done = !!row?.classList.contains("complete");
       if (done && autoRunning() && !run.stopping) {
@@ -1595,6 +1739,7 @@
   function finish(message, complete, quiet = false) {
     clearInterval(watchTimer);
     const ended = run;
+    clockDone(ended);
     run = null;
     paint();
     if (ended && !quiet) notify({ key: `assist:${Date.now()}`, slot: "assist", title: "Quest assist", message, feature: "Quest assist" });
@@ -1685,7 +1830,7 @@
   // in step with the coin picker. left: a number, or a function giving one;
   // round: how far off it may be (see rounding); also: gives what's left of
   // its partner quest, if that's to be done along with it.
-  function planView(recipe, left, coin, round = 0, also = () => 0) {
+  function planView(recipe, left, coin, round = 0, also = () => 0, onFill = null) {
     const list = el("ul", { className: "bvplus-assist-list" });
     let choice = null;
     let choiceRow = null;
@@ -1719,7 +1864,8 @@
         betLabel.textContent = `Bet (${plan().coin ? COINS[plan().coin].unit : COINS[coin.value].unit})`;
       }
       const p = plan();
-      list.replaceChildren(...(p.unavailable ? [p.unavailable] : p.lines).map(planLine));
+      list.replaceChildren(...(p.unavailable ? [p.unavailable] : [...p.lines, ...estimateLines(estimate(p, coin.value), p)]).map(planLine));
+      onFill?.();
     };
     choice?.addEventListener("change", fill);
     coin.addEventListener("change", fill);
@@ -1768,17 +1914,37 @@
     const list = runnable();
     const pick = coinPick();
     const boxes = new Map(list.map((q) => [q, el("input", { type: "checkbox", checked: true })]));
-    const items = list.map((q) => {
+    const total = el("p", { className: "bvplus-runall-total" });
+    const items = [];
+    const addUp = () => {
+      if (items.length < list.length) return; // still being built
+      const est = items.filter((i) => i.box.checked).map((i) => estimate(i.view.plan(), pick.value));
+      const coins = ["tokens", "bitcoins"].flatMap((c) => {
+        const own = est.filter((e) => e.coin === c);
+        if (!own.length) return [];
+        const cost = own.reduce((sum, e) => sum + e.cost, 0);
+        const bad = cost + Math.sqrt(own.reduce((sum, e) => sum + (e.bad - e.cost) ** 2, 0));
+        return [`about ${amount(cost, c)} on average, ${amount(bad, c)} with bad luck`];
+      });
+      total.replaceChildren(
+        ...(est.length
+          ? [el("b", { textContent: "All together: " }), `${spellMs(est.reduce((sum, e) => sum + e.ms, 0))} of betting${est.every((e) => e.known) ? "" : " (a rough guess)"}, costing ${coins.join(", plus ")}.`]
+          : [])
+      );
+    };
+    for (const q of list) {
       const box = boxes.get(q);
       const left = questLeft(q.quest) || 0;
-      const view = planView(q.recipe, left, pick, questRound(q.quest), () => partnerLeft(q.recipe, list.filter((x) => boxes.get(x).checked)));
-      return {
+      const view = planView(q.recipe, left, pick, questRound(q.quest), () => partnerLeft(q.recipe, list.filter((x) => boxes.get(x).checked)), addUp);
+      box.addEventListener("change", addUp);
+      items.push({
         q,
         box,
         view,
         node: el("div", { className: "bvplus-runall-item" }, el("label", {}, box, ` ${q.name} (${fmt(left)} to go)`), view.list, view.choiceRow || "", view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : ""),
-      };
-    });
+      });
+    }
+    addUp();
     // Unticking one of a pair changes the other's setup.
     for (const i of items) if (i.q.recipe.partner) i.box.addEventListener("change", () => items.forEach((x) => x.view.fill()));
     B.modal({
@@ -1788,6 +1954,7 @@
         {},
         el("p", { textContent: "These run one after another, in this order. Untick any you don't want." }),
         ...items.map((i) => i.node),
+        total,
         items.every((i) => i.view.coinOnly)
           ? ""
           : el(
@@ -1865,7 +2032,7 @@
 
   // Runs one plan by itself; whatever stops it from starting goes in a popup.
   async function startOne(quest, name, plan, coin) {
-    tallyStart();
+    tallyStart(!!quest);
     try {
       await runQuest(quest, name, plan, coin);
     } catch (err) {

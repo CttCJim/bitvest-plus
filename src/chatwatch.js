@@ -20,6 +20,10 @@
   ], { loggedIn: false });
   define("chatWatch", []); // usernames to alert for
 
+  // Word alerts (chatwords.js) hears about each new public message from here.
+  const listeners = [];
+  B.onChatLine = (fn) => listeners.push(fn);
+
   const status = el("span", { className: "bvplus-status" });
   const seen = new Set(); // message ids already handled
   const recentAuthors = new Set(); // for the add-name suggestions
@@ -45,6 +49,11 @@
     const author = B.cleanName(row.dataset.chatAuthor);
     if (!author) return;
     recentAuthors.add(author);
+    watched(row, room, id, author);
+    if (listeners.length) listeners.forEach((fn) => fn({ id, author, text: messageText(row), room: roomLabel(room) }));
+  }
+
+  function watched(row, room, id, author) {
     if (!settings.chatWatchOn || !B.hasName("chatWatch", author)) return;
     const me = document.querySelector(".self-username")?.textContent.trim();
     if (me && author.toLowerCase() === me.toLowerCase()) return;

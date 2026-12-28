@@ -125,6 +125,30 @@
     );
   }
 
+  // A row with a button instead of a switch: something you open.
+  function actionRow(label, hintText, buttonText, onClick) {
+    const button = el("button", { type: "button", className: "side-input blue input-sm bvplus-row-btn", textContent: buttonText });
+    button.addEventListener("click", onClick);
+    return el("div", { className: "bvplus-setting" }, el("span", { className: "bvplus-setting-text" }, ...rowText(label, hintText), button));
+  }
+
+  // A row with a number box; empty or 0 is off (stored as 0). `label` may be a
+  // function, for one that follows another setting: call row.refresh().
+  function numberRow(key, label, hintText, { step = 1 } = {}) {
+    const text = () => (typeof label === "function" ? label() : label);
+    const input = el("input", { type: "number", min: "0", step: String(step), placeholder: "Off", className: "side-input input-sm bvplus-number" });
+    const show = () => (input.value = settings[key] > 0 ? String(settings[key]) : "");
+    show();
+    input.addEventListener("change", () => {
+      set(key, Math.max(0, Number(input.value) || 0));
+      show();
+    });
+    onChange(key, () => document.activeElement !== input && show());
+    const row = el("label", { className: "bvplus-setting bvplus-setting-select" }, el("span", { className: "bvplus-setting-text" }, ...rowText(text(), hintText)), input);
+    row.refresh = () => (row.querySelector(".bvplus-setting-label").textContent = text());
+    return row;
+  }
+
   // ------------------------------------------------------- "Bitvest changed"
   // Each feature lists the parts of Bitvest's page it relies on. While a
   // feature is on and one of its parts can't be found, its row says so, with
@@ -531,6 +555,8 @@
     hint,
     switchRow,
     selectRow,
+    actionRow,
+    numberRow,
     nest,
     SOUNDS,
     playSound,

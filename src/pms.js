@@ -33,6 +33,8 @@
   let savedTitle = null;
   let attention = false;
 
+  B.unreadPms = () => unread; // for the toolbar dashboard
+
   const on = (key) => settings.pmOn && settings[key];
 
   const msgId = (row) => Number(/^chat_(\d+)$/.exec(row.id || "")?.[1] || 0);

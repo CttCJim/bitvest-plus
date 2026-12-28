@@ -3,9 +3,9 @@
 # bitvest.io at a local stand-in page (mock.html) and drives it over CDP.
 # Needs Node 22+, openssl and Microsoft Edge. Run from anywhere:
 #   bash tests/e2e/run.sh              all parts, side by side, each in its own browser
-#   PART=main|hover|quests|quests2|quests3|quests4 bash ...    just one of them
+#   PART=main|hover|extras|extras2|quests|quests2|quests3|quests4 bash ...    just one of them
 set -u
-PARTS="hover quests quests2 quests3 quests4"
+PARTS="hover extras extras2 quests quests2 quests3 quests4"
 if [ -z "${PART:-}" ]; then
   LOGS="$(mktemp -d)"
   # The certificate is made first, so the parts don't all try to.
@@ -19,6 +19,8 @@ if [ -z "${PART:-}" ]; then
 fi
 export PART WEB_PORT=8443 CDP_PORT=9334
 [ "$PART" = hover ] && WEB_PORT=8444 CDP_PORT=9335
+[ "$PART" = extras ] && WEB_PORT=8451 CDP_PORT=9342
+[ "$PART" = extras2 ] && WEB_PORT=8452 CDP_PORT=9343
 [ "$PART" = quests ] && WEB_PORT=8445 CDP_PORT=9336
 [ "$PART" = quests2 ] && WEB_PORT=8446 CDP_PORT=9337
 [ "$PART" = quests3 ] && WEB_PORT=8447 CDP_PORT=9338

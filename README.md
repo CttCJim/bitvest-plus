@@ -84,6 +84,12 @@ feature stays out of the way instead of erroring.
   faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
   Spin 7.77x). Quest assist can set your purple row for the run and put yours
   back afterwards, or stick to Bitvest's default rows.
+- **Quest ledger**: (on) a record of every quest set, kept on your computer:
+  rewards, chain bonus, sets in a row, and what Quest assist's bets made or
+  lost, with totals for 7 days, 30 days or everything. Under today's quests it
+  also shows how much betting time is left, the likely cost (and the cost with
+  bad luck), and what your quest chain is worth. Times get accurate once it has
+  timed your own runs.
 - **Quest chain alarm**: warns before you lose your quest chain bonus: quests
   still unfinished as Bitvest's Remaining time runs low, or the next set not
   started as its Break time runs low. The alert shows even while Bitvest is in
@@ -91,6 +97,9 @@ feature stays out of the way instead of erroring.
   it's resolved. On by default, with these options under it.
 - **Warn when under**: how long before the deadline the first warning comes: 1,
   2 (default), 4 or 8 hours.
+- **Earlier for long quests**: (on, under Quest chain alarm) if your unfinished
+  quests need more betting time than that, the first warning comes sooner, going
+  by Quest assist's estimate.
 - **Alarm sound**: a sound with each chain alarm (Bell by default), played in
   one Bitvest tab, with a Play it button to hear it.
 - **Highlight quests to do**: the Rewards tab's drop icon glows gold while you
@@ -122,6 +131,24 @@ feature stays out of the way instead of erroring.
   your Price source). It reads your bets from Bitvest's own bet feed. Pop out
   shows it in a small window over the page that you can move and resize; Window
   opens it in its own small browser window
+- **Session limits**: (off) a loss or time limit for a whole tracked session,
+  over every game. When you reach one you get an alert, even while Bitvest is in
+  focus, once per session. It needs the Session tracker running. With these
+  options under it.
+- **Tokens lost**: how many TOK down counts as the limit; empty is off.
+- **Coins lost**: the same for all real coins together, in your currency at
+  today's prices.
+- **Minutes played**: a time limit, counted while the Session tracker runs.
+- **Stop the Auto-Bet**: (on, under Session limits) also presses Bitvest's own
+  Stop when you reach a limit.
+- **Recap card**: makes a picture of your session, or of your quests over the
+  last 7 or 30 days, to save or copy and share. Your username is left off unless
+  you tick it, and nothing is uploaded.
+- **Row builder**: pick a goal, such as hitting 50x as often as possible,
+  winning a little often, or one prize as high as it goes, and it works out a
+  purple row for Slots, Plinko or Bit Spin within Bitvest's limits, with its
+  odds and payback. It can put the row in Bitvest's prize boxes, and put your
+  old one back. It never bets, and no row beats the house edge.
 - **Values on hover** (on): point at a coin amount to see what it's worth in
   your currency: your wallet, investments and stats, profile and bet popups, the
   bet feed, and in chat rains, tips, shared bets (on the link too) and amounts
@@ -179,6 +206,13 @@ feature stays out of the way instead of erroring.
 - **Chat watch**: a desktop alert when someone on your watch list chats in a
   public room. Edit the list in a Bitvest-style popup, or right-click a name in
   chat.
+- **Player notes**: (on) your own note and name colour for anyone: right-click a
+  name in chat and pick Note. The colour shows on their name in chat, and the
+  note when you point at it. Only you see them.
+- **Word alerts**: (off) a desktop alert when a public chat message has one of
+  your words in it, such as "trivia". Whole words only, in capitals or not.
+- **Your username**: (on, under Word alerts) also when someone says your name in
+  chat.
 
 **Alerts**
 - **Alert even when Bitvest is in focus** (off).
@@ -187,6 +221,10 @@ feature stays out of the way instead of erroring.
   note on muting Firefox in Windows' notification settings.
 
 **General**
+- **Toolbar dashboard**: (on) the Bitvest Plus button in your browser's toolbar
+  opens a small dashboard: quest progress and time left, faucet, unread PMs and
+  your session's profit or loss, with a button to your Bitvest tab. It shows
+  what your open Bitvest tab last showed and sends no requests.
 - **Bitvest Plus tab icon** (on): the Bitvest Plus icon as the page's favicon.
 - **Check for updates** (on): Bitvest Plus isn't in an extension store, so it
   checks GitHub for a newer version every 6 hours (reading the public
@@ -211,6 +249,10 @@ src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar ba
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
+src/rows.js          Payback maths of prize rows; reads and sets the purple ones
+src/ledger.js        Quest ledger, and the lines under today's quests
+src/rowbuilder.js    Row builder popup
+src/recap.js         Recap card
 src/faucet.js        Faucet alerts and the Rewards tab glow
 src/feedtab.js       Remember the bet feed tab
 src/convert.js       Convert Comparison (highlight, Compare row and popup)
@@ -218,10 +260,14 @@ src/fiathover.js     Values on hover
 src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
+src/chatwords.js     Word alerts
+src/playernotes.js   Player notes and name colours in chat
 src/pms.js           PM alerts, tab/taskbar flashing, toolbar count
 src/contextmenu.js   Watch / Unwatch in the chat right-click menu
 src/tip.js           Tip button and thank-you PM
 src/updates.js       Update check notice
+src/dash.js          Tells the toolbar dashboard what Bitvest shows
+src/popup.html       The toolbar dashboard (with popup.js and popup.css)
 src/panel.js         Side-menu tab and Plus panel, built from the features' rows; loaded last
 src/content.css      Styles
 icons/icon.svg       Source icon; icon-16/32/48/128.png are rendered from it

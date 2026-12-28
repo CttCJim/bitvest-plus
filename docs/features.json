@@ -8,8 +8,10 @@
         {"name": "Quest Auto-Start", "details": "starts your daily quests as soon as Bitvest allows it. It watches the quest timer the site already updates (no requests of its own) and clicks only the site's own Start button. It also checks every 30 seconds, so quests already waiting when the page opens get started. Every open tab may click Start (a duplicate start does no harm, a missed one can cost your chain), a failed start waits 5 minutes before retrying, and a status line shows progress and Bitvest's answer."},
         {"name": "Quest assist", "details": "an Assist button on daily quests with a known low-risk way to finish them. It explains what it will set, and on Start fills in Bitvest's own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it, sized to what's left of the quest. It stops that Auto-Bet the moment the quest turns complete, an Abort button next to a running quest stops it sooner (in Run all, it then asks whether to go on with the next quest), and it never touches an Auto-Bet you started. It covers Dice, Slots, Plinko, Bit Spin, Keno, Roulette, Mines and Blackjack quests (on Roulette it clears the board and places the chips itself, and on Mines it sets the board size and mine count and marks the tiles), and lets you pick where a quest trades speed for cost (Keno winning bets: fastest or cheapest), and for quests to bet or win an amount (on Dice, Keno, Mines or Blackjack, or Tokens bet, Tokens won, Satoshis bet and Satoshis won) it lets you pick the bet size, showing what the run will likely cost and making the last bet just what is left (Keno swings far more, so it recommends a much smaller bet there). Satoshis bet and Satoshis won always bet BTC, and Tokens bet and Tokens won always bet TOK. Before anything bets real BTC, one more popup names the quests and bet sizes and asks you to confirm. Run all does every assistable quest in a row, stricter goals first, with tick boxes, reading each one's progress again before its turn. While it bets, a running profit and loss total shows under the quest list (for the whole set in Run all, with TOK and BTC apart). A Tip button says why when your settings keep it from running a quest, and the Quest guide shows every known quest type, with a number you choose to try one."},
         {"name": "Custom rows", "details": "(set purple rows, under Quest assist) some quests go much faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit Spin 7.77x). Quest assist can set your purple row for the run and put yours back afterwards, or stick to Bitvest's default rows."},
+        {"name": "Quest ledger", "details": "(on) a record of every quest set, kept on your computer: rewards, chain bonus, sets in a row, and what Quest assist's bets made or lost, with totals for 7 days, 30 days or everything. Under today's quests it also shows how much betting time is left, the likely cost (and the cost with bad luck), and what your quest chain is worth. Times get accurate once it has timed your own runs."},
         {"name": "Quest chain alarm", "details": "warns before you lose your quest chain bonus: quests still unfinished as Bitvest's Remaining time runs low, or the next set not started as its Break time runs low. The alert shows even while Bitvest is in focus, comes again at 30 and 10 minutes, and the Rewards tab glows red until it's resolved. On by default, with these options under it."},
         {"name": "Warn when under", "details": "how long before the deadline the first warning comes: 1, 2 (default), 4 or 8 hours."},
+        {"name": "Earlier for long quests", "details": "(on, under Quest chain alarm) if your unfinished quests need more betting time than that, the first warning comes sooner, going by Quest assist's estimate."},
         {"name": "Alarm sound", "details": "a sound with each chain alarm (Bell by default), played in one Bitvest tab, with a Play it button to hear it."},
         {"name": "Highlight quests to do", "details": "the Rewards tab's drop icon glows gold while you have quests left to finish, or a new set ready to start. It has its own switch, on by default, apart from the faucet's green glow: when both apply, the icon alternates green and gold, and the Quest chain alarm's red beats both."},
         {"name": "Faucet alerts", "details": "one switch for knowing when your faucet can be claimed, with these options under it. It watches Bitvest's own Next Faucet countdown, Faucet Size and TOK balance, so it sends no requests."},
@@ -24,6 +26,13 @@
       "title": "Bets & money",
       "features": [
         {"name": "Session tracker", "details": "counts your bets from Start to Stop, across tabs and page reloads, until you press Reset: bets, amount wagered and profit/loss for each coin, with a breakdown by game, TOK kept separate from real coins, and one combined profit/loss in BTC, ETH, LTC, BCH, DOGE or your currency (prices from your Price source). It reads your bets from Bitvest's own bet feed. Pop out shows it in a small window over the page that you can move and resize; Window opens it in its own small browser window"},
+        {"name": "Session limits", "details": "(off) a loss or time limit for a whole tracked session, over every game. When you reach one you get an alert, even while Bitvest is in focus, once per session. It needs the Session tracker running. With these options under it."},
+        {"name": "Tokens lost", "details": "how many TOK down counts as the limit; empty is off."},
+        {"name": "Coins lost", "details": "the same for all real coins together, in your currency at today's prices."},
+        {"name": "Minutes played", "details": "a time limit, counted while the Session tracker runs."},
+        {"name": "Stop the Auto-Bet", "details": "(on, under Session limits) also presses Bitvest's own Stop when you reach a limit."},
+        {"name": "Recap card", "details": "makes a picture of your session, or of your quests over the last 7 or 30 days, to save or copy and share. Your username is left off unless you tick it, and nothing is uploaded."},
+        {"name": "Row builder", "details": "pick a goal, such as hitting 50x as often as possible, winning a little often, or one prize as high as it goes, and it works out a purple row for Slots, Plinko or Bit Spin within Bitvest's limits, with its odds and payback. It can put the row in Bitvest's prize boxes, and put your old one back. It never bets, and no row beats the house edge."},
         {"names": [["Values on hover", "on"]], "details": "point at a coin amount to see what it's worth in your currency: your wallet, investments and stats, profile and bet popups, the bet feed, and in chat rains, tips, shared bets (on the link too) and amounts people type. TOK has no market price, so it's valued at Bitvest's best convert rate for that many TOK. It uses the Currency and Price source below, and asks for prices only when you point at an amount."},
         {"names": [["Convert Comparison", "off"]], "details": "on the Account tab, the token convert worth the most at the current amount gets a green glow and the one worth the least a red outline (Bitvest's own tier colours stay), with the value in your currency on hover. A **Compare converts** row under Exchange opens a popup with all five converts and its own slider, so you can compare at any amount without moving Bitvest's. It only reads the amounts Bitvest has already worked out; it never presses a convert button. Prices are fetched by the extension at most once a minute."},
         {"names": [["Highlight best convert", "on"], ["Compare button on Account tab", "on"]]},
@@ -47,7 +56,10 @@
         {"name": "Tip alert sound", "details": "a sound for tips and rains (Coin by default), played in one Bitvest tab, even while Bitvest is in focus, with a Play it button. Browsers only let a page play sound after you've clicked on it once."},
         {"name": "Friend online alerts", "details": "a desktop alert when a friend you're watching comes online. Pick friends with the eye beside their PM icon in Friends, or with Watch / Unwatch in the chat right-click menu."},
         {"names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]]},
-        {"name": "Chat watch", "details": "a desktop alert when someone on your watch list chats in a public room. Edit the list in a Bitvest-style popup, or right-click a name in chat."}
+        {"name": "Chat watch", "details": "a desktop alert when someone on your watch list chats in a public room. Edit the list in a Bitvest-style popup, or right-click a name in chat."},
+        {"name": "Player notes", "details": "(on) your own note and name colour for anyone: right-click a name in chat and pick Note. The colour shows on their name in chat, and the note when you point at it. Only you see them."},
+        {"name": "Word alerts", "details": "(off) a desktop alert when a public chat message has one of your words in it, such as \"trivia\". Whole words only, in capitals or not."},
+        {"name": "Your username", "details": "(on, under Word alerts) also when someone says your name in chat."}
       ]
     },
     {
@@ -60,6 +72,7 @@
     {
       "title": "General",
       "features": [
+        {"name": "Toolbar dashboard", "details": "(on) the Bitvest Plus button in your browser's toolbar opens a small dashboard: quest progress and time left, faucet, unread PMs and your session's profit or loss, with a button to your Bitvest tab. It shows what your open Bitvest tab last showed and sends no requests."},
         {"names": [["Bitvest Plus tab icon", "on"]], "details": "the Bitvest Plus icon as the page's favicon."},
         {"names": [["Check for updates", "on"]], "details": "Bitvest Plus isn't in an extension store, so it checks GitHub for a newer version every 6 hours (reading the public manifest.json; nothing about you is sent). A newer version puts a red dot on the Plus tab and a notice at the top of the panel with Download and What's new links. **Check now** checks straight away. Firefox updates its signed version by itself, so this switch isn't shown there"}
       ]
@@ -81,8 +94,16 @@
       "text": "Finish daily quests the low-risk way. An Assist button sets up Bitvest's Auto-Bet (in tokens unless you pick BTC or the quest needs it) for Dice, Slots, Plinko, Bit Spin, Keno, Roulette, Mines or Blackjack, starts it, and stops it the moment the quest is done. It asks again before betting real BTC. Run all does them one after another, a running total shows your profit or loss, and the Quest guide shows the setup for every known quest."
     },
     {
+      "title": "Quest ledger",
+      "covers": [
+        "Quest ledger"
+      ],
+      "icon": "M5 3h12a2 2 0 0 1 2 2v16l-3-2-2.5 2-2.5-2-2.5 2L6 19l-3 2V5a2 2 0 0 1 2-2zm2 4v2h8V7zm0 4v2h8v-2z",
+      "text": "Know what your quests really earn. It keeps a record of rewards, assist costs and your chain, and shows how much betting is left today, what it will likely cost and what your chain is worth."
+    },
+    {
       "title": "Quest chain alarm",
-      "covers": ["Quest chain alarm", "Warn when under", "Alarm sound", "Highlight quests to do"],
+      "covers": ["Quest chain alarm", "Warn when under", "Earlier for long quests", "Alarm sound", "Highlight quests to do"],
       "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
       "text": "Never lose your quest chain bonus by accident. A loud alert, even while Bitvest is in focus, when quests are left unfinished or the next set isn't started in time, with reminders at 30 and 10 minutes. The Rewards tab icon also glows gold while you have quests to do."
     },
@@ -91,6 +112,34 @@
       "covers": ["Session tracker"],
       "icon": "M3 3h2v16h16v2H3zm4 12 4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.3z",
       "text": "See how a session is going: wagered and profit or loss per coin and per game, TOK separately, and one total in the coin or currency you pick. It keeps counting across tabs and reloads, and pops out into a window you can move and resize."
+    },
+    {
+      "title": "Session limits",
+      "covers": [
+        "Session limits",
+        "Tokens lost",
+        "Coins lost",
+        "Minutes played",
+        "Stop the Auto-Bet"
+      ],
+      "icon": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM7 7h10v10H7z",
+      "text": "Set a loss or time limit for a whole session, over every game. When you reach it you get an alert, and it can stop the Auto-Bet for you."
+    },
+    {
+      "title": "Row builder",
+      "covers": [
+        "Row builder"
+      ],
+      "icon": "M3 5h5v5H3zm6.5 0h5v5h-5zM16 5h5v5h-5zM3 14h5v5H3zm6.5 0h5v5h-5zm9 0h-2v2h-2v2h2v2h2v-2h2v-2h-2z",
+      "text": "Say what you want, such as 50x as often as possible, and get a purple row for Slots, Plinko or Bit Spin with its odds and payback. It never bets, and no row beats the house edge."
+    },
+    {
+      "title": "Recap card",
+      "covers": [
+        "Recap card"
+      ],
+      "icon": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm1 13h14l-4.5-6-3.5 4.5-2.5-3z",
+      "text": "Turn your session or your week of quests into a picture to save, copy and share. Your username stays off unless you add it."
     },
     {
       "title": "Tip & rain alerts",
@@ -129,6 +178,23 @@
       "text": "Get pinged when someone on your watch list talks in a public room. Edit the list in a Bitvest-style popup."
     },
     {
+      "title": "Player notes",
+      "covers": [
+        "Player notes"
+      ],
+      "icon": "M3 17.2V21h3.8L18 9.8 14.2 6zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.9z",
+      "text": "Remember who's who. Give anyone in chat a private note and a name colour with a right-click. Only you see them."
+    },
+    {
+      "title": "Word alerts",
+      "covers": [
+        "Word alerts",
+        "Your username"
+      ],
+      "icon": "M4 4h16v12H7l-3 3zm7 2v5h2V6zm0 6v2h2v-2z",
+      "text": "Get pinged when chat says a word you picked, such as trivia, or your username."
+    },
+    {
       "title": "PM alerts & flashing",
       "covers": ["PM notifications", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button"],
       "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 0 0-4 0v.8A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
@@ -139,6 +205,14 @@
       "covers": ["Remember bet feed tab"],
       "icon": "M3 5h18v3H3zm0 5.5h18v3H3zM3 16h11v3H3z",
       "text": "The bet feed in the footer opens on whichever tab you picked last, whether that's All Bets, My Bets or High Rollers, instead of resetting every time you load Bitvest."
+    },
+    {
+      "title": "Toolbar dashboard",
+      "covers": [
+        "Toolbar dashboard"
+      ],
+      "icon": "M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z",
+      "text": "Click the Bitvest Plus button in your browser for a quick look at your quests, faucet, unread PMs and session, without finding the tab."
     },
     {
       "title": "A switch for everything",

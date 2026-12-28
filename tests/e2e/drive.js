@@ -109,9 +109,9 @@ function finish(print = true) {
   }
   check("Plus tab injected", await P("!!document.querySelector('[data-tab=bvplus]')"));
 
-  // PART=hover and quests to quests4 run only their own checks (run.sh starts all parts).
-  if (/^(hover|quests\d?)$/.test(process.env.PART)) {
-    await require(process.env.PART === "hover" ? "./hover.js" : "./quests.js")({ P, ev, ss, ps, send, check, sleep, clearNotes });
+  // PART=hover, extras and quests to quests4 run only their own checks (run.sh starts all parts).
+  if (/^(hover|extras2?|quests\d?)$/.test(process.env.PART)) {
+    await require({ hover: "./hover.js", extras: "./extras.js", extras2: "./extras.js" }[process.env.PART] || "./quests.js")({ P, ev, ss, ps, send, check, sleep, clearNotes, attach });
     finish();
   }
 
@@ -178,13 +178,13 @@ function finish(print = true) {
   results.push("      panel: " + rows.join(" | "));
   const at = (name) => rows.indexOf(name);
   check("the menu's categories, and what's in them", rows.join("|") === [
-    "Quests & faucet", "Quest Auto-Start", "Quest assist", "Custom rows", "Quest chain alarm", "Warn when under", "Alarm sound", "Highlight quests to do",
+    "Quests & faucet", "Quest Auto-Start", "Quest assist", "Custom rows", "Quest ledger", "Quest chain alarm", "Warn when under", "Earlier for long quests", "Alarm sound", "Highlight quests to do",
     "Faucet alerts", "Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab", "Alert sound", "Not while over 200 TOK",
-    "Bets & money", "Session tracker", "Values on hover", "Convert Comparison", "Highlight best convert", "Compare button on Account tab", "Currency", "Price source", "Remember bet feed tab",
+    "Bets & money", "Session tracker", "Session limits", "Tokens lost", "Coins lost (USD)", "Minutes played", "Stop the Auto-Bet", "Recap card", "Row builder", "Values on hover", "Convert Comparison", "Highlight best convert", "Compare button on Account tab", "Currency", "Price source", "Remember bet feed tab",
     "Friends & chat", "PM notifications", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button",
-    "Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound", "Friend online alerts", "Eye icons in Friends list", "Chat watch", "Right-click menu item",
+    "Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound", "Friend online alerts", "Eye icons in Friends list", "Chat watch", "Right-click menu item", "Player notes", "Word alerts", "Your username",
     "Alerts", "Alert even when Bitvest is in focus", "Silent alerts", "Recent alerts",
-    "General", "Bitvest Plus tab icon", "Check for updates",
+    "General", "Bitvest Plus tab icon", "Toolbar dashboard", "Check for updates",
   ].join("|"), rows.join(" | "));
   await P("document.querySelector('.side-tabs [data-tab=bvplus]').click(), true");
   const cat = (id) => `document.querySelector('.bvplus-cat[data-cat=${id}]')`;
@@ -192,7 +192,7 @@ function finish(print = true) {
   const catCount = (id) => P(`${cat(id)}.querySelector('.bvplus-cat-count').textContent`);
   const catClick = async (id) => { await P(`${cat(id)}.querySelector('.bvplus-cat-head').click(), true`); await sleep(150); };
   check("only Quests & faucet starts open", (await openCats()) === "quests", await openCats());
-  check("headings count the features that are on, not their options", (await catCount("quests")) === "3 on" && (await catCount("chat")) === "3 on" && (await catCount("general")) === "2 on", [await catCount("quests"), await catCount("chat"), await catCount("general")].join());
+  check("headings count the features that are on, not their options", (await catCount("quests")) === "4 on" && (await catCount("chat")) === "4 on" && (await catCount("general")) === "3 on", [await catCount("quests"), await catCount("chat"), await catCount("general")].join());
   await catClick("money");
   await catClick("quests");
   check("a heading opens and folds its category", (await openCats()) === "money" && (await P(`${cat("quests")}.querySelector('.bvplus-cat-head').getAttribute('aria-expanded')`)) === "false", await openCats());
@@ -251,16 +251,16 @@ function finish(print = true) {
   // --- Right-click menu
   await P("mock.openMenu('Promo')");
   await sleep(150);
-  check("menu item for non-friend", (await P("document.querySelector('.bvplus-cm-item')?.textContent")) === "Watch", await P("document.querySelector('.bvplus-cm-item')?.textContent"));
-  await P("document.querySelector('.bvplus-cm-item').click()");
+  check("menu item for non-friend", (await P("document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)')?.textContent")) === "Watch", await P("document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)')?.textContent"));
+  await P("document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)').click()");
   await sleep(150);
   check("menu item adds Promo to chat watch", (await statusOf("Chat watch")) === "Watching 1 user.", await statusOf("Chat watch"));
   check("menu closes after click", (await P("document.querySelector('.contextMenu').style.display")) === "none");
   check("menu click never reaches the site's menu handler", (await P("siteLeaks.length")) === 0, await P("siteLeaks.join()"));
   await P("mock.openMenu('[TIP] Kody')");
   await sleep(150);
-  check("menu tooltip says online alerts for friend", (await P("hintOf(document.querySelector('.bvplus-cm-item'))")) === "Stop online alerts for Kody", await P("hintOf(document.querySelector('.bvplus-cm-item'))"));
-  check("menu item for friend (with [TIP] prefix)", (await P("document.querySelector('.bvplus-cm-item')?.textContent")) === "Unwatch", await P("document.querySelector('.bvplus-cm-item')?.textContent"));
+  check("menu tooltip says online alerts for friend", (await P("hintOf(document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)'))")) === "Stop online alerts for Kody", await P("hintOf(document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)'))"));
+  check("menu item for friend (with [TIP] prefix)", (await P("document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)')?.textContent")) === "Unwatch", await P("document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)')?.textContent"));
   await P("document.querySelector('.contextMenu').style.display='none'");
 
   // --- Chat watch
@@ -355,7 +355,7 @@ function finish(print = true) {
   check("rows go back to 3-icon layout", (await P("document.querySelectorAll('.bvplus-has-eye').length")) === 0);
   await toggle("Right-click menu item");
   await sleep(100);
-  check("menu item switches off", !(await P("!!document.querySelector('.bvplus-cm-item')")));
+  check("menu item switches off", !(await P("!!document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)')")));
   await toggle("Bitvest Plus tab icon");
   await sleep(200);
   check("favicon swap switches off", (await P("document.querySelector('link[rel~=icon]')?.getAttribute('href')")) === "/favicon.ico");
@@ -376,7 +376,7 @@ function finish(print = true) {
   const glow = () => P("document.querySelector('[data-tab=faucet]').classList.contains('bvplus-faucet-ready')");
   const faucetRows = await P(`[...document.querySelectorAll('.section.bvplus .bvplus-setting-label')].map(e=>e.textContent)`);
   const fq = faucetRows.indexOf("Quest Auto-Start");
-  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 13).join("|") === "Quest Auto-Start|Quest assist|Custom rows|Quest chain alarm|Warn when under|Alarm sound|Highlight quests to do|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
+  check("faucet group sits after the quest rows", faucetRows.slice(fq, fq + 15).join("|") === "Quest Auto-Start|Quest assist|Custom rows|Quest ledger|Quest chain alarm|Warn when under|Earlier for long quests|Alarm sound|Highlight quests to do|Faucet alerts|Faucet ready alert|Faucet full-size alert|Highlight Rewards tab|Alert sound|Not while over 200 TOK", faucetRows.join(" | "));
   const group = (label) => `[...document.querySelectorAll('.bvplus-group')].find(g=>g.querySelector('.bvplus-group-head .bvplus-setting-label').textContent===${JSON.stringify(label)})`;
   check("group starts collapsed", await P(`${group("Faucet alerts")}.querySelector('.bvplus-group-children').hidden`));
   const seenKeys = () => ev(ss, "chrome.storage.session.get('seen').then(v => Object.keys(v.seen || {}))");

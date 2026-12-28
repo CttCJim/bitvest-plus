@@ -76,13 +76,14 @@ function sessionOp(msg) {
     if (msg.op === "start" && !s.running) {
       s.running = true;
       s.runStart = now;
+      s.id ||= now; // tells this session from the one after Reset
       raiseMax(s, s.latest);
       raiseMax(s, msg.baseline);
     } else if (msg.op === "stop" && s.running) {
       s.elapsed += now - s.runStart;
       s.running = false;
     } else if (msg.op === "reset") {
-      Object.assign(s, { elapsed: 0, runStart: now, max: {}, coins: {} });
+      Object.assign(s, { elapsed: 0, runStart: now, max: {}, coins: {}, id: now });
       raiseMax(s, s.latest);
       raiseMax(s, msg.baseline);
     } else if (msg.op === "bets") {
@@ -102,6 +103,65 @@ function sessionOp(msg) {
       }
     }
   });
+}
+
+// Brings your Bitvest tab forward, or opens one.
+async function openBitvest() {
+  const { dashTab } = await ext.storage.session.get("dashTab");
+  if (dashTab) {
+    try {
+      await ext.tabs.update(dashTab.tabId, { active: true });
+      await ext.windows.update(dashTab.windowId, { focused: true });
+      return;
+    } catch {} // it was closed
+  }
+  await ext.tabs.create({ url: "https://bitvest.io/" });
+}
+// A closed tab's number is never used again, but forget it all the same.
+ext.tabs.onRemoved.addListener(async (tabId) => {
+  const { dashTab } = await ext.storage.session.get("dashTab");
+  if (dashTab?.tabId === tabId) await ext.storage.session.remove("dashTab");
+});
+
+// ----------------------------------------------------------- quest ledger
+// { sets: [{ user, start, reward, chain, quests: [{ name, goal, done, paid }],
+// bets }] }, oldest first, changed only here, one change at a time. The same
+// five quests with the same goals within a day are the same set, whatever a
+// slow timer says about when it started.
+const LEDGER_MAX = 800;
+let ledgerQueue = Promise.resolve();
+function ledgerOp(msg) {
+  const sameSet = (a, b) =>
+    a.user === b.user && Math.abs(a.start - b.start) < 24 * 60 * 60 * 1000 && a.quests.every((q, i) => q.name === b.quests[i]?.name && q.goal === b.quests[i]?.goal);
+  const run = async () => {
+    const { questLedger } = await ext.storage.local.get("questLedger");
+    let sets = questLedger?.sets || [];
+    if (msg.op === "clear") sets = sets.filter((s) => s.user !== msg.user);
+    else if (msg.op === "set") {
+      let s = sets.findLast((x) => sameSet(x, msg.set));
+      if (!s) {
+        s = { ...msg.set, quests: msg.set.quests.map((q) => ({ name: q.name, goal: q.goal, done: false })) };
+        sets.push(s);
+      }
+      s.reward = msg.set.reward;
+      s.chain = msg.set.chain;
+      s.quests.forEach((q, i) => {
+        if (msg.set.quests[i].done && !q.done) Object.assign(q, { done: true, paid: msg.set.reward }); // what it paid when it was done
+      });
+    } else if (msg.op === "bets") {
+      const s = sets.findLast((x) => x.user === msg.user);
+      if (!s || Date.now() - s.start > 25 * 60 * 60 * 1000) return;
+      s.bets ??= {};
+      for (const [coin, b] of Object.entries(msg.coins || {})) {
+        const c = (s.bets[coin] ??= { bets: 0, wagered: 0, profit: 0 });
+        for (const k of ["bets", "wagered", "profit"]) c[k] += Number(b[k]) || 0;
+      }
+    }
+    await ext.storage.local.set({ questLedger: { sets: sets.slice(-LEDGER_MAX) } });
+  };
+  const result = ledgerQueue.then(run);
+  ledgerQueue = result.catch(() => {});
+  return result;
 }
 
 // The session tracker in its own small window (no tabs or address bar). One
@@ -299,6 +359,19 @@ ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg?.type === "session") {
     sessionOp(msg).then(() => sendResponse(true), () => sendResponse(false));
+    return true;
+  }
+  // The toolbar dashboard's data, from the Bitvest tab that last sent some.
+  if (msg?.type === "dash") {
+    ext.storage.session.set({ dash: msg.data, ...(sender.tab ? { dashTab: { tabId: sender.tab.id, windowId: sender.tab.windowId } } : {}) }).catch(() => {});
+    return false;
+  }
+  if (msg?.type === "openBitvest") {
+    openBitvest().then(() => sendResponse(true), () => sendResponse(false));
+    return true;
+  }
+  if (msg?.type === "ledger") {
+    ledgerOp(msg).then(() => sendResponse(true), () => sendResponse(false));
     return true;
   }
   if (msg?.type === "prices") {

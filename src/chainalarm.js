@@ -32,6 +32,7 @@
     [BVPlus.QUEST_ROW, "the list of today's quests"],
   ]);
   define("chainAlarmLead", "120"); // minutes before the deadline
+  define("chainAlarmBetting", true); // earlier, if the quests left need longer
   define("chainAlarmSound", "bell");
 
   const status = el("span", { className: "bvplus-status" });
@@ -81,7 +82,7 @@
     document.querySelector('.side-tabs .tab[data-tab="faucet"]')?.classList.toggle("bvplus-chain-risk", on);
   }
 
-  async function alarm(r, stage, deadline) {
+  async function alarm(r, stage, deadline, betting = 0) {
     // Each warning once per deadline, across tabs and page loads.
     const id = `${r.kind}:${deadline}`;
     const { chainAlarmSent = {} } = await ext.storage.local.get("chainAlarmSent");
@@ -92,7 +93,7 @@
     const message =
       r.kind === "start"
         ? `Start your next quests within ${spell(r.left)}, or you lose ${chainText()}.`
-        : `${r.open} quest${r.open === 1 ? "" : "s"} left and ${spell(r.left)} to finish, or you lose ${chainText()}.`;
+        : `${r.open} quest${r.open === 1 ? "" : "s"} left and ${spell(r.left)} to finish, or you lose ${chainText()}.${betting >= 10 ? ` They need ${BVPlus.assist.spellMs(betting * 60000)} of betting.` : ""}`;
     const sound = settings.chainAlarmSound;
     notify({ key, slot: "chain", title: "Quest chain at risk", message, urgent: true, feature: "Quest chain alarm", sound });
     playOnce(key, sound);
@@ -117,7 +118,10 @@
       return;
     }
 
-    const lead = Number(settings.chainAlarmLead) || 120;
+    // The first warning leaves room for the betting still to do: half as much
+    // again as Quest assist's estimate, and 15 minutes to get to it.
+    const betting = r.kind === "finish" && r.open && settings.chainAlarmBetting ? (BVPlus.assist?.outlook()?.ms || 0) / 60000 : 0;
+    const lead = Math.max(Number(settings.chainAlarmLead) || 120, betting ? Math.min(23 * 60, Math.ceil(betting * 1.5) + 15) : 0);
     const marks = [lead, ...LAST_MARKS.filter((m) => m < lead)];
     const stage = r.kind === "finish" && r.open === 0 ? 0 : marks.filter((m) => r.left <= m).length;
     paintTab(stage > 0);
@@ -142,7 +146,7 @@
     // The deadline as a clock time, to the quarter hour: the same deadline
     // reads the same in every tab and after a reload.
     const deadline = Math.round((Date.now() + r.left * 60000) / 900000);
-    alarm(r, stage, deadline).catch(() => {});
+    alarm(r, stage, deadline, betting).catch(() => {});
   }
 
   // Watch the quest panel; found again if Bitvest replaces it.
@@ -170,6 +174,7 @@
     apply();
     onChange(KEY, apply);
     onChange("chainAlarmLead", check);
+    onChange("chainAlarmBetting", check);
     // Bitvest marks the page logged in a moment after it loads.
     new MutationObserver(() => settings[KEY] && check()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   });
@@ -201,6 +206,11 @@
             { value: "240", label: "4 hours" },
             { value: "480", label: "8 hours" },
           ]),
+        () =>
+          switchRow("chainAlarmBetting", "Earlier for long quests", {
+            short: "Allows for the betting still to do.",
+            full: "If the quests you have left need more betting time than that, warn sooner: by Quest assist's estimate, plus half as much again and 15 minutes.",
+          }),
         soundRow,
       ]
     );

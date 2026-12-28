@@ -6,8 +6,8 @@
 //   node scripts/sync-features.mjs --check  change nothing; exit 1 if anything is out of date
 //
 // It fails (exit 1) when:
-// - a row in the Plus panel (the label of a switchRow or selectRow call in
-//   src/) isn't named in features.json, or a name there matches no row,
+// - a row in the Plus panel (the label of a switchRow, selectRow, numberRow or
+//   actionRow call in src/) isn't named in features.json, or a name there matches no row,
 // - a utility isn't covered by any website card,
 // - the categories differ from the panel's (CATEGORIES in src/core.js),
 // - with --check, README.md or docs/index.html differ from what it would write.
@@ -32,6 +32,10 @@ for (const f of readdirSync(join(root, "src"))) {
   for (const m of src.matchAll(/\b(?:switchRow|selectRow)\(\s*(?:"[^"]*"|[\w.]+)\s*,\s*"([^"]+)"/g)) {
     panel.set(m[1], f);
   }
+  // numberRow(key, "Label" or () => `Label (${unit})`, ...): the part before the unit.
+  for (const m of src.matchAll(/\bnumberRow\(\s*"[^"]*"\s*,\s*(?:"([^"]+)"|\(\) => `([^`$]+?) \(\$\{)/g)) panel.set(m[1] || m[2], f);
+  // actionRow("Label", ...)
+  for (const m of src.matchAll(/\bactionRow\(\s*"([^"]+)"/g)) panel.set(m[1], f);
 }
 
 // The panel's categories, from CATEGORIES in src/core.js.

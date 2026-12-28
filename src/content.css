@@ -316,6 +316,7 @@ button.bvplus-icon-link {
 }
 
 /* Button under a utility switch (e.g. "Edit watch list"). */
+.bvplus-quest-info .bvplus-row-btn,
 .section.bvplus .bvplus-row-btn {
   align-self: flex-start;
   margin-top: 6px;
@@ -516,6 +517,10 @@ button.bvplus-icon-link {
 .section.bvplus .bvplus-setting-select {
   cursor: default;
 }
+.section.bvplus .bvplus-number {
+  width: 110px;
+  flex: none;
+}
 .section.bvplus .bvplus-select {
   flex: none;
   width: auto;
@@ -619,6 +624,7 @@ button.bvplus-icon-link {
   display: block;
   opacity: 0.8;
 }
+.bvplus-modal-box .bvplus-link-button,
 .section.bvplus .bvplus-link-button {
   align-self: flex-start;
   height: auto; /* Bitvest makes every button 40px high, with shaded text */
@@ -1111,4 +1117,168 @@ body.light .bvplus-session-pop {
   width: auto;
   margin: 6px 0 0;
   padding: 2px 12px;
+}
+
+/* Quest ledger: the lines under today's quests, and its popup. */
+.bvplus-quest-info {
+  padding: 8px 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+.bvplus-quest-info p {
+  margin: 0 0 4px;
+}
+.bvplus-quest-info p[data-kind="error"] {
+  color: #ff6b61;
+}
+.dq-panel .bvplus-quest-info {
+  padding: 8px 14px;
+}
+.bvplus-quest-info .bvplus-row-btn {
+  margin-top: 4px;
+}
+.bvplus-ledger-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bvplus-ledger-top select {
+  width: auto;
+}
+.bvplus-ledger-sums {
+  margin: 10px 0;
+}
+.bvplus-ledger-sums > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.bvplus-ledger-sets {
+  max-height: 260px;
+  overflow-y: auto;
+  border-top: 1px solid rgba(128, 128, 128, 0.4);
+}
+.bvplus-ledger-sets summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.6fr;
+  gap: 8px;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+.bvplus-ledger-sets summary b {
+  text-align: right;
+}
+.bvplus-ledger-set {
+  padding: 2px 2px 8px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.bvplus-ledger .bvplus-pl-up,
+.bvplus-recap .bvplus-pl-up {
+  color: #2fae60;
+}
+.bvplus-ledger .bvplus-pl-down,
+.bvplus-recap .bvplus-pl-down {
+  color: #ff6b61;
+}
+.bvplus-ledger [hidden] {
+  display: none !important;
+}
+
+/* Row builder */
+.bvplus-rb [hidden] {
+  display: none !important;
+}
+.bvplus-rb-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+  margin: 10px 0;
+  font-size: 12px;
+  text-align: center;
+}
+.bvplus-rb-row.bvplus-rb-slots {
+  grid-template-columns: repeat(6, 1fr);
+}
+.bvplus-rb-row span {
+  padding: 4px 2px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.2);
+}
+.bvplus-rb-row .bvplus-rb-win {
+  background: rgba(142, 68, 173, 0.75);
+  color: #fff;
+  font-weight: 700;
+}
+.bvplus-rb-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.bvplus-ledger-top button,
+.bvplus-rb-buttons button {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.bvplus-ledger-top select {
+  margin: 0;
+}
+
+/* Player notes */
+.chat-container b.bvplus-noted-text {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.contextMenu .bvplus-cm-item[hidden] {
+  display: none;
+}
+.bvplus-note .bvplus-note-text {
+  width: 100%;
+  height: auto;
+  margin: 0; /* Bitvest's side inputs have wide margins and big text */
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.bvplus-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bvplus-swatches .bvplus-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid rgba(127, 127, 127, 0.6);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.bvplus-swatches .bvplus-swatch[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.bvplus-note-line {
+  overflow-wrap: anywhere;
+}
+
+/* Recap card */
+.bvplus-recap-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0;
+  border-radius: 6px;
+}
+.bvplus-recap [hidden] {
+  display: none !important;
 }

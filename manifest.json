@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bitvest Plus",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Extra player features for bitvest.io.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -11,6 +11,7 @@
   },
   "action": {
     "default_title": "Bitvest Plus",
+    "default_popup": "src/popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -36,10 +37,14 @@
       "js": [
         "src/core.js",
         "src/favicon.js",
+        "src/rows.js",
         "src/quests.js",
         "src/chainalarm.js",
         "src/questglow.js",
         "src/questassist.js",
+        "src/ledger.js",
+        "src/rowbuilder.js",
+        "src/recap.js",
         "src/faucet.js",
         "src/session.js",
         "src/feedtab.js",
@@ -47,12 +52,15 @@
         "src/fiathover.js",
         "src/friends.js",
         "src/chatwatch.js",
+        "src/chatwords.js",
         "src/pms.js",
         "src/tipalerts.js",
         "src/contextmenu.js",
+        "src/playernotes.js",
         "src/tip.js",
         "src/updates.js",
         "src/alertlog.js",
+        "src/dash.js",
         "src/panel.js"
       ],
       "css": [
