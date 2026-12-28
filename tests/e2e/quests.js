@@ -178,10 +178,10 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(400);
   check("Assist on Slots, Plinko, Keno and Bit Spin quests", JSON.stringify(await assistBtns()) === JSON.stringify(["Assist", "Assist", "Assist", "Assist", "Assist"]), JSON.stringify(await assistBtns()));
   text = await startAssist(1);
-  check("Slots 50x: the popup shows the purple row it sets, and that yours comes back", /1 line.*set to 0,50,70,50,50,55.*put back afterwards.*stops after 8 wins \(on this row every win is a hit\)/s.test(text), text);
+  check("Slots 50x: the popup shows the purple row it sets, and that yours comes back", /20 lines \(20 TOK a spin\); every line that pays 50x or more counts.*set to 0,50,70,50,50,55.*put back afterwards.*About 21 spins on average.*Cost: about 7 TOK/s.test(text), text);
   st = await lastStart();
   check("…a row Bitvest takes: 5 of an item never pays less than 4, nor 4 less than 3", st.purple.length === 24 && st.purple.every((v, i) => i % 3 === 0 || Number(v) >= Number(st.purple[i - 1])), JSON.stringify(st.purple));
-  check("…sets that row, Purple, 1 line, stop after 8 wins", has(st, { game: "slot", row: "purple", bits: "1", purple: SLOT_50X, currency: "tokens", start: "1", win_def: "profit", wins: "8", games: "" }) && SLOT_50X.every((v) => v === 0 || v >= 50), JSON.stringify(st));
+  check("…sets that row, Purple, 20 lines, with a safety limit", has(st, { game: "slot", row: "purple", bits: "20", purple: SLOT_50X, currency: "tokens", start: "1", wins: "" }) && Number(st.games) > 21 && SLOT_50X.every((v) => v === 0 || v >= 50), JSON.stringify(st));
   await P("mock.setQuestState(1, 'complete'); true");
   await sleep(1500);
   check("…and puts your own purple row back once it's done", (await P("autoStops")) >= 2 && JSON.stringify(await P("mock.row('slot')")) === JSON.stringify(mySlotRow), JSON.stringify(await P("mock.row('slot')")));
@@ -237,7 +237,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   check("Default rows only: Slots 50x still has an Assist", (await assistBtns())[0] === "Assist" && (await assistBtns())[1] === "Assist", JSON.stringify(await assistBtns()));
   await startAssist(1);
   st = await lastStart();
-  check("…on Green, leaving your purple row alone, with a safety limit as smaller wins come up too", has(st, { game: "slot", row: "green", bits: "1", purple: mySlotRow, wins: "" }) && Number(st.games) > 400, JSON.stringify(st));
+  check("…on Green, leaving your purple row alone, with a safety limit as smaller wins come up too", has(st, { game: "slot", row: "green", bits: "20", purple: mySlotRow, wins: "" }) && Number(st.games) > 48, JSON.stringify(st));
   await P("mock.autoFinish(); true");
   for (let i = 0; i < 40 && (await assistBtns())[0] !== "Assist"; i++) await sleep(200);
   await startAssist(2);
@@ -672,7 +672,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   check("no Abort button while nothing runs", (await abortBtns()) === 0);
   await startAssist(1);
   st = await lastStart();
-  check("Slots 20x: default purple, stop after the 74 wins left", has(st, { game: "slot", row: "purple", bits: "1", purple: SLOT_PURPLE, win_def: "profit", wins: "74", games: "" }), JSON.stringify(st));
+  check("Slots 20x: default purple, 20 lines, stops by quest progress with a safety limit", has(st, { game: "slot", row: "purple", bits: "20", purple: SLOT_PURPLE, wins: "" }) && Number(st.games) > 90 && Number(st.games) < 200, JSON.stringify(st));
   await sleep(200);
   check("Abort shows next to Assisting…, only there", (await abortBtns()) === 1 && (await P("document.querySelector('.quest-1 .bvplus-assist').nextElementSibling?.className")) === "bvplus-abort red");
   let stops = await P("autoStops");

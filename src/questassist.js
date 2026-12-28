@@ -95,6 +95,24 @@
   // 1x), Bitvest's own Stop after wins ends the run exactly on the last one.
   const hitLine = (left) => `Auto-Bet stops after ${s(left, "win")} (on this row every win is a hit)`;
   const hitStop = (left) => ({ win_def: "profit", "stop-wins": left });
+  // "Hit 20x (50x) or higher on Slots": Bitvest counts every line that pays that
+  // much on its own bet, not the spin's total (the user checked 20x live,
+  // 2026-12-28), so 20 lines a spin cost the same per hit and take a 20th of
+  // the spins. Stop after wins counts spins, not lines, so it doesn't fit.
+  // `p` is the hits per line, `edge` the share of each bet lost on average.
+  const SLOT_LINES = 20;
+  function slotHits(left, c, x, row, p, edge) {
+    const games = cap(left, p * SLOT_LINES);
+    const spins = Math.ceil(left / (p * SLOT_LINES));
+    return {
+      lines: [
+        `Bet: ${c.betText} a line, ${SLOT_LINES} lines (${c.many(SLOT_LINES)} a spin); every line that pays ${x}x or more counts`,
+        `About ${s(spins, "spin").replace(/^\d+/, fmt(spins))} on average. ${capLine(games)}`,
+        `Cost: about ${c.many(fmt(Math.max(1, (left / p) * edge)))} on average, ${(edge * 100).toFixed(1)}% of what's bet`,
+      ],
+      auto: { row, bits: SLOT_LINES, games },
+    };
+  }
   const rowLine = (o, game, values, what) =>
     sameRow(o.purple[game], values) ? `Row: Purple (${what}; it's already set)` : `Row: Purple, set to ${values.join(",")} (${what}); your own purple row is put back afterwards`;
   const needsCustom = (what) => ({
@@ -509,21 +527,19 @@
       plan: (left, c, o) => {
         // Without a custom row, Green is the best default: 0.84% of spins.
         const custom = o.rows === "custom";
-        // Every prize on the custom row is 50x or more, so a win is a hit and
-        // Stop after wins fits; Green has smaller prizes too.
-        const n = custom ? 0 : cap(left, 0.0084);
+        const hits = custom ? slotHits(left, c, 50, "purple", 0.0196, 0.0175) : slotHits(left, c, 50, "green", 0.0084, 0.0177);
         return {
           game: "slot",
           custom: custom ? { game: "slot", values: SLOT_50X } : null,
           lines: [
             `Game: Slots, in ${c.label}`,
-            `Bet: ${c.betText}, 1 line, so every hit is a 50x win on the whole bet`,
+            hits.lines[0],
             custom
-              ? rowLine(o, "slot", SLOT_50X, "1.96% of spins hit 50x or more, 98.25% payback")
-              : "Row: Green (the default row with the most 50x hits: 0.84% of spins, 98.23% payback)",
-            custom ? hitLine(left) : capLine(n),
+              ? rowLine(o, "slot", SLOT_50X, "1.96% of lines hit 50x or more, 98.25% payback")
+              : "Row: Green (the default row with the most 50x hits: 0.84% of lines, 98.23% payback)",
+            ...hits.lines.slice(1),
           ],
-          auto: custom ? { row: "purple", bits: 1, ...hitStop(left) } : { row: "green", bits: 1, games: n },
+          auto: hits.auto,
         };
       },
     },
@@ -533,23 +549,21 @@
       order: 12,
       plan: (left, c, o) => {
         // If the purple row is custom and may not be changed, Orange is the
-        // best other row: 1.87% of spins hit 20x or more.
+        // best other row: 1.87% of lines hit 20x or more.
         const purple = o.rows === "custom" || sameRow(o.purple.slot, SLOT_PURPLE);
-        // Every purple prize is 20x or more, so a win is a hit and Stop after
-        // wins fits; Orange has smaller prizes too.
-        const n = purple ? 0 : cap(left, 0.0187);
+        const hits = purple ? slotHits(left, c, 20, "purple", 0.0413, 0.0176) : slotHits(left, c, 20, "orange", 0.0187, 0.0176);
         return {
           game: "slot",
           custom: purple ? { game: "slot", values: SLOT_PURPLE } : null,
           lines: [
             `Game: Slots, in ${c.label}`,
-            `Bet: ${c.betText}, 1 line, so every win counts as one whole-bet hit`,
+            hits.lines[0],
             purple
-              ? rowLine(o, "slot", SLOT_PURPLE, "Bitvest's default purple row: every prize is 20x or more, on 4.1% of spins")
-              : "Row: Orange (your purple row is custom; Orange hits 20x or more on 1.87% of spins, 98.24% payback)",
-            purple ? hitLine(left) : capLine(n),
+              ? rowLine(o, "slot", SLOT_PURPLE, "Bitvest's default purple row: every prize is 20x or more, on 4.1% of lines")
+              : "Row: Orange (your purple row is custom; Orange hits 20x or more on 1.87% of lines, 98.24% payback)",
+            ...hits.lines.slice(1),
           ],
-          auto: purple ? { row: "purple", bits: 1, ...hitStop(left) } : { row: "orange", bits: 1, games: n },
+          auto: hits.auto,
         };
       },
     },
@@ -1170,9 +1184,11 @@
   // Blackjack. Opening it loads its rules and any hand left open, and until
   // that's in, Bitvest greys out its bet buttons and refuses Start, saying so
   // only in Blackjack's own message line. It refuses while a hand is open too.
+  // Only the bet buttons ([data-bj-bet]) tell: the arrows beside the chips are
+  // greyed out at either end of the chips, loaded or not.
   const BJ_LOAD_MS = 20 * 1000;
   const bjHandOpen = () => /^(act|ins)$/.test($id("bj-bar")?.dataset.layout || "");
-  const bjReady = () => !bjHandOpen() && !$id("auto-start-button")?.disabled && ![...document.querySelectorAll("#bj-betrow button")].some((b) => b.disabled);
+  const bjReady = () => !bjHandOpen() && !$id("auto-start-button")?.disabled && !$id("bj-betrow")?.querySelector("[data-bj-bet]:disabled");
   const bjMessage = () => ($id("bj-message")?.textContent || "").trim();
   const BJ_NOT_YET = /finish or refresh|coming soon|unavailable|could not load|reconnecting|wait/i;
 
