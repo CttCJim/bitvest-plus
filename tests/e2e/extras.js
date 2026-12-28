@@ -163,6 +163,21 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   await store({ sessionLimits: false });
 
   // --- Player notes
+  const menuItems = () => P("[...document.querySelectorAll('.contextMenu .context-content .item')].map((i) => i.textContent).join()");
+  await P("mock.fillMenu(); mock.openMenu('Rival'); mock.fillMenu(); true");
+  await sleep(150);
+  check("Bitvest filling its menu again, open or not, keeps Watch and Note, once each", (await menuItems()) === "Send PM,Send Tip,Watch,Note", await menuItems());
+  check("…and Watch still says who it is for", (await P("hintOf(document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)'))")) === "Alert me when Rival chats", await P("hintOf(document.querySelector('.bvplus-cm-item:not(.bvplus-cm-note)'))"));
+  await P("window.siteItems = [...document.querySelectorAll('.contextMenu .item:not(.bvplus-cm-item)')]; window.siteHtml = siteItems.map((i) => i.outerHTML).join(); true");
+  await store({ playerNotesOn: false, contextMenuItems: false });
+  await sleep(200);
+  await store({ playerNotesOn: true, contextMenuItems: true });
+  await sleep(200);
+  const same = await P("(() => { const now = [...document.querySelectorAll('.contextMenu .item:not(.bvplus-cm-item)')]; return now.length === siteItems.length && now.every((n, i) => n === siteItems[i]) && now.map((i) => i.outerHTML).join() === siteHtml && siteItems.length })()");
+  check("Bitvest's own items are never touched: the same ones, unchanged and in order", same === 3, String(same));
+  await P("siteLeaks.length = 0; siteItems.forEach((i) => i.click()); true");
+  check("…and clicks on them still reach Bitvest", (await P("siteLeaks.join()")) === "contextMenu:mention,contextMenu:pm,contextMenu:tip", await P("siteLeaks.join()"));
+  await P("siteLeaks.length = 0; true");
   await P("mock.chat(1, 5001, 'Rival', 'hello'); mock.openMenu('Rival'); true");
   await P("document.querySelector('.bvplus-cm-note').click(), true");
   await sleep(200);
@@ -177,13 +192,25 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("…also on new messages, whatever the capitals or a [TIP] before it; not on longer names", (await name(5002)).startsWith("rgb(47, 158, 68)|Owes") && (await name(5003)).endsWith("|false"), (await name(5002)) + " " + (await name(5003)));
   await store({ playerNotesOn: false });
   await sleep(200);
-  check("switched off, names look as before and the menu item goes", (await name(5001)).endsWith("|false") && !(await name(5001)).includes("47, 158") && (await P("document.querySelector('.bvplus-cm-note').hidden")), await name(5001));
+  check("switched off, names look as before and the menu item goes", (await name(5001)).endsWith("|false") && !(await name(5001)).includes("47, 158") && (await P("!document.querySelector('.bvplus-cm-note')")), await name(5001));
   await store({ playerNotesOn: true });
   await open("Player notes");
   await sleep(200);
   check("the list shows it, to edit", /Rival Owes me/.test(await modalText()), await modalText());
   await P("[...document.querySelectorAll('.bvplus-namelist .bvplus-link-button')][0].click(), true");
   await sleep(200);
+  const shown = () => P("(() => { const c = document.querySelector('.bvplus-swatch-custom'), p = document.querySelector('.bvplus-note p b'); return [document.querySelectorAll('.bvplus-swatch[aria-pressed=true]').length, c.classList.contains('bvplus-swatch-on'), getComputedStyle(p).color].join('|') })()");
+  check("a ready-made colour is marked, and the custom one isn't", (await shown()) === "1|false|rgb(47, 158, 68)", await shown());
+  if (process.env.SHOTS) require("fs").writeFileSync(`${process.env.SHOTS}/note1.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" }, ps)).result.data, "base64"));
+  await P("(() => { const i = document.querySelector('.bvplus-swatch-custom input'); i.value = '#12ab9f'; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()");
+  check("a custom colour is marked instead, and previewed", (await shown()) === "0|true|rgb(18, 171, 159)", await shown());
+  if (process.env.SHOTS) require("fs").writeFileSync(`${process.env.SHOTS}/note2.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" }, ps)).result.data, "base64"));
+  await modalBtn(".bvplus-modal-ok");
+  await sleep(300);
+  check("…and goes on the name in chat", (await name(5001)).startsWith("rgb(18, 171, 159)|Owes") && (await saved("playerNotes")).rival.color === "#12ab9f", await name(5001));
+  await P("[...document.querySelectorAll('.bvplus-namelist .bvplus-link-button')][0].click(), true");
+  await sleep(200);
+  check("…and is still chosen when you edit the note", (await shown()) === "0|true|rgb(18, 171, 159)" && (await P("document.querySelector('.bvplus-swatch-custom input').value")) === "#12ab9f", await shown());
   await P("(() => { document.querySelector('.bvplus-note-text').value = ''; document.querySelector('.bvplus-swatch[data-color=\"\"]').click(); return true })()");
   await modalBtn(".bvplus-modal-ok");
   await sleep(300);
@@ -213,7 +240,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   const { result: made } = await send("Target.createTarget", { url: `chrome-extension://${id}/src/popup.html`, background: true });
   const pop = await attach({ targetId: made.targetId });
   const D = (e) => ev(pop, e);
-  await until(() => D("/Quests/.test(document.body.innerText)"));
+  await until(async () => (await D("/Quests/.test(document.body.innerText)")) === true); // an error while it loads is not a yes
   t = (await D("document.body.innerText")).replace(/\s+/g, " ");
   check("it shows quests and time left", /Quests 1 of 2 Winning bets on Dice 12 \/ 42 Doubles in Blackjack ✓ (20 h 0 min|19 h 59 min) left to finish\. Betting still to do: under a minute/.test(t) && /8,786 TOK each, with a \+200% chain bonus/.test(t), t);
   check("…faucet, PMs and the session", /Faucet 45 Seconds \(62%\) Unread PMs 0/.test(t) && /Session Stopped TOK \(3 bets\) −180/.test(t), t);
@@ -222,7 +249,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
     require("fs").writeFileSync(`${process.env.SHOTS}/popup.png`, Buffer.from(s.result.data, "base64"));
   }
   await store({ dashboard: false });
-  await until(() => D("/dashboard is off/.test(document.body.innerText)"));
+  await until(async () => (await D("/dashboard is off/.test(document.body.innerText)")) === true); // an error while it loads is not a yes
   check("switched off, it keeps nothing and says so", (await ev(ss, "chrome.storage.session.get('dash').then(r => r.dash ?? null)")) === null && (await D("/dashboard is off/.test(document.body.innerText)")));
   await send("Target.closeTarget", { targetId: made.targetId });
 

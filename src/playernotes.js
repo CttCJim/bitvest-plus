@@ -58,8 +58,25 @@
       });
       return b;
     });
+    // Any other colour, from the browser's own picker. It keeps the last one
+    // picked, so you can compare it with the rest.
+    let own = COLORS.some(([value]) => value === color) ? "" : color;
+    const picker = el("input", { type: "color", value: own || "#8a63ff" });
+    picker.setAttribute("aria-label", "Custom colour");
+    const custom = hint(el("label", { className: "bvplus-swatch bvplus-swatch-custom" }, picker), "Custom colour");
+    const useOwn = () => {
+      color = own;
+      paint();
+    };
+    picker.addEventListener("input", () => {
+      own = picker.value;
+      useOwn();
+    });
+    picker.addEventListener("click", () => own && useOwn());
     const paint = () => {
       swatches.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === color)));
+      custom.classList.toggle("bvplus-swatch-on", !!own && color === own);
+      custom.style.background = own;
       preview.style.color = color;
     };
     paint();
@@ -71,7 +88,7 @@
         el("p", {}, preview),
         note,
         el("p", { textContent: "Name colour in chat" }),
-        el("div", { className: "bvplus-swatches" }, ...swatches),
+        el("div", { className: "bvplus-swatches" }, ...swatches, custom),
         el("p", { className: "bvplus-assist-note", textContent: "Clear the note and colour to remove it. Notes stay on this computer." })
       ),
       okLabel: "Save",
@@ -116,7 +133,7 @@
 
   // Our item in Bitvest's right-click menu; see contextmenu.js on why its
   // click stops here.
-  function addMenuItem(menu) {
+  B.menuItem("playerNotesOn", (menu) => {
     const item = el("div", { className: "item bvplus-cm-item bvplus-cm-note" }, icon(NOTE_SVG), "Note");
     item.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -124,15 +141,10 @@
       menu.style.display = "none";
       if (name) openNote(name);
     });
-    (menu.querySelector(".context-content") ?? menu).append(item);
-    const show = () => (item.hidden = !settings.playerNotesOn);
-    show();
-    onChange("playerNotesOn", show);
-  }
+    return item;
+  });
 
   onStart(() => {
-    const menu = document.querySelector(".contextMenu");
-    if (menu) addMenuItem(menu);
     for (const box of document.querySelectorAll(".chat-container"))
       new MutationObserver((muts) => {
         for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) n.querySelectorAll("b[data-name]").forEach(paintName);

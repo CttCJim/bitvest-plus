@@ -602,6 +602,10 @@
       s.value = n;
       s.dispatchEvent(new Event("input"));
     },
+    // Signed in, Bitvest fills the menu from the server after the page loads.
+    fillMenu() {
+      document.querySelector(".contextMenu .context-content").innerHTML = '<div data-act="pm" class="item">Send PM</div><div data-act="tip" class="item">Send Tip</div>';
+    },
     openMenu(name) {
       const m = document.querySelector(".contextMenu");
       m.querySelector(".title").textContent = name;

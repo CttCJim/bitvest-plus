@@ -17,6 +17,24 @@
   let menu = null;
   let item = null;
 
+  // Our items in the menu, in this order: { key, make }. Signed in, Bitvest
+  // sends the menu empty and fills it from the server later, replacing all
+  // that is in it, so ours are made again whenever they are gone.
+  const makers = [];
+  let nodes = [];
+  B.menuItem = (key, make) => {
+    makers.push({ key, make });
+    onChange(key, fill);
+  };
+  const host = () => menu.querySelector(".context-content") ?? menu;
+  function fill() {
+    if (!menu) return;
+    nodes.forEach((n) => n.remove());
+    nodes = makers.filter((m) => settings[m.key]).map((m) => m.make(menu));
+    host().append(...nodes);
+    refresh();
+  }
+
   const currentName = () => B.cleanName(menu?.querySelector(".title")?.textContent);
 
   // Which list a user belongs on: friends get online alerts, others chat watch.
@@ -37,8 +55,7 @@
     B.hint(item, watching ? t.stop : t.tip);
   }
 
-  function add() {
-    if (item || !menu) return;
+  B.menuItem("contextMenuItems", () => {
     item = el("div", { className: "item bvplus-cm-item" });
     item.addEventListener("click", (e) => {
       e.stopPropagation(); // keep Bitvest's menu handler out of it
@@ -49,28 +66,23 @@
       }
       menu.style.display = "none";
     });
-    (menu.querySelector(".context-content") ?? menu).append(item);
-    refresh();
-  }
-
-  function remove() {
-    item?.remove();
-    item = null;
-  }
-
-  const apply = () => (settings.contextMenuItems ? add() : remove());
+    return item;
+  });
 
   onStart(() => {
     menu = document.querySelector(".contextMenu");
     if (!menu) return; // Bitvest changed its menu; nothing to add to
+    fill();
     // The site opens the menu by setting display:block; label our item then.
     new MutationObserver(() => menu.style.display !== "none" && refresh()).observe(menu, {
       attributes: true,
       attributeFilter: ["style"],
     });
-    apply();
+    new MutationObserver(() => {
+      const box = host();
+      if (nodes.some((n) => n.parentNode !== box)) fill();
+    }).observe(menu, { childList: true, subtree: true });
   });
-  onChange("contextMenuItems", apply);
 
   addRow("chat", () =>
     switchRow(

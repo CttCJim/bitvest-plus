@@ -57,7 +57,7 @@
         {"name": "Friend online alerts", "details": "a desktop alert when a friend you're watching comes online. Pick friends with the eye beside their PM icon in Friends, or with Watch / Unwatch in the chat right-click menu."},
         {"names": [["Eye icons in Friends list", "on"], ["Right-click menu item", "on"]]},
         {"name": "Chat watch", "details": "a desktop alert when someone on your watch list chats in a public room. Edit the list in a Bitvest-style popup, or right-click a name in chat."},
-        {"name": "Player notes", "details": "(on) your own note and name colour for anyone: right-click a name in chat and pick Note. The colour shows on their name in chat, and the note when you point at it. Only you see them."},
+        {"name": "Player notes", "details": "(on) your own note and name colour for anyone: right-click a name in chat and pick Note. Use one of the ready-made colours or pick any other. The colour shows on their name in chat, and the note when you point at it. Only you see them."},
         {"name": "Word alerts", "details": "(off) a desktop alert when a public chat message has one of your words in it, such as \"trivia\". Whole words only, in capitals or not."},
         {"name": "Your username", "details": "(on, under Word alerts) also when someone says your name in chat."}
       ]
@@ -183,7 +183,7 @@
         "Player notes"
       ],
       "icon": "M3 17.2V21h3.8L18 9.8 14.2 6zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8L19 8.9z",
-      "text": "Remember who's who. Give anyone in chat a private note and a name colour with a right-click. Only you see them."
+      "text": "Remember who's who. Give anyone in chat a private note and a name in any colour, with a right-click. Only you see them."
     },
     {
       "title": "Word alerts",

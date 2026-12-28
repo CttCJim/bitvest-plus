@@ -7,7 +7,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep }) => {
     const chat = (id, author, html) => document.querySelector(".chat-1 .chat-container").insertAdjacentHTML("beforeend",
       '<div id="chat_' + id + '" data-chat-author="' + author + '" class="msg"><span class="chat-time">2:00</span><a href="#user,x"><b data-name="x">' + author + ':</b></a> ' + html + '</div>');
     document.querySelector(".chat-1 .chat-container").replaceChildren();
-    chat(1, "RainBot", '<b class="viceadmin no-flag"><span class="chat-coin-rich"><span>Last anonymous rain: </span><span id="h-rain" class="chat-internal-ltc">0.00100000 LTC</span><span id="h-raintext"> to 10 users by X</span></span></b>');
+    chat(1, "RainBot", '<b class="no-flag"><span class="chat-coin-rich"><span>Last anonymous rain: </span><span id="h-rain" class="chat-internal-ltc">0.00100000 LTC</span><span id="h-raintext"> to 10 users by X</span></span></b>');
     chat(2, "[TIP] Kody", '<span class="pm-body"><span class="chat-coin-rich"><span>Tipped you </span><span id="h-tip" class="chat-internal-doge">100.00000000 DOGE</span><span>!</span></span></span>');
     chat(3, "West", '<span class="chat-coin-rich"><a id="h-bet" class="chat-internal-link" href="#result,dice,6835773537"><strong><span class="chat-internal-cyan">Dice #6,835,773,537</span></strong></a><span> | Paid </span><span class="chat-internal-ltc">0.50000000 LTC</span><span> | </span><strong><span id="h-loss" class="chat-internal-ltc">0.25</span></strong><strong><span class="chat-internal-red"> loss</span></strong></span>');
     chat(4, "GameBot", '<span class="chat-coin-rich"><span>You have </span><span class="chat-internal-tok">500,000</span><span id="h-tokword" class="chat-internal-tok"> tokens</span></span>');

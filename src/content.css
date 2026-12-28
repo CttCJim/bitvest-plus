@@ -1237,9 +1237,6 @@ body.light .bvplus-session-pop {
   text-decoration: underline dotted;
   text-underline-offset: 2px;
 }
-.contextMenu .bvplus-cm-item[hidden] {
-  display: none;
-}
 .bvplus-note .bvplus-note-text {
   width: 100%;
   height: auto;
@@ -1263,9 +1260,29 @@ body.light .bvplus-session-pop {
   border-radius: 50%;
   cursor: pointer;
 }
-.bvplus-swatches .bvplus-swatch[aria-pressed="true"] {
+.bvplus-swatches .bvplus-swatch[aria-pressed="true"],
+.bvplus-swatches .bvplus-swatch-on,
+.bvplus-swatches .bvplus-swatch-custom:focus-within {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+/* Rainbow until you pick a colour, then that colour. The picker lies unseen on top. */
+.bvplus-swatches .bvplus-swatch-custom {
+  position: relative;
+  margin: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: conic-gradient(#e5484d, #e2b52b, #2f9e44, #1c8fa8, #3b82f6, #a05bd6, #e5484d);
+}
+.bvplus-swatch-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .bvplus-note-line {
   overflow-wrap: anywhere;

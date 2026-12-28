@@ -207,8 +207,9 @@ feature stays out of the way instead of erroring.
   public room. Edit the list in a Bitvest-style popup, or right-click a name in
   chat.
 - **Player notes**: (on) your own note and name colour for anyone: right-click a
-  name in chat and pick Note. The colour shows on their name in chat, and the
-  note when you point at it. Only you see them.
+  name in chat and pick Note. Use one of the ready-made colours or pick any
+  other. The colour shows on their name in chat, and the note when you point at
+  it. Only you see them.
 - **Word alerts**: (off) a desktop alert when a public chat message has one of
   your words in it, such as "trivia". Whole words only, in capitals or not.
 - **Your username**: (on, under Word alerts) also when someone says your name in
