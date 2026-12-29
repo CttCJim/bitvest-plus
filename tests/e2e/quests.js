@@ -9,6 +9,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   const btcWarning = () => P("!!document.querySelector('.bvplus-modal-box .bvplus-assist-btc')");
   const modalBtn = (cls) => P(`document.querySelector('.bvplus-modal-box ${cls}').click(), true`);
   const guidePick = (game, name) => P(`(() => { const g = document.querySelector('.bvplus-guide-game'); g.value = ${JSON.stringify(game)}; g.dispatchEvent(new Event('change')); const s = document.querySelector('.bvplus-guide-pick'); s.value = [...s.options].find(o => o.textContent === ${JSON.stringify(name)}).value; s.dispatchEvent(new Event('change')); return true })()`);
+  const guideType = (goal, done = '') => P(`(() => { for (const [c, v] of [['goal', ${JSON.stringify(goal)}], ['done', ${JSON.stringify(done)}]]) { const i = document.querySelector('.bvplus-guide-' + c); i.value = v; i.dispatchEvent(new Event('input')); } return true })()`);
   const lastStart = async () => (await autoStartsNow()).slice(-1)[0];
   const startAssist = async (n, setup) => {
     const before = (await autoStartsNow()).length;
@@ -115,6 +116,8 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(150);
   const opened = await P("[document.querySelector('.bvplus-guide-game').value, [...document.querySelectorAll('.bvplus-guide-pick option')].map(o => o.textContent)]");
   check("Quest guide opens on General: only quests no single game owns", opened[0] === "General" && JSON.stringify(opened[1]) === JSON.stringify(["Games played", "Satoshis bet", "Satoshis won", "Tokens bet", "Tokens won"]), JSON.stringify(opened));
+  check("…asking for the quest's goal first, with nothing to start", /Type the quest's goal/.test(await modalText()) && (await P("document.querySelector('.bvplus-guide-buttons').hidden")), await modalText());
+  await guideType('10');
   const perGame = await P("(() => { const g = document.querySelector('.bvplus-guide-game'); return [...g.options].map(o => { g.value = o.value; g.dispatchEvent(new Event('change')); return [o.value, document.querySelectorAll('.bvplus-guide-pick option').length] }) })()");
   const typesListed = perGame.reduce((n, [, c]) => n + c, 0);
   check("Quest guide: pick a game, then one of its quests", perGame[0][0] === "General" && perGame.some(([g]) => g === "Dice") && perGame.every(([, c]) => c > 0), JSON.stringify(perGame));
@@ -123,11 +126,43 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await guidePick("Blackjack", "Natural Blackjacks");
   check("…Natural Blackjacks is under Blackjack", /Blackjack, in TOK/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")), await P("document.querySelector('.bvplus-guide-detail').textContent"));
   await guidePick("General", "Satoshis bet");
-  check("…Satoshis bet can be tried there, in BTC", /counts BTC only/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && !(await P("document.querySelector('.bvplus-guide-start').closest('.bvplus-field').hidden")));
+  check("…Satoshis bet can be tried there, in BTC", /counts BTC only/.test(await P("document.querySelector('.bvplus-guide-detail').textContent")) && !(await P("document.querySelector('.bvplus-guide-buttons').hidden")));
+  const guideDetail = () => P("document.querySelector('.bvplus-guide-detail').textContent");
+  const guideWays = () => P("[...document.querySelectorAll('.bvplus-guide-ways tbody tr')].map(r => [...r.cells].map(c => c.textContent).join(' | ') + (r.querySelector('input').checked ? ' *' : ''))");
+  const pickWay = (name) => P(`document.querySelector('.bvplus-guide-ways input[value="${name}"]').click(), true`);
+  await guideType("79543");
+  const w1 = await guideWays();
+  check("a friend's quest: 79,543 satoshis compares four bet sizes", w1.length === 4 && /^Steadiest10 satoshis a bet \| .*hour.* \| 795 \| /.test(w1[0]) && /^Recommended50 satoshis a bet \| \d+ minutes \| 795 \| [\d,]+ \*$/.test(w1[1]) && /^Faster200 /.test(w1[2]) && /^Fastest1,000|^Fastest1000/.test(w1[3]), JSON.stringify(w1));
+  check("…with the steps for the recommended one", /50 satoshis a bet.*stops after 1,590 bets, then one last bet at 43 satoshis for the rest \(79,543 satoshis wagered\)/s.test(await guideDetail()), await guideDetail());
+  const worst = w1.map((w) => Number(w.split(" | ")[3].replace(/[^\d]/g, "")));
+  check("…bigger bets risk more", worst.every((v, i) => !i || v > worst[i - 1]), worst.join());
+  check("…and the table's bad luck is the one in the steps", (await guideDetail()).includes(`and ${worst[1].toLocaleString("en-US")} satoshis`), String(worst[1]));
+  if (process.env.SHOTS) await require("fs").promises.writeFile(`${process.env.SHOTS}/guide.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" }, ps)).result.data, "base64"));
+  await pickWay("Faster");
+  check("…picking another way changes the steps", /200 satoshis a bet/.test(await guideDetail()) && (await guideWays())[2].endsWith("*"), await guideDetail());
+  await guideType("79543", "39,543");
+  check("…what's done so far comes off, keeping the way you picked", /40,000 satoshis wagered/.test(await guideDetail()) && (await guideWays())[2].endsWith("*") && (await guideWays())[2].startsWith("Faster200 "), await guideDetail());
+  await guideType("12.50K / 79.54K");
+  check("…or paste it as Bitvest shows it, rounding and all", /67,040 satoshis wagered.*Rounding: .*nearest 10 satoshis/s.test(await guideDetail()), await guideDetail());
+  await guideType("79543");
+  await P("(() => { const i = document.querySelector('.bvplus-guide .bvplus-assist-bet'); i.value = '25'; i.dispatchEvent(new Event('input')); return true })()");
+  check("…or your own bet size, which no way is ticked for", /Bet: 25 satoshis a bet/.test(await guideDetail()) && !(await guideWays()).some((w) => w.endsWith("*")), await guideDetail());
+  await guideType("80000");
+  check("…and it stays when the goal changes", /Bet: 25 satoshis a bet/.test(await guideDetail()), await guideDetail());
+  await P("document.querySelector('.bvplus-guide-copy').click(), true");
+  await sleep(100);
+  const advice = await P("document.querySelector('.bvplus-guide-copy').dataset.text");
+  check("Copy advice: a line for each step, for someone without Quest assist", /^"Satoshis bet", 80,000 to go\.\nGame: Dice, in BTC.*\.\nBet: 25 satoshis a bet.*\.\n(.*\.\n)+Time: .*\.$/.test(advice) && !/Quest assist/.test(advice), advice);
+  await guideType("50", "60");
+  check("a goal that's already passed is caught", /Check the numbers/.test(await guideDetail()) && (await P("document.querySelector('.bvplus-guide-buttons').hidden")), await guideDetail());
+  await guideType("lots");
+  check("…and so is one that's no number", /Check the numbers/.test(await guideDetail()), await guideDetail());
+  await guideType("10");
   await guidePick("Keno", "Winning bets on Keno");
-  check("…with the player's choice where a quest has one", (await P("document.querySelectorAll('.bvplus-guide .bvplus-assist-choice option').length")) === 2 && /Top\/Bottom mode.*Blue/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")));
+  check("…with the player's choice where a quest has one", JSON.stringify((await guideWays()).map((w) => w.split(" | ")[0])) === '["Cheapest","Fastest"]' && /Top\/Bottom mode.*Blue/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")));
   await guidePick("Dice", "Roll a 98 or higher on Dice");
-  await P("(() => { const c = document.querySelector('.bvplus-guide-count'); c.value = '4'; c.dispatchEvent(new Event('input')); const s = document.querySelector('.bvplus-guide-coin, .bvplus-modal-box .bvplus-assist-coin'); s.value = 'tokens'; s.dispatchEvent(new Event('change')); return true })()");
+  await P("(() => { const s = document.querySelector('.bvplus-guide-coin, .bvplus-modal-box .bvplus-assist-coin'); s.value = 'tokens'; s.dispatchEvent(new Event('change')); return true })()");
+  await guideType("4");
   check("…with your own number", /Low.*stops after 4 losses/s.test(await P("document.querySelector('.bvplus-guide-detail').textContent")), await P("document.querySelector('.bvplus-guide-detail').textContent"));
   await P("document.querySelector('.bvplus-guide-start').click(), true");
   for (let i = 0; i < 20 && (await autoStartsNow()).length < 4; i++) await sleep(150);
@@ -503,6 +538,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("document.querySelector('.bvplus-guide-open').click(), true");
   await sleep(150);
   await guidePick("General", "Satoshis won");
+  await guideType("10");
   n0w = (await autoStartsNow()).length;
   await P("document.querySelector('.bvplus-guide-start').click(), true");
   await sleep(400);
@@ -513,6 +549,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("document.querySelector('.bvplus-guide-open').click(), true");
   await sleep(150);
   await guidePick("Slots", "Win 3+ of a kind payouts on Slots");
+  await guideType("10");
   await pickCoin("bitcoins");
   await P("document.querySelector('.bvplus-guide-start').click(), true");
   await sleep(300);
@@ -572,7 +609,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(100);
   text = await modalText();
   st = await okAssist();
-  check("Bet on Keno in BTC: satoshis, never under 1 a bet", /Keno, in BTC.*1 satoshis a bet \(the recommended size\).*5,000 bets/s.test(text) && has(st, { game: "keno", currency: "bitcoins", start: "0.00000001", games: "5000" }), text + " " + JSON.stringify(st));
+  check("Bet on Keno in BTC: satoshis, never under 1 a bet", /Keno, in BTC.*1 satoshi a bet \(the recommended size\).*5,000 bets/s.test(text) && has(st, { game: "keno", currency: "bitcoins", start: "0.00000001", games: "5000" }), text + " " + JSON.stringify(st));
   await finishAssist(3);
   // The same on Blackjack, and 21 with 3 or more cards.
   await P(`mock.setQuestList([["Bet satoshis or TOK on Blackjack", "0 / 662,530", "incomplete"], ["Win satoshis or TOK on Blackjack", "0 / 100,000", "incomplete"], ["Reach 21 with 3+ cards in Blackjack", "0 / 50", "incomplete"]]); true`);

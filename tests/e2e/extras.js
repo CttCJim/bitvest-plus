@@ -244,10 +244,19 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   t = (await D("document.body.innerText")).replace(/\s+/g, " ");
   check("it shows quests and time left", /Quests 1 of 2 Winning bets on Dice 12 \/ 42 Doubles in Blackjack ✓ (20 h 0 min|19 h 59 min) left to finish\. Betting still to do: under a minute/.test(t) && /8,786 TOK each, with a \+200% chain bonus/.test(t), t);
   check("…faucet, PMs and the session", /Faucet 45 Seconds \(62%\) Unread PMs 0/.test(t) && /Session Stopped TOK \(3 bets\) −180/.test(t), t);
+  check("no update, no notice in it", !/Update available/.test(t), t);
+  await store({ updateInfo: { latest: "99.0.0", checkedAt: Date.now() } });
+  await until(async () => (await D("/Update available/.test(document.body.innerText)")) === true);
+  t = (await D("document.body.innerText")).replace(/\s+/g, " ");
+  check("an update shows a notice with links", /Update available: 99\.0\.0 You have [\d.]+\. Download · What's new/.test(t) && (await D("document.querySelector('.update a').href")) === "https://github.com/CttCJim/bitvest-plus/archive/refs/heads/main.zip", t);
   if (process.env.SHOTS) {
     const s = await send("Page.captureScreenshot", { format: "png" }, pop);
     require("fs").writeFileSync(`${process.env.SHOTS}/popup.png`, Buffer.from(s.result.data, "base64"));
   }
+  await store({ updateCheck: false });
+  await until(async () => (await D("/Update available/.test(document.body.innerText)")) === false);
+  check("…not with Check for updates off", (await D("/Update available/.test(document.body.innerText)")) === false);
+  await store({ updateCheck: true, updateInfo: null });
   await store({ dashboard: false });
   await until(async () => (await D("/dashboard is off/.test(document.body.innerText)")) === true); // an error while it loads is not a yes
   check("switched off, it keeps nothing and says so", (await ev(ss, "chrome.storage.session.get('dash').then(r => r.dash ?? null)")) === null && (await D("/dashboard is off/.test(document.body.innerText)")));

@@ -7,7 +7,8 @@
 // every 6 hours and keeps the answer in extension storage. Each Bitvest tab
 // shows it at once from storage, then asks for a fresh check a little after
 // the page has loaded. A newer version puts a dot on the Plus tab and a notice
-// at the top of the Plus panel with a download link.
+// at the top of the Plus panel with a download link. The background script puts
+// a dot on the toolbar button too, and popup.js a notice in the dashboard.
 (() => {
   "use strict";
 

@@ -1,8 +1,8 @@
 // Bitvest Plus background script: shows desktop alerts for the content
 // scripts, drops duplicates when several bitvest tabs report the same event,
 // brings the right tab forward when an alert is clicked, flashes the
-// window's taskbar button, shows the unread PM count on the toolbar button,
-// and fetches coin prices for Convert Comparison.
+// window's taskbar button, shows the unread PM count and an update dot on the
+// toolbar button, and fetches coin prices for Convert Comparison.
 //
 // Runs as a service worker in Chrome and an event page in Firefox, so it can
 // be unloaded at any time: anything that must survive lives in storage.session.
@@ -344,6 +344,25 @@ async function checkUpdate({ force = false, cachedOnly = false } = {}) {
   }
 }
 
+// A dot on the toolbar button in every tab while an update is waiting. A tab's
+// own unread PM count takes its place there. Not in the signed Firefox version,
+// which Firefox updates by itself.
+async function showUpdateDot() {
+  if (ext.runtime.getManifest().browser_specific_settings?.gecko?.update_url) return;
+  const { updateCheck = true } = await ext.storage.local.get("updateCheck");
+  const on = updateCheck && (await checkUpdate({ cachedOnly: true })).available;
+  await ext.action.setBadgeBackgroundColor({ color: "#e53935" });
+  await ext.action.setBadgeText({ text: on ? "•" : "" });
+  await ext.action.setTitle({ title: on ? "Bitvest Plus: update available" : "Bitvest Plus" });
+}
+const refreshUpdateDot = () => showUpdateDot().catch((err) => console.warn("[Bitvest Plus] update dot failed", err));
+// The browser forgets the dot when it closes, so it's set again at startup.
+ext.runtime.onStartup.addListener(refreshUpdateDot);
+ext.runtime.onInstalled.addListener(refreshUpdateDot);
+ext.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.updateInfo || changes.updateCheck)) refreshUpdateDot();
+});
+
 ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "once") {
     alreadySeen(`once:${msg.key}`).then((seen) => sendResponse(!seen), () => sendResponse(false));
@@ -384,8 +403,9 @@ ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "notify") {
     notify(msg, sender.tab).catch((err) => console.warn("[Bitvest Plus] notify failed", err));
   } else if (msg?.type === "badge" && sender.tab) {
-    // Unread PM count on the toolbar button, for that tab only.
-    const text = msg.count > 0 ? (msg.count > 99 ? "99+" : String(msg.count)) : "";
+    // Unread PM count on the toolbar button, for that tab only. null hands the
+    // tab back to the shared badge (the update dot, if there is one).
+    const text = msg.count > 0 ? (msg.count > 99 ? "99+" : String(msg.count)) : null;
     ext.action.setBadgeBackgroundColor({ color: "#e53935", tabId: sender.tab.id }).catch(() => {});
     ext.action.setBadgeText({ text, tabId: sender.tab.id }).catch(() => {});
   } else if (msg?.type === "attention" && sender.tab) {

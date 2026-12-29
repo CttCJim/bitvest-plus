@@ -5,6 +5,7 @@
 const ext = globalThis.browser ?? globalThis.chrome;
 const STALE_MS = 60 * 1000;
 const TOK_SCALE = 1e8;
+const REPO = "https://github.com/CttCJim/bitvest-plus";
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -49,11 +50,29 @@ function session(s) {
   );
 }
 
+// The same notice as at the top of the Plus panel (updates.js): it says what the
+// dot on the toolbar button means. Firefox updates its signed version by itself.
+async function updateNotice() {
+  if (ext.runtime.getManifest().browser_specific_settings?.gecko?.update_url) return [];
+  const { updateCheck = true } = await ext.storage.local.get("updateCheck");
+  const info = updateCheck && (await ext.runtime.sendMessage({ type: "update", cachedOnly: true }).catch(() => null));
+  if (!info?.available) return [];
+  const link = (textContent, href) => el("a", { textContent, href, target: "_blank", rel: "noopener noreferrer" });
+  return [
+    el(
+      "section",
+      { className: "update" },
+      el("h2", { textContent: `Update available: ${info.latest}` }),
+      el("p", {}, `You have ${info.current}. `, link("Download", `${REPO}/archive/refs/heads/main.zip`), " · ", link("What's new", `${REPO}/commits/main`))
+    ),
+  ];
+}
+
 async function render() {
   const [{ dash }, { session: s, dashboard = true }] = await Promise.all([ext.storage.session.get("dash"), ext.storage.local.get(["session", "dashboard"])]);
   const main = document.getElementById("main");
   const age = document.getElementById("age");
-  const parts = [];
+  const parts = await updateNotice();
   age.textContent = "";
   if (!dashboard) parts.push(el("p", { textContent: "The dashboard is off. Turn on Toolbar dashboard in the Plus tab, under General." }));
   else if (!dash) parts.push(el("p", { textContent: "Open Bitvest to see your quests, faucet and PMs here." }));
@@ -73,6 +92,6 @@ document.getElementById("open").addEventListener("click", async () => {
   await ext.runtime.sendMessage({ type: "openBitvest" }).catch(() => {});
   window.close();
 });
-ext.storage.onChanged.addListener((changes) => (changes.dash || changes.session || changes.dashboard) && render());
+ext.storage.onChanged.addListener((changes) => (changes.dash || changes.session || changes.dashboard || changes.updateInfo || changes.updateCheck) && render());
 setInterval(render, 15 * 1000);
 render();

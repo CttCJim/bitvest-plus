@@ -999,9 +999,6 @@ body.light .bvplus-session-pop {
   margin: 0;
   box-sizing: border-box;
 }
-.bvplus-field .bvplus-guide-count {
-  width: 110px;
-}
 .bvplus-guide-detail {
   font-weight: normal;
   min-height: 60px;
@@ -1010,8 +1007,60 @@ body.light .bvplus-session-pop {
 .bvplus-guide-detail p {
   margin: 6px 0;
 }
+.bvplus-guide-ways table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-weight: normal;
+}
+.bvplus-guide-ways th {
+  padding: 4px 6px;
+  font-size: 12px;
+  text-align: right;
+  opacity: 0.8;
+}
+.bvplus-guide-ways td {
+  padding: 6px;
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  text-align: right;
+  cursor: pointer;
+}
+.bvplus-guide-ways th:first-child,
+.bvplus-guide-ways td:first-child {
+  text-align: left;
+}
+.bvplus-guide-ways label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: normal;
+  cursor: pointer;
+}
+.bvplus-guide-ways input {
+  flex: none;
+  margin: 0;
+}
+.bvplus-guide-ways small {
+  display: block;
+  opacity: 0.8;
+}
+.bvplus-guide-picked {
+  background: rgba(26, 115, 184, 0.3);
+}
+.bvplus-guide-buttons {
+  display: flex;
+  gap: 10px;
+}
+.bvplus-guide-buttons[hidden] {
+  display: none;
+}
+.bvplus-guide-copy {
+  height: 34px;
+  font-size: 14px;
+}
 .bvplus-guide-start {
-  justify-self: start;
   min-width: 100px;
   height: 34px;
   font-size: 16px;

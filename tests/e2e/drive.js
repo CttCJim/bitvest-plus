@@ -341,11 +341,17 @@ function finish(print = true) {
   check("count and sender update on the next PM", titles2.every((t) => t.startsWith("(2) ")) && titles2.includes("(2) PM from Bob"), titles2.join(" / "));
   check("favicon badge reads 2", (await badgeText()) === "2", await badgeText());
   check("toolbar button shows 2", (await toolbar()) === "2", await toolbar());
+  await ev(ss, "chrome.storage.local.set({ updateInfo: { latest: '99.0.0', checkedAt: Date.now() } }).then(() => true)");
+  await sleep(300);
+  check("an update's dot doesn't hide the count", (await toolbar()).split(",").sort().join() === "2,•", await toolbar());
   await send("Target.closeTarget", { targetId: other });
   await send("Target.activateTarget", { targetId: page.targetId });
   await P("window.dispatchEvent(new Event('focus'))");
   await sleep(1200);
-  check("toolbar count clears on return", (await toolbar()) === "", await toolbar());
+  check("the count makes way for the update dot on return", (await toolbar()) === "•", await toolbar());
+  await ev(ss, "chrome.storage.local.remove('updateInfo').then(() => true)");
+  await sleep(300);
+  check("toolbar button is clear with no count or update", (await toolbar()) === "", await toolbar());
   check("flashing stops on return", (await P("document.title")) === "Bitvest Mock" && !(await P(`(document.querySelector('link[rel~=icon]')?.href||'').includes('e53935')`)), await P("document.title"));
 
   // --- Turning off injections
@@ -764,6 +770,8 @@ function finish(print = true) {
   await ev(ss, `__remoteVersion = '${mine}'; __remoteStatus = 0; true`);
   await checkNow();
   check("same version: up to date, no notice", new RegExp(`^Up to date \\(${esc(mine)}\\), checked `).test(await updStatus()) && (await P("document.querySelector('.bvplus-update').hidden")), await updStatus());
+  const shared = () => ev(ss, "Promise.all([chrome.action.getBadgeText({}), chrome.action.getTitle({})]).then((a) => a.join('|'))");
+  check("no dot on the toolbar button", (await shared()) === "|Bitvest Plus", await shared());
   check("no dot on the Plus tab", !(await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')")));
   await ev(ss, `__remoteVersion = '${newer}'; true`);
   await checkNow();
@@ -771,6 +779,7 @@ function finish(print = true) {
   check("notice sits above the categories", await P("document.querySelector('.bvplus-update').nextElementSibling.dataset.cat === 'quests'"));
   check("download link is the GitHub zip", (await P("document.querySelector('.bvplus-update-download').href")) === "https://github.com/CttCJim/bitvest-plus/archive/refs/heads/main.zip");
   check("dot on the Plus tab", await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')"));
+  check("dot on the toolbar button", (await shared()) === "•|Bitvest Plus: update available", await shared());
   check("update status line", (await updStatus()) === `Version ${newer} is available (you have ${mine}).`, await updStatus());
   const calls1 = await ev(ss, "__updateCalls");
   const cached = await ev(ss, "checkUpdate({}).then(r => r.available)");
@@ -781,12 +790,15 @@ function finish(print = true) {
   await toggle("Check for updates");
   await sleep(100);
   check("switch off: notice, dot and status go", (await P("document.querySelector('.bvplus-update').hidden")) && !(await P("document.querySelector('[data-tab=bvplus]').classList.contains('bvplus-update-dot')")) && (await updStatus()) === "");
+  check("switch off: toolbar dot goes", (await shared()) === "|Bitvest Plus", await shared());
   const calls2 = await ev(ss, "__updateCalls");
   await toggle("Check for updates");
   await sleep(300);
   check("switch back on shows the saved answer without asking GitHub", (await ev(ss, "__updateCalls")) === calls2 && !(await P("document.querySelector('.bvplus-update').hidden")));
+  check("switch back on: toolbar dot is back", (await shared()).startsWith("•|"), await shared());
   await ev(ss, `__remoteVersion = '${mine}'; __remoteStatus = 0; true`);
   await checkNow();
+  check("after updating, the toolbar dot goes", (await shared()) === "|Bitvest Plus", await shared());
 
   // --- Tip the author
   const pms = () => P("chatCommands.filter(c => c.startsWith('/pm '))");

@@ -78,8 +78,11 @@ feature stays out of the way instead of erroring.
   with tick boxes, reading each one's progress again before its turn. While it
   bets, a running profit and loss total shows under the quest list (for the
   whole set in Run all, with TOK and BTC apart). A Tip button says why when your
-  settings keep it from running a quest, and the Quest guide shows every known
-  quest type, with a number you choose to try one.
+  settings keep it from running a quest, and the Quest guide works out any quest
+  you type in, yours, a friend's or a made-up one: pick the quest type, enter
+  its goal and what's done so far, and it compares the ways to finish it by
+  time, average cost and bad luck, recommends one, and lists the steps, with a
+  button to copy them as text for a friend.
 - **Custom rows**: (set purple rows, under Quest assist) some quests go much
   faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
   Spin 7.77x). Quest assist can set your purple row for the run and put yours
@@ -230,9 +233,10 @@ feature stays out of the way instead of erroring.
 - **Check for updates** (on): Bitvest Plus isn't in an extension store, so it
   checks GitHub for a newer version every 6 hours (reading the public
   manifest.json; nothing about you is sent). A newer version puts a red dot on
-  the Plus tab and a notice at the top of the panel with Download and What's new
-  links. **Check now** checks straight away. Firefox updates its signed version
-  by itself, so this switch isn't shown there
+  the Plus tab and on the toolbar button, and a notice with Download and What's
+  new links at the top of the panel and the toolbar dashboard. **Check now**
+  checks straight away. Firefox updates its signed version by itself, so this
+  switch isn't shown there
 <!-- features:end -->
 
 Alerts go through a background script that drops duplicates, so several open

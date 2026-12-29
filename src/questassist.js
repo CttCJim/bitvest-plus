@@ -42,7 +42,7 @@
   const COINS = {
     // amount(n): n whole TOK, or n satoshis, as Bitvest's bet field takes it.
     tokens: { label: "TOK", bet: "1", betText: "1 TOK", many: (n) => `${n} TOK`, unit: "TOK", amount: (n) => String(n) },
-    bitcoins: { label: "BTC", bet: "0.00000001", betText: "0.00000001 BTC (1 satoshi)", many: (n) => `${n} satoshis`, unit: "satoshis", amount: (n) => (n / 1e8).toFixed(8) },
+    bitcoins: { label: "BTC", bet: "0.00000001", betText: "0.00000001 BTC (1 satoshi)", many: (n) => `${n} satoshi${String(n) === "1" ? "" : "s"}`, unit: "satoshis", amount: (n) => (n / 1e8).toFixed(8) },
   };
   const coinPick = () => {
     const pick = el("select", { className: "side-input input-sm bvplus-select bvplus-assist-coin" });
@@ -74,7 +74,7 @@
   // first and the looser one has less left by its turn.
   const DICE_MAX = "98.8";
   const LAG_MS = 3000; // Bitvest may mark a quest complete a moment after the last bet
-  const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const s = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
   // Bitvest's own default purple Slots row: every prize is 20x or more.
   const SLOT_PURPLE = [20, 20, 20, 20, 20, 20, 20, 20, 20, 21, 21, 21, 25, 25, 25, 25, 25, 25, 25, 25, 25, 24, 25, 25];
@@ -107,7 +107,7 @@
     return {
       lines: [
         `Bet: ${c.betText} a line, ${SLOT_LINES} lines (${c.many(SLOT_LINES)} a spin); every line that pays ${x}x or more counts`,
-        `About ${s(spins, "spin").replace(/^\d+/, fmt(spins))} on average. ${capLine(games)}`,
+        `About ${s(spins, "spin")} on average. ${capLine(games)}`,
         `Cost: about ${c.many(fmt(Math.max(1, (left / p) * edge)))} on average, ${(edge * 100).toFixed(1)}% of what's bet`,
       ],
       auto: { row, bits: SLOT_LINES, games },
@@ -176,12 +176,13 @@
     return k;
   }
   // The cost line for a short run of bets split as `sp`: `gain` is what a win
-  // makes, per unit bet.
+  // makes, per unit bet. With it, `usual`: what 19 runs in 20 cost at most.
   function shortRun(what, sp, left, q, wins, gain, c) {
     const { count: n, bet } = sp;
     const k = usualLosses(n, q, wins);
-    const cost = k * bet - (wins ? left : Math.max(0, left - k * bet)) * gain;
-    return `Risk: ${Math.round((1 - q) ** n * 100)}% chance of no losing ${what} at all (a small profit); each losing ${what} costs ${sp.last ? "up to " : ""}${c.many(fmt(bet))}${k ? `, and 19 runs in 20 cost ${c.many(fmt(Math.max(0, cost)))} or less` : ""}`;
+    const usual = Math.max(0, k * bet - (wins ? left : Math.max(0, left - k * bet)) * gain);
+    const line = `Risk: ${Math.round((1 - q) ** n * 100)}% chance of no losing ${what} at all (a small profit); each losing ${what} costs ${sp.last ? "up to " : ""}${c.many(fmt(bet))}${k ? `, and 19 runs in 20 cost ${c.many(fmt(usual))} or less` : ""}`;
+    return { line, usual };
   }
   function wagerPlan(kind, left, c, o, only) {
     const q = 1 - DICE_P;
@@ -196,8 +197,10 @@
     const clean = DICE_P ** sp.count; // chance of no losing bet at all
     const hi = mean + 2 * sd;
     const lo = mean - 2 * sd;
+    const short = clean >= 0.05 ? shortRun("bet", sp, left, q, wins, DICE_M - 1, c) : null;
     return {
       game: "dice",
+      usual: short?.usual ?? hi,
       coin: only || null,
       bet: c.amount(bet),
       lines: [
@@ -205,10 +208,9 @@
         `Bet: ${c.many(fmt(bet))} a bet, no increase on win or loss`,
         `Win chance: ${DICE_MAX}% (the highest), betting High`,
         stop,
-        `Cost: about ${c.many(fmt(mean))} on average, 1% of what's wagered, whatever the bet size`,
-        clean >= 0.05
-          ? shortRun("bet", sp, left, q, wins, DICE_M - 1, c)
-          : `Likely range: 19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+        `Cost: ${mean < 1 ? "under" : "about"} ${c.many(fmt(Math.max(1, mean)))} on average, 1% of what's wagered, whatever the bet size`,
+        short?.line ??
+          `Likely range: 19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
         ...sp.lines,
       ],
       dice: { chance: DICE_MAX },
@@ -257,6 +259,7 @@
         : `the recommended size is ${c.many(fmt(nice))}${times > 1 ? `; this swings about ${Math.sqrt(times).toFixed(1)} times as much` : ""}`;
     return {
       game: "keno",
+      usual: hi,
       keno: { mode: "tb" },
       bet: c.amount(bet),
       lines: [
@@ -332,8 +335,10 @@
     const lo = mean - 2 * sd;
     const hi = mean + 2 * sd;
     const clean = MINES_P ** sp.count; // chance of no losing round at all
+    const short = clean >= 0.05 ? shortRun("round", sp, left, q, win, MINES_M - 1, c) : null;
     return {
       game: "mines",
+      usual: short?.usual ?? hi,
       mines: MINES_SAFEST,
       bet: c.amount(bet),
       lines: [
@@ -341,10 +346,9 @@
         `Bet: ${c.many(fmt(bet))} a round, no increase on win or loss`,
         minesBoard(MINES_SAFEST, "98% of rounds win, the most Mines allows, paying 1.005x"),
         win ? `Auto-Bet stops after ${fmt(n)} win${n === 1 ? "" : "s"} (about ${fmt(n / MINES_P)} rounds)${sp.then}` : `Auto-Bet stops after ${fmt(n)} round${n === 1 ? "" : "s"}${sp.then} (${c.many(fmt(left))} wagered)`,
-        `Cost: about ${c.many(fmt(mean))} on average, 1.5% of what's wagered, whatever the bet size`,
-        clean >= 0.05
-          ? shortRun("round", sp, left, q, win, MINES_M - 1, c)
-          : `Likely range: 19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
+        `Cost: ${mean < 1 ? "under" : "about"} ${c.many(fmt(Math.max(1, mean)))} on average, 1.5% of what's wagered, whatever the bet size`,
+        short?.line ??
+          `Likely range: 19 runs in 20 cost between ${c.many(fmt(Math.max(0, lo)))} and ${c.many(fmt(hi))}. A smaller bet keeps it closer to the average; a bigger one finishes sooner`,
         ...sp.lines,
       ],
       auto: sp.auto,
@@ -368,6 +372,7 @@
     const hi = mean + 2 * sd;
     return {
       game: "blackjack",
+      usual: hi,
       bet: c.amount(bet),
       lines: [
         `Game: Blackjack, in ${c.label}`,
@@ -427,7 +432,7 @@
         `Game: Plinko, in ${c.label}`,
         `Bet: ${c.betText} a bit, ${runs.map(([b, n]) => (runs.length > 1 ? `${per(b)} a play for ${s(n, "play")}` : `${per(b)} a play`)).join(", then ")}`,
         "Row: Teal, the steadiest by far (98.28% payback, and it never pays less than 0.4x)",
-        `Auto-Bet stops after ${s(runs.reduce((sum, [, n]) => sum + n, 0), "play")} (${s(total, "bit").replace(/^\d+/, fmt(total))})`,
+        `Auto-Bet stops after ${s(runs.reduce((sum, [, n]) => sum + n, 0), "play")} (${s(total, "bit")})`,
         ...(covers ? [`Covers: ${covers}`] : []),
         `Cost: about ${c.many(fmt(total * PLINKO_LOSS))} on average, 1.7% of what's bet`,
       ],
@@ -646,7 +651,7 @@
             purple
               ? rowLine(o, "slot", SLOT_PURPLE, "Bitvest's default purple row: it loses least and swings least")
               : "Row: Orange (your purple row is custom, and Orange is the next steadiest)",
-            `Auto-Bet stops after ${s(spins + (rest ? 1 : 0), "spin")} (${s(left, "line").replace(/^\d+/, fmt(left))})`,
+            `Auto-Bet stops after ${s(spins + (rest ? 1 : 0), "spin")} (${s(left, "line")})`,
             `Cost: about ${c.many(fmt(left * 0.0176))} on average, 1.8% of what's bet`,
           ],
           auto: autos[0],
@@ -1187,8 +1192,8 @@
     return `about ${h + (rest === 60 ? 1 : 0)} hour${h + (rest === 60 ? 1 : 0) === 1 ? "" : "s"}${rest && rest !== 60 ? ` ${rest} min` : ""}`;
   }
   const estimateLines = (e, plan) => [
-    ...(plan.lines.some((l) => /^Cost:/.test(l) || /costing about/.test(l)) ? [] : [`Cost: about ${amount(e.cost, e.coin)} on average`]),
-    ...(plan.lines.some((l) => /^(Likely range|Risk):|most runs cost under/.test(l)) ? [] : [`With bad luck: up to about ${amount(e.bad, e.coin)} (1 run in 20 costs more)`]),
+    ...(plan.lines.some((l) => /^Cost:/.test(l) || /costing about/.test(l)) ? [] : [`Cost: ${e.cost < 1 ? "" : "about "}${amount(e.cost, e.coin)} on average`]),
+    ...(plan.lines.some((l) => /^(Likely range|Risk):|most runs cost under/.test(l)) ? [] : [`With bad luck: ${e.bad < 1 ? "" : "up to about "}${amount(e.bad, e.coin)} (1 run in 20 costs more)`]),
     `Time: ${spellMs(e.ms)}${e.known ? "" : " (a rough guess until a run on this game has been timed)"}`,
   ];
 
@@ -1630,7 +1635,7 @@
     const rows = coins.map(([coin, c]) => ({
       kind: B.bets.plClass(Math.abs(c.profit) < 5e-11 ? 0 : c.profit), // not a rounding crumb
       profit: amount(coin, Math.abs(c.profit) < 5e-11 ? 0 : c.profit, true),
-      rest: ` (${s(c.bets, "bet").replace(/^\d+/, fmt(c.bets))}, ${amount(coin, c.wagered)} wagered)`,
+      rest: ` (${s(c.bets, "bet")}, ${amount(coin, c.wagered)} wagered)`,
     }));
     // The quest panel is watched for changes, so only touch what changed.
     const key = JSON.stringify([tally.live, rows]);
@@ -1828,7 +1833,7 @@
 
   // One recipe's setup as a list, with its own choice (if it has one), kept
   // in step with the coin picker. left: a number, or a function giving one;
-  // round: how far off it may be (see rounding); also: gives what's left of
+  // round: how far off it may be (see rounding), or a function giving that; also: gives what's left of
   // its partner quest, if that's to be done along with it.
   function planView(recipe, left, coin, round = 0, also = () => 0, onFill = null) {
     const list = el("ul", { className: "bvplus-assist-list" });
@@ -1857,7 +1862,17 @@
       choiceRow = choiceRow ? el("div", {}, choiceRow, row) : row;
     }
     const betNow = () => (bet ? Math.max(1, Math.floor(Number(bet.value) || 1)) : null);
-    const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow(), round, also()));
+    const roundNow = () => (typeof round === "function" ? round() : round);
+    const plan = () => recipe.plan(leftNow(), COINS[coin.value], context(choice?.value, betNow(), roundNow(), also()));
+    // Pick a bet size or setup from outside; a null bet goes back to following what's left.
+    const set = (to) => {
+      if (bet) {
+        betEdited = to.bet != null;
+        if (betEdited) bet.value = String(to.bet);
+      }
+      if (choice && to.choice) choice.value = to.choice;
+      fill();
+    };
     const fill = () => {
       if (bet) {
         if (!betEdited) bet.value = String(niceBet(leftNow(), recipe.betParts));
@@ -1870,7 +1885,7 @@
     choice?.addEventListener("change", fill);
     coin.addEventListener("change", fill);
     fill();
-    return { list, choiceRow, fill, plan, coinOnly: plan().coin || null, choice: () => choice?.value ?? null, bet: betNow };
+    return { list, choiceRow, fill, set, betInput: bet, plan, coinOnly: plan().coin || null, choice: () => choice?.value ?? null, bet: betNow };
   }
 
   // The open quests Quest assist can run, in the order to run them.
@@ -2095,8 +2110,38 @@
   // A labelled row in a popup: the label in a fixed column, the control filling the rest.
   const field = (label, control, extra = "") => el("label", { className: `bvplus-field ${extra}` }, el("span", { textContent: label }), control);
 
-  // The Quest guide: every quest type we know, with its setup, to read or to
-  // try with a number of your choosing, without having that quest today.
+  // The ways to do a quest that the guide compares: bet sizes for a quest to
+  // bet or win an amount, or the recipe's own setups. The cost hardly changes
+  // with the bet size; the time and the bad luck do. [] if there's only one way.
+  function waysTo(recipe, left) {
+    if (recipe.choices) return recipe.choices.map((o) => ({ name: o.label.split(":")[0], choice: o.value }));
+    if (!recipe.betSize) return [];
+    const parts = recipe.betParts || 1000;
+    const best = niceBet(left, parts);
+    const ways = [
+      { name: "Steadiest", bet: niceBet(left, parts * 5) },
+      { name: "Recommended", bet: best, best: true },
+      { name: "Faster", bet: niceBet(left, parts / 5) },
+      { name: "Fastest", bet: niceBet(left, parts / 20) },
+    ].filter((w, i, all) => w.best || (w.bet !== best && all.findIndex((x) => x.bet === w.bet) === i));
+    return ways.length > 1 ? ways : [];
+  }
+
+  // The plan as plain text to send someone, who may be setting it up by hand.
+  // A line each, still ending in a full stop: a one-line chat box joins them up.
+  const adviceText = (name, left, lines) =>
+    [`"${name}", ${fmt(left)} to go`, ...lines]
+      .map((l) =>
+        l
+          .replace("Quest assist stops the Auto-Bet", "Stop the Auto-Bet")
+          .replace("; your own purple row is put back afterwards", "")
+          .replace(/ \(a rough guess until.*\)$/, " (a rough guess)")
+          .concat(".")
+      )
+      .join("\n");
+
+  // The Quest guide: type in any quest, yours, a friend's or a made-up one, and
+  // it works out how best to finish it. Nothing is read from today's quests.
   function openGuide() {
     const types = [
       ...RECIPES.map((r) => ({ name: r.name, recipe: r })),
@@ -2106,16 +2151,28 @@
     const game = el("select", { className: "side-input input-sm bvplus-select bvplus-guide-game" });
     game.append(...games.map((g) => el("option", { value: g, textContent: g })));
     const pick = el("select", { className: "side-input input-sm bvplus-select bvplus-guide-pick" });
-    const count = el("input", { type: "number", min: "1", step: "1", value: "10", className: "side-input input-sm bvplus-guide-count" });
+    const number = (cls, placeholder) => el("input", { type: "text", inputMode: "decimal", autocomplete: "off", placeholder, className: `side-input input-sm ${cls}` });
+    const goal = number("bvplus-guide-goal", "Such as 79543 or 79.54K");
+    const done = number("bvplus-guide-done", "0");
     const coin = coinPick();
-    const countRow = field("How many", count);
     const coinRow = field("Bet in", coin);
+    const ways = el("div", { className: "bvplus-guide-ways" });
     const detail = el("div", { className: "bvplus-guide-detail" });
-    const choiceSlot = el("div");
+    const betSlot = el("div");
+    const coinSlot = el("div");
     const start = el("button", { type: "button", className: "btn blue bvplus-guide-start", textContent: "Start" });
-    const startRow = el("div", { className: "bvplus-field" }, el("span"), start);
-    const howMany = () => Math.max(1, Math.floor(Number(count.value) || 1));
+    B.hint(start, "Runs this on your own account, with your own balance.");
+    const copy = el("button", { type: "button", className: "btn bvplus-guide-copy", textContent: "Copy advice" });
+    B.hint(copy, "Copies these steps as text, to paste in a chat or PM.");
+    const buttons = el("div", { className: "bvplus-guide-buttons" }, start, copy);
+    // As Bitvest writes it: "12.5K / 79.54K". The goal box takes that whole, too.
+    const progress = () => {
+      const g = goal.value.replace(/\s/g, "");
+      return g.includes("/") ? g : `${done.value.replace(/\s/g, "") || "0"}/${g}`;
+    };
+    const left = () => remaining(progress());
     let view = null;
+    let way = null; // the picked way's name; null once the player types their own bet
 
     const fillQuests = () => {
       pick.replaceChildren(
@@ -2123,55 +2180,128 @@
       );
     };
     const current = () => types[Number(pick.value)];
-    const show = () => {
+
+    // The ways side by side: time, average cost, and what bad luck costs.
+    function paintWays(recipe, list) {
+      ways.replaceChildren();
+      if (!list.length) return;
+      const table = el("table");
+      const rows = list.map((w) => {
+        const plan = recipe.plan(left(), COINS[coin.value], context(w.choice, w.bet, rounding(progress()), 0));
+        const e = estimate(plan, coin.value);
+        const c = COINS[e.coin];
+        const radio = el("input", { type: "radio", name: "bvplus-guide-way", value: w.name, checked: w.name === way });
+        radio.addEventListener("change", () => {
+          way = w.name;
+          view.set(w);
+          paintWays(recipe, list);
+          ways.querySelector("input:checked")?.focus();
+        });
+        const cost = (n) => (n < 1 ? "under 1" : fmt(n));
+        const row = el(
+          "tr",
+          { className: w.name === way ? "bvplus-guide-picked" : "" },
+          el("td", {}, el("label", {}, radio, el("span", {}, el("b", { textContent: w.name }), ...(w.bet ? [el("small", { textContent: `${c.many(fmt(w.bet))} a bet` })] : [])))),
+          el("td", { textContent: spellMs(e.ms).replace(/^about /, "") }),
+          el("td", { textContent: cost(e.cost) }),
+          el("td", { textContent: cost(plan.usual ?? e.bad) })
+        );
+        row.addEventListener("click", (ev) => !ev.target.closest("label") && radio.click());
+        return { row, unit: c.unit };
+      });
+      table.append(
+        el("thead", {}, el("tr", {}, ...["Way", "Time", "Average cost", "Bad luck"].map((h) => el("th", { textContent: h })))),
+        el("tbody", {}, ...rows.map((r) => r.row))
+      );
+      ways.append(table, el("p", { className: "bvplus-assist-note", textContent: `Costs are in ${rows[0].unit}. About 1 run in 20 costs more than the bad luck figure. Times are rough.` }));
+    }
+
+    // Everything under the quest's own details, worked out again.
+    function show() {
       const { recipe } = current();
       const tip = recipe ? tipOf(recipe) : null;
-      const runnable = recipe && !tip;
-      countRow.hidden = coinRow.hidden = startRow.hidden = !runnable;
-      view = null;
-      choiceSlot.replaceChildren();
+      const n = left();
+      const ready = !!recipe && !tip && !!n;
+      const list = ready ? waysTo(recipe, n) : [];
+      ways.hidden = betSlot.hidden = buttons.hidden = !ready;
       if (!recipe) detail.replaceChildren(el("p", { textContent: "No low-risk setup is known for this one yet." }));
       else if (tip) detail.replaceChildren(...tip.map((t) => el("p", { textContent: t })));
-      else {
-        view = planView(recipe, howMany, coin);
-        detail.replaceChildren(el("p", { textContent: "Quest assist sets Bitvest's Auto-Bet to:" }), view.list);
-        if (view.choiceRow) choiceSlot.append(view.choiceRow);
-        if (view.coinOnly) choiceSlot.append(field("Bet in", coinLocked(view.coinOnly)));
-        coinRow.hidden = !!view.coinOnly;
+      else if (!n) {
+        const what = goal.value.trim() ? "Check the numbers: the goal has to be a number bigger than what's done so far." : "Type the quest's goal to see the best way to finish it.";
+        detail.replaceChildren(el("p", { className: "bvplus-guide-ask", textContent: what }));
+      } else {
+        if (way !== null || !view.betInput) {
+          const w = list.find((x) => x.name === way) || list.find((x) => x.best) || list[0];
+          way = w?.name ?? "";
+          view.set(w || {});
+        } else view.fill();
+        paintWays(recipe, list);
+        detail.replaceChildren(el("p", { textContent: "Set Bitvest's Auto-Bet to this, or press Start to have Quest assist do it:" }), view.list);
       }
-    };
+    }
+    // Another quest type: its own bet field and coin, back to the recommended way.
+    function pickQuest() {
+      const { recipe } = current();
+      const ok = recipe && !tipOf(recipe);
+      way = "";
+      view = ok ? planView(recipe, () => left() || 1, coin, () => rounding(progress())) : null;
+      // Its choices are in the table; only a bet size needs a field here.
+      betSlot.replaceChildren(...(view?.betInput ? [view.choiceRow] : []));
+      view?.betInput?.addEventListener("input", () => {
+        way = null;
+        show();
+      });
+      coinSlot.replaceChildren(...(view?.coinOnly ? [field("Bet in", coinLocked(view.coinOnly))] : []));
+      coinRow.hidden = !view || !!view.coinOnly;
+      show();
+    }
     game.addEventListener("change", () => {
       fillQuests();
-      show();
+      pickQuest();
     });
-    pick.addEventListener("change", show);
-    count.addEventListener("input", () => view?.fill());
+    pick.addEventListener("change", pickQuest);
+    for (const input of [goal, done]) input.addEventListener("input", show);
+    coin.addEventListener("change", show);
     const dialog = B.modal({
       title: "Quest guide",
       body: el(
         "div",
         { className: "bvplus-guide" },
-        el("p", { className: "bvplus-assist-note", textContent: "Every daily quest type seen so far, and the lowest-risk way to finish it. Bets are in TOK, or in BTC if you pick it (1 satoshi a bet, except where the quest counts an amount)." }),
+        el("p", { className: "bvplus-assist-note", textContent: "Enter any quest to see the best way to finish it: one of yours, a friend's, or one you're just curious about." }),
         field("Game", game),
         field("Quest", pick),
-        detail,
-        choiceSlot,
-        countRow,
+        field("Goal", goal),
+        field("Done so far", done),
         coinRow,
-        startRow
+        coinSlot,
+        ways,
+        betSlot,
+        detail,
+        buttons
       ),
       okLabel: "Close",
     });
     start.addEventListener("click", () => {
       const { name } = current();
-      if (!view) return;
+      if (!view || !left()) return;
       const plan = view.plan();
       const picked = coin.value;
       dialog.close();
       confirmBtc([{ name, plan }], picked, () => startOne(null, name, plan, picked));
     });
+    copy.addEventListener("click", async () => {
+      const text = adviceText(current().name, left(), [...view.list.children].map((li) => li.textContent));
+      copy.dataset.text = text;
+      try {
+        await navigator.clipboard.writeText(text);
+        copy.textContent = "Copied";
+      } catch {
+        copy.textContent = "Couldn't copy";
+      }
+      setTimeout(() => (copy.textContent = "Copy advice"), 2000);
+    });
     fillQuests();
-    show();
+    pickQuest();
   }
 
   // Where a row's buttons go: after the name in the old table. A new row folds
@@ -2283,7 +2413,7 @@
       e.preventDefault(); // inside the row's <label>: don't flip the switch
       openGuide();
     });
-    B.hint(guide, "See the setup for every known quest type, and try one with a number you choose.");
+    B.hint(guide, "Enter any quest, yours or not, and see the best way to finish it.");
     return nest(KEY, switchRow(
       KEY,
       "Quest assist",

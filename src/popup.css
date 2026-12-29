@@ -49,6 +49,12 @@ p {
 p {
   margin: 2px 0;
 }
+a {
+  color: #6cb8f0;
+}
+.update h2 {
+  color: #ffc337;
+}
 .row {
   display: flex;
   justify-content: space-between;
