@@ -182,7 +182,7 @@ function finish(print = true) {
     "Faucet alerts", "Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab", "Alert sound", "Not while over 200 TOK",
     "Bets & money", "Session tracker", "Session limits", "Tokens lost", "Coins lost (USD)", "Minutes played", "Stop the Auto-Bet", "Recap card", "Row builder", "Values on hover", "Convert Comparison", "Highlight best convert", "Compare button on Account tab", "Currency", "Price source", "Remember bet feed tab",
     "Friends & chat", "PM notifications", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button",
-    "Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound", "Friend online alerts", "Eye icons in Friends list", "Chat watch", "Right-click menu item", "Player notes", "Word alerts", "Your username",
+    "Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound", "Friend online alerts", "Eye icons in Friends list", "Chat watch", "Right-click menu item", "Player notes", "Word alerts", "Your username", "Chat timestamps",
     "Alerts", "Alert even when Bitvest is in focus", "Silent alerts", "Recent alerts",
     "General", "Bitvest Plus tab icon", "Toolbar dashboard", "Check for updates",
   ].join("|"), rows.join(" | "));

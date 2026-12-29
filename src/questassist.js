@@ -1152,13 +1152,15 @@
     }
     return { edge: 0.0097, sd: 1.15, win: 0.433 }; // Blackjack, the standard strategy
   }
-  // How long one Auto-Bet round takes, per game: a rough guess until one of
-  // our own runs has been timed (see clockRun), as it depends on your speed
-  // setting and connection.
-  define("questPace", {});
-  const PACE_GUESS = { dice: 1100, slot: 2500, bitdrop: 2500, bitspin: 2500, keno: 2000, roulette: 3000, mines: 2500, blackjack: 6000 };
-  const pace = (game) => settings.questPace?.[game] || PACE_GUESS[game] || 2500;
-  const paceKnown = (game) => !!settings.questPace?.[game];
+  // How long one Auto-Bet round takes, assuming Bitvest's speed slider is on
+  // Instant (above 8): no animation, only the wait for the server. A guess
+  // until a run on that game has been timed at that speed (see clockRun).
+  define("questWait", {});
+  const WAIT_GUESS = 1000; // Dice took 1.06 s a bet
+  const WAIT_GUESSES = { blackjack: 3000 }; // several requests a hand
+  const atInstant = () => Number($id("game-speed")?.value) > 8;
+  const pace = (game) => settings.questWait?.[game] ?? WAIT_GUESSES[game] ?? WAIT_GUESS;
+  const paceKnown = (game) => settings.questWait?.[game] !== undefined;
   function estimate(plan, coin) {
     const key = plan.coin || coin;
     const unit = key === "bitcoins" ? 1e-8 : 1;
@@ -1194,7 +1196,7 @@
   const estimateLines = (e, plan) => [
     ...(plan.lines.some((l) => /^Cost:/.test(l) || /costing about/.test(l)) ? [] : [`Cost: ${e.cost < 1 ? "" : "about "}${amount(e.cost, e.coin)} on average`]),
     ...(plan.lines.some((l) => /^(Likely range|Risk):|most runs cost under/.test(l)) ? [] : [`With bad luck: ${e.bad < 1 ? "" : "up to about "}${amount(e.bad, e.coin)} (1 run in 20 costs more)`]),
-    `Time: ${spellMs(e.ms)}${e.known ? "" : " (a rough guess until a run on this game has been timed)"}`,
+    `Time: ${spellMs(e.ms)} at Instant speed${e.known ? "" : " (a rough guess until a run on this game has been timed)"}`,
   ];
 
   // Everything still to do today, for the lines under the quests, the chain
@@ -1679,27 +1681,30 @@
   }
 
   // Times our runs by Bitvest's Total Plays, for the estimates: from the first
-  // play seen to the last, at least CLOCK_PLAYS of them, averaged with before.
+  // play seen, once CLOCK_PLAYS have gone by and again when the run ends. Only
+  // while the speed slider is on Instant, as that's what the estimates assume.
   const CLOCK_PLAYS = 10;
   function clockRun(mine) {
     const n = Number((document.querySelector(".auto_bet .total_plays")?.textContent || "").replace(/,/g, ""));
     if (!Number.isFinite(n)) return;
+    if (!atInstant()) return void (mine.clock = null);
     const c = mine.clock;
     if (!c || n < c.n) mine.clock = { from: null, n, at: 0 };
     else if (n > c.n) {
       c.from ??= { n, at: Date.now() };
       c.n = n;
       c.at = Date.now();
+      if (!c.saved && n - c.from.n >= CLOCK_PLAYS) {
+        c.saved = true;
+        clockSave(mine);
+      }
     }
   }
-  function clockDone(mine) {
+  function clockSave(mine) {
     const c = mine?.clock;
     if (!c?.from || c.n - c.from.n < CLOCK_PLAYS) return;
     const ms = (c.at - c.from.at) / (c.n - c.from.n);
-    if (!(ms > 50 && ms < 60000)) return;
-    const game = mine.plan.game;
-    const old = settings.questPace?.[game];
-    B.set("questPace", { ...settings.questPace, [game]: Math.round(old ? (old + ms) / 2 : ms) });
+    if (ms > 50 && ms < 60000) B.set("questWait", { ...settings.questWait, [mine.plan.game]: Math.round(ms) });
   }
 
   function watchRun() {
@@ -1744,7 +1749,7 @@
   function finish(message, complete, quiet = false) {
     clearInterval(watchTimer);
     const ended = run;
-    clockDone(ended);
+    clockSave(ended);
     run = null;
     paint();
     if (ended && !quiet) notify({ key: `assist:${Date.now()}`, slot: "assist", title: "Quest assist", message, feature: "Quest assist" });

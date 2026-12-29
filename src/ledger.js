@@ -166,7 +166,7 @@
       if (costs.length)
         lines.push([
           "Left to do: ",
-          `${B.assist.spellMs(todo.ms)} of betting${todo.known ? "" : ", a rough guess"}, costing ${costs.join(" plus ")}.${todo.noAssist ? ` Not counting ${todo.noAssist} without an assist.` : ""}${late ? " That's more time than this set has left!" : ""}`,
+          `${B.assist.spellMs(todo.ms)} of betting at Instant speed${todo.known ? "" : ", a rough guess"}, costing ${costs.join(" plus ")}.${todo.noAssist ? ` Not counting ${todo.noAssist} without an assist.` : ""}${late ? " That's more time than this set has left!" : ""}`,
           late ? "error" : "",
         ]);
     }
@@ -312,7 +312,7 @@
     };
     const section = document.querySelector(".quest-section");
     if (section) new MutationObserver(both).observe(section, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], characterData: true });
-    for (const k of [KEY + "On", "questAssist", "questAssistRows", "questPace"]) onChange(k, both);
+    for (const k of [KEY + "On", "questAssist", "questAssistRows", "questWait"]) onChange(k, both);
     both();
   });
 

@@ -90,9 +90,9 @@ feature stays out of the way instead of erroring.
 - **Quest ledger**: (on) a record of every quest set, kept on your computer:
   rewards, chain bonus, sets in a row, and what Quest assist's bets made or
   lost, with totals for 7 days, 30 days or everything. Under today's quests it
-  also shows how much betting time is left, the likely cost (and the cost with
-  bad luck), and what your quest chain is worth. Times get accurate once it has
-  timed your own runs.
+  also shows how much betting time is left (with Bitvest's speed on Instant),
+  the likely cost (and the cost with bad luck), and what your quest chain is
+  worth. Times get accurate once it has timed your own runs.
 - **Quest chain alarm**: warns before you lose your quest chain bonus: quests
   still unfinished as Bitvest's Remaining time runs low, or the next set not
   started as its Break time runs low. The alert shows even while Bitvest is in
@@ -102,7 +102,7 @@ feature stays out of the way instead of erroring.
   2 (default), 4 or 8 hours.
 - **Earlier for long quests**: (on, under Quest chain alarm) if your unfinished
   quests need more betting time than that, the first warning comes sooner, going
-  by Quest assist's estimate.
+  by Quest assist's estimate, which assumes Bitvest's speed is on Instant.
 - **Alarm sound**: a sound with each chain alarm (Bell by default), played in
   one Bitvest tab, with a Play it button to hear it.
 - **Highlight quests to do**: the Rewards tab's drop icon glows gold while you
@@ -217,6 +217,9 @@ feature stays out of the way instead of erroring.
   your words in it, such as "trivia". Whole words only, in capitals or not.
 - **Your username**: (on, under Word alerts) also when someone says your name in
   chat.
+- **Chat timestamps**: how the time before each chat message looks: MM:SS
+  (Bitvest's own, the default), HH:MM:SS or HH:MM, in your computer's time zone.
+  Shown when Bitvest's own Chat Times setting is on Always.
 
 **Alerts**
 - **Alert even when Bitvest is in focus** (off).
