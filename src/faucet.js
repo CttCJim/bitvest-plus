@@ -17,7 +17,7 @@
   "use strict";
 
   const B = BVPlus;
-  const { settings, define, onChange, switchRow, selectRow, nest, el, addRow, onStart, notify, SOUNDS, playSound, playOnce, isFocused } = B;
+  const { settings, define, onChange, switchRow, nest, addRow, onStart, notify, playOnce, isFocused, soundRow } = B;
 
   const TOKEN_LIMIT = 200;
 
@@ -108,16 +108,7 @@
   });
 
   addRow("quests", () => {
-    const test = el("button", { type: "button", className: "bvplus-link-button", textContent: "Play it" });
-    test.addEventListener("click", (e) => {
-      e.preventDefault();
-      playSound(settings.faucetSound);
-    });
-    const soundRow = selectRow("faucetSound", "Alert sound", "Played with faucet alerts, in one Bitvest tab.", SOUNDS);
-    soundRow.querySelector(".bvplus-setting-text")?.append(test);
-    const showTest = () => (test.hidden = settings.faucetSound === "none");
-    showTest();
-    onChange("faucetSound", showTest);
+    const sound = soundRow("faucetSound", "Alert sound", "Played with faucet alerts, in one Bitvest tab.");
     return nest(
       "faucetAlerts",
       switchRow("faucetAlerts", "Faucet alerts", "Know when your faucet can be claimed."),
@@ -125,7 +116,7 @@
         () => switchRow("faucetReadyAlert", "Faucet ready alert", "A desktop alert when your faucet can be claimed."),
         () => switchRow("faucetFullAlert", "Faucet full-size alert", "A desktop alert when your faucet is back to 100% size."),
         () => switchRow("faucetTabGlow", "Highlight Rewards tab", "Make the Rewards tab icon glow while your faucet can be claimed."),
-        soundRow,
+        sound,
         () =>
           switchRow(
             "faucetSkipTokens",

@@ -46,15 +46,18 @@
     return a;
   }
 
-  // Top of the panel: these features are early, where to report bugs, and that
-  // this isn't Bitvest's own.
-  function betaNotice() {
+  // Top of the panel: where to report bugs, that this isn't Bitvest's own, and
+  // how to support it.
+  function notice() {
+    const tip = el("button", { type: "button", className: "bvplus-link-button", textContent: "tip the author" });
+    tip.addEventListener("click", () => BVPlus.openTip());
+    const patreon = el("a", { href: PATREON_URL, target: "_blank", rel: "noopener noreferrer", textContent: "join the Patreon" });
     return el(
       "div",
-      { className: "bvplus-beta" },
-      el("b", { textContent: "Beta: " }),
-      "All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.",
-      el("p", { className: "bvplus-disclaimer", textContent: "Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest." })
+      { className: "bvplus-notice" },
+      "If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.",
+      el("p", { className: "bvplus-disclaimer", textContent: "Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest." }),
+      el("p", { className: "bvplus-support" }, "Bitvest Plus is free. If it's useful to you, you can ", tip, " or ", patreon, ".")
     );
   }
 
@@ -161,7 +164,7 @@
           ...corner.map((build) => build())
         )
       ),
-      betaNotice(),
+      notice(),
       ...top.map((build) => build()),
       ...CATEGORIES.map(category)
     );

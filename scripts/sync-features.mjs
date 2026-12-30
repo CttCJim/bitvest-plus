@@ -29,7 +29,7 @@ const panel = new Map(); // label -> file
 for (const f of readdirSync(join(root, "src"))) {
   if (!f.endsWith(".js")) continue;
   const src = read(`src/${f}`);
-  for (const m of src.matchAll(/\b(?:switchRow|selectRow)\(\s*(?:"[^"]*"|[\w.]+)\s*,\s*"([^"]+)"/g)) {
+  for (const m of src.matchAll(/\b(?:switchRow|selectRow|soundRow)\(\s*(?:"[^"]*"|[\w.]+)\s*,\s*"([^"]+)"/g)) {
     panel.set(m[1], f);
   }
   // numberRow(key, "Label" or () => `Label (${unit})`, ...): the part before the unit.

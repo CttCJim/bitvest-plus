@@ -75,8 +75,8 @@ h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -0.02em; }
 .mock-icons { display: flex; gap: 6px; }
 .mock-icons svg { width: 15px; height: 15px; fill: currentColor; opacity: 0.85; }
 .mock-icons { align-items: center; gap: 9px; }
-.mock-beta { margin: 10px 16px 0; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(230, 160, 30, 0.6); background: #fff4d1; color: #5a3f00; font-size: 11px; line-height: 1.45; }
-.mock-beta u { color: #2f4a9a; }
+.mock-notice { margin: 10px 16px 0; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(230, 160, 30, 0.6); background: #fff4d1; color: #5a3f00; font-size: 11px; line-height: 1.45; }
+.mock-notice u { color: #2f4a9a; }
 .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 820px; margin: 40px auto 0; }
 .notes > div { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border-radius: var(--radius); border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); }
 .notes b { color: var(--gold); }

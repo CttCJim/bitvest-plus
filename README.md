@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/manifest-json/v/CttCJim/bitvest-plus?style=flat-square&label=beta&color=ffc425" alt="Current version">
+  <img src="https://img.shields.io/github/manifest-json/v/CttCJim/bitvest-plus?style=flat-square&label=version&color=ffc425" alt="Current version">
   <img src="https://img.shields.io/badge/Chrome%20%C2%B7%20Edge-supported-5476d6?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome and Edge supported">
   <img src="https://img.shields.io/badge/Firefox%20140%2B-supported-5476d6?style=flat-square&logo=firefoxbrowser&logoColor=white" alt="Firefox 140+ supported">
   <img src="https://img.shields.io/badge/Manifest-V3-3a5ea6?style=flat-square" alt="Manifest V3">
@@ -104,7 +104,7 @@ feature stays out of the way instead of erroring.
   quests need more betting time than that, the first warning comes sooner, going
   by Quest assist's estimate, which assumes Bitvest's speed is on Instant.
 - **Alarm sound**: a sound with each chain alarm (Bell by default), played in
-  one Bitvest tab, with a Play it button to hear it.
+  one Bitvest tab, with a play button to hear it.
 - **Highlight quests to do**: the Rewards tab's drop icon glows gold while you
   have quests left to finish, or a new set ready to start. It has its own
   switch, on by default, apart from the faucet's green glow: when both apply,
@@ -120,8 +120,8 @@ feature stays out of the way instead of erroring.
 - **Highlight Rewards tab**: (on, under Faucet alerts) the Rewards tab's drop
   icon glows green while your faucet can be claimed.
 - **Alert sound**: (under Faucet alerts) No sound, Chime, Bell or Coin, played
-  with faucet alerts in one Bitvest tab. **Play it** previews it. Browsers only
-  let a page play sound after you've clicked on it once.
+  with faucet alerts in one Bitvest tab. The play button previews it. Browsers
+  only let a page play sound after you've clicked on it once.
 - **Not while over 200 TOK**: (on, under Faucet alerts) Bitvest won't let you
   claim the faucet with more than 200 TOK, so there are no faucet alerts or glow
   until you're back to 200 or less.
@@ -200,8 +200,8 @@ feature stays out of the way instead of erroring.
   name: regular, rainbow and coin rains (off by default). Long lists get cut
   short in chat, so the alert says you may still have won.
 - **Tip alert sound**: a sound for tips and rains (Coin by default), played in
-  one Bitvest tab, even while Bitvest is in focus, with a Play it button.
-  Browsers only let a page play sound after you've clicked on it once.
+  one Bitvest tab, even while Bitvest is in focus, with a play button. Browsers
+  only let a page play sound after you've clicked on it once.
 - **Friend online alerts**: a desktop alert when a friend you're watching comes
   online. Pick friends with the eye beside their PM icon in Friends, or with
   Watch / Unwatch in the chat right-click menu.

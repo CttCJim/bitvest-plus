@@ -18,8 +18,7 @@
 (() => {
   "use strict";
 
-  const { ext, settings, define, onChange, el, switchRow, selectRow, nest, addRow, onStart, notify, playSound, playOnce, SOUNDS } =
-    BVPlus;
+  const { ext, settings, define, onChange, el, switchRow, selectRow, nest, addRow, onStart, notify, playOnce, soundRow } = BVPlus;
 
   const KEY = "chainAlarm";
   const LAST_MARKS = [30, 10]; // minutes: warn again at these
@@ -180,16 +179,7 @@
   });
 
   addRow("quests", () => {
-    const test = el("button", { type: "button", className: "bvplus-link-button", textContent: "Play it" });
-    test.addEventListener("click", (e) => {
-      e.preventDefault();
-      playSound(settings.chainAlarmSound);
-    });
-    const soundRow = selectRow("chainAlarmSound", "Alarm sound", "Played with chain alarms, in one Bitvest tab.", SOUNDS);
-    soundRow.querySelector(".bvplus-setting-text")?.append(test);
-    const showTest = () => (test.hidden = settings.chainAlarmSound === "none");
-    showTest();
-    onChange("chainAlarmSound", showTest);
+    const sound = soundRow("chainAlarmSound", "Alarm sound", "Played with chain alarms, in one Bitvest tab.");
     return nest(
       KEY,
       switchRow(
@@ -211,7 +201,7 @@
             short: "Allows for the betting still to do.",
             full: "If the quests you have left need more betting time than that, warn sooner: by Quest assist's estimate, plus half as much again and 15 minutes.",
           }),
-        soundRow,
+        sound,
       ]
     );
   }, 30);

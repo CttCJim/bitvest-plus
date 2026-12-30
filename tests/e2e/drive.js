@@ -427,9 +427,20 @@ function finish(print = true) {
   await P("mock.setFaucet('<b>Now!</b>')");
   await sleep(400);
   check("alert sound claimed once for the alert", (await seenKeys()).filter((k) => k.startsWith("once:faucet:ready:")).length === 1, (await seenKeys()).join());
-  check("Play it button shown with a sound picked", !(await P(`[...${group("Faucet alerts")}.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`)));
+  check("Play button shown with a sound picked", !(await P(`${group("Faucet alerts")}.querySelector('.bvplus-play').hidden`)));
   await setSelect("Alert sound", "none");
-  check("Play it button hidden with No sound", await P(`[...${group("Faucet alerts")}.querySelectorAll('.bvplus-link-button')].find(b=>b.textContent==='Play it').hidden`));
+  check("Play button hidden with No sound", await P(`${group("Faucet alerts")}.querySelector('.bvplus-play').hidden`));
+
+  // Bitvest centres text and puts a margin round its buttons and boxes.
+  const crooked = await P(`(() => {
+    const st = document.createElement("style");
+    st.textContent = "body, .section, .section .content { text-align: center } .side-input { margin: 10px }";
+    document.head.append(st);
+    const bad = [...document.querySelectorAll(".section.bvplus .bvplus-setting")].filter((r) => getComputedStyle(r.querySelector(".bvplus-setting-text")).textAlign !== "left" || [...r.querySelectorAll(".side-input")].some((e) => parseFloat(getComputedStyle(e).marginLeft) > 0 || parseFloat(getComputedStyle(e).marginRight) > 0));
+    st.remove();
+    return bad.map((r) => r.querySelector(".bvplus-setting-label").textContent).join();
+  })()`);
+  check("every row's text and buttons keep to the left edge, whatever Bitvest does", crooked === "", crooked);
 
   // Over 200 TOK: Bitvest won't let you claim, so stay quiet.
   await P("mock.setFaucet('59 Seconds'); mock.setTokens('758,935.49')");
@@ -471,11 +482,12 @@ function finish(print = true) {
   await forget();
   await clearNotes();
 
-  // --- Beta notice and bug report
-  check("beta notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-beta')"));
-  check("beta notice wording", (await P("document.querySelector('.bvplus-beta').textContent")) === "Beta: All features are new and performance is not guaranteed. Everything should be working. If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.", await P("document.querySelector('.bvplus-beta').textContent"));
-  check("unofficial notice ends the Beta box, and is there only once", await P("(() => { const all = document.querySelectorAll('.section.bvplus .bvplus-disclaimer'); const d = document.querySelector('.bvplus-beta').lastElementChild; return all.length === 1 && d === all[0] && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
-  check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && !document.querySelector('.bvplus-beta button') })()"));
+  // --- Notice and bug report
+  check("the notice heads the panel", await P("document.querySelector('.section.bvplus > .title').nextElementSibling.classList.contains('bvplus-notice')"));
+  check("notice wording", (await P("document.querySelector('.bvplus-notice').textContent")) === "If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.Bitvest Plus is free. If it's useful to you, you can tip the author or join the Patreon.", await P("document.querySelector('.bvplus-notice').textContent"));
+  check("…its Patreon link opens in a new tab", await P("(() => { const a = document.querySelector('.bvplus-support a'); return a.href === 'https://www.patreon.com/CttCJim' && a.target === '_blank' && a.rel.includes('noopener') })()"));
+  check("unofficial notice comes before the support line, and is there only once", await P("(() => { const all = document.querySelectorAll('.section.bvplus .bvplus-disclaimer'); const d = document.querySelector('.bvplus-support').previousElementSibling; return all.length === 1 && d === all[0] && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
+  check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && document.querySelectorAll('.bvplus-notice button').length === 1 })()"));
   // The title bar at Bitvest's own sizes: [panel width, title font, title height].
   // 340 is a normal window, 490 a wide one, 591 the mobile layout, 325 with a scrollbar.
   const titleBar = (w, font, h) => P(`(() => {
@@ -865,6 +877,10 @@ function finish(print = true) {
   await P("document.body.classList.remove('logged-in'); document.querySelector('.bvplus-tip').click()");
   await sleep(200);
   check("logged out: asks you to log in, sends nothing", /Log in to Bitvest/.test(await P("document.querySelector('.bvplus-modal-box')?.textContent || ''")) && (await P("chatCommands.length")) === 11, await P("chatCommands.join(' | ')"));
+  await P("document.querySelector('.bvplus-modal-ok').click(); document.body.classList.add('logged-in')");
+  await P("document.body.classList.remove('logged-in'); document.querySelector('.bvplus-support button').click()");
+  await sleep(200);
+  check("the notice's tip link does the same as the button", /Log in to Bitvest to send a tip/.test(await P("document.querySelector('.bvplus-modal-box')?.textContent || ''")));
   await P("document.querySelector('.bvplus-modal-ok').click(); document.body.classList.add('logged-in')");
   check("title-bar buttons have hover text, shown below them", JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")) === JSON.stringify([["Report a bug (starts a PM to DarkneSS in chat; you write it and send it)", "bottom"], ["Bitvest Plus on GitHub", "bottom"], ["Support CttCJim on Patreon", "bottom"], ["Tip the author (opens Bitvest's tip form for DarkneSS)", "bottom"]]), JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")));
   check("Tip button always shown, with no switch for it", !(await P("document.querySelector('.bvplus-tip').hidden")) && !(await P("[...document.querySelectorAll('.bvplus-setting-label')].some(l => l.textContent === 'Tip button')")));

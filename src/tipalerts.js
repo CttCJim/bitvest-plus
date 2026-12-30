@@ -19,8 +19,7 @@
 (() => {
   "use strict";
 
-  const { settings, define, el, switchRow, selectRow, nest, addRow, onStart, onChange, notify, playSound, playOnce, SOUNDS } =
-    BVPlus;
+  const { settings, define, switchRow, nest, addRow, onStart, notify, playOnce, soundRow } = BVPlus;
 
   const KEY = "tipAlerts";
   define(KEY, false);
@@ -135,16 +134,7 @@
   });
 
   addRow("chat", () => {
-    const test = el("button", { type: "button", className: "bvplus-link-button", textContent: "Play it" });
-    test.addEventListener("click", (e) => {
-      e.preventDefault();
-      playSound(settings.tipAlertSound);
-    });
-    const soundRow = selectRow("tipAlertSound", "Tip alert sound", { short: "Plays even while you're looking at Bitvest.", full: "Played for each tip or rain picked above, in one Bitvest tab, even while Bitvest is in focus. Browsers only let a page play sound after you've clicked on it once." }, SOUNDS);
-    soundRow.querySelector(".bvplus-setting-text")?.append(test);
-    const showTest = () => (test.hidden = settings.tipAlertSound === "none");
-    showTest();
-    onChange("tipAlertSound", showTest);
+    const sound = soundRow("tipAlertSound", "Tip alert sound", { short: "Plays even while you're looking at Bitvest.", full: "Played for each tip or rain picked above, in one Bitvest tab, even while Bitvest is in focus. Browsers only let a page play sound after you've clicked on it once." });
     return nest(KEY, switchRow(KEY, "Tip & rain alerts", "Know when someone tips you or it rains on you."), [
       () => switchRow("tipAlertTips", "Tips to you", "A desktop alert when someone tips you."),
       () =>
@@ -159,7 +149,7 @@
           "Every rain in chat",
           { short: "RainBot rains that don't show your name, too.", full: "Also alert for RainBot rains that don't show your name. Long lists get cut short in chat, so you may still have won." }
         ),
-      soundRow,
+      sound,
     ]);
   }, 20);
 })();

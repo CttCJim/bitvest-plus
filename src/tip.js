@@ -125,6 +125,8 @@
     command(`/pm ${TIP_TO} ${cleanMessage(tip.message) || defaultMessage(amount)}`);
   });
 
+  B.openTip = openTip; // the notice in panel.js links to it too
+
   corner.push(() => {
     const button = el("button", {
       type: "button",

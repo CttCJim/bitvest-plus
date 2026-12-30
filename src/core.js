@@ -355,6 +355,19 @@
     return row;
   }
 
+  // A dropdown of the alert sounds, with a play button beside it.
+  function soundRow(key, label, hintText) {
+    const row = selectRow(key, label, hintText, SOUNDS);
+    const play = hint(el("button", { type: "button", className: "side-input blue bvplus-play" }), "Play it");
+    play.setAttribute("aria-label", `Play the ${label.toLowerCase()}`);
+    play.addEventListener("click", () => playSound(settings[key]));
+    const show = () => (play.hidden = settings[key] === "none");
+    show();
+    onChange(key, show);
+    row.append(play);
+    return row;
+  }
+
   // ------------------------------------------------------------------ alerts
 
   define("alertWhenFocused", false);
@@ -555,6 +568,7 @@
     hint,
     switchRow,
     selectRow,
+    soundRow,
     actionRow,
     numberRow,
     nest,
