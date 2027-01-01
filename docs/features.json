@@ -83,19 +83,37 @@
   "_cards": "Feature cards on the website. Every utility above must be named in some card's covers.",
   "cards": [
     {
+      "id": "quest-auto-start",
       "title": "Quest Auto-Start",
+      "steps": [
+        "Turn on Quest Auto-Start in the Plus tab, under Quests & faucet.",
+        "Keep a Bitvest tab open. It waits for Bitvest's own quest timer.",
+        "When a new set is ready, it presses Start for you."
+      ],
       "covers": ["Quest Auto-Start"],
       "icon": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.3 3.3-1.4 1.4-3.9-3.9V6h2z",
       "text": "Starts your daily quests the moment they're available. It reads the timer Bitvest already shows and clicks only the site's own Start button. It sends no requests of its own."
     },
     {
+      "id": "quest-assist",
       "title": "Quest assist",
+      "steps": [
+        "Open Rewards and press Assist next to a quest, or Run all assists.",
+        "Check the setup, the likely cost and the time, then press Start.",
+        "It stops when the quest is done and shows how it went. Press Abort to stop it sooner."
+      ],
       "covers": ["Quest assist", "Custom rows"],
       "icon": "M9 11.2 6.8 9 5.4 10.4 9 14l9-9-1.4-1.4zM19 19H5V5h10V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8h-2z",
       "text": "Finish daily quests the low-risk way. An Assist button sets up Bitvest's Auto-Bet (in tokens unless you pick BTC or the quest needs it) for Dice, Slots, Plinko, Bit Spin, Keno, Roulette, Mines or Blackjack, starts it, and stops it the moment the quest is done. It asks again before betting real BTC. Run all does them one after another, a running total shows your profit or loss, and the Quest guide recommends how to finish any quest you type in, even a friend's."
     },
     {
+      "id": "quest-ledger",
       "title": "Quest ledger",
+      "steps": [
+        "Under your quests in Rewards, see what's left to do and what your chain is worth.",
+        "Press Quest ledger for your totals.",
+        "Open any day to see its quests, or switch between 7 days, 30 days and everything."
+      ],
       "covers": [
         "Quest ledger"
       ],
@@ -103,19 +121,37 @@
       "text": "Know what your quests really earn. It keeps a record of rewards, assist costs and your chain, and shows how much betting is left today, what it will likely cost and what your chain is worth."
     },
     {
+      "id": "quest-chain-alarm",
       "title": "Quest chain alarm",
+      "steps": [
+        "Turn it on and choose how early you want the first warning.",
+        "If your chain is at risk, you get an alert and a sound, and the Rewards tab glows red.",
+        "Finish or start your quests in time and your bonus is safe."
+      ],
       "covers": ["Quest chain alarm", "Warn when under", "Earlier for long quests", "Alarm sound", "Highlight quests to do"],
       "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
       "text": "Never lose your quest chain bonus by accident. A loud alert, even while Bitvest is in focus, when quests are left unfinished or the next set isn't started in time, with reminders at 30 and 10 minutes. The Rewards tab icon also glows gold while you have quests to do."
     },
     {
+      "id": "session-tracker",
       "title": "Session tracker",
+      "steps": [
+        "Turn on Session tracker under Bets & money and press Start.",
+        "Play as usual. Click a coin to see it per game.",
+        "Press Pop out to keep it in view, or Window for its own browser window."
+      ],
       "covers": ["Session tracker"],
       "icon": "M3 3h2v16h16v2H3zm4 12 4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.3z",
       "text": "See how a session is going: wagered and profit or loss per coin and per game, TOK separately, and one total in the coin or currency you pick. It keeps counting across tabs and reloads, and pops out into a window you can move and resize."
     },
     {
+      "id": "session-limits",
       "title": "Session limits",
+      "steps": [
+        "Turn on Session limits and type how much you're willing to lose, or for how long you want to play.",
+        "Start the Session tracker and play.",
+        "At your limit you get an alert, and the Auto-Bet stops if you left that on."
+      ],
       "covers": [
         "Session limits",
         "Tokens lost",
@@ -127,7 +163,13 @@
       "text": "Set a loss or time limit for a whole session, over every game. When you reach it you get an alert, and it can stop the Auto-Bet for you."
     },
     {
+      "id": "row-builder",
       "title": "Row builder",
+      "steps": [
+        "Press Build a row under Bets & money.",
+        "Pick the game and what you're after.",
+        "Check the odds, then put the row in Bitvest's purple row. You can put your old one back."
+      ],
       "covers": [
         "Row builder"
       ],
@@ -135,7 +177,13 @@
       "text": "Say what you want, such as 50x as often as possible, and get a purple row for Slots, Plinko or Bit Spin with its odds and payback. It never bets, and no row beats the house edge."
     },
     {
+      "id": "recap-card",
       "title": "Recap card",
+      "steps": [
+        "Press Make a card under Bets & money.",
+        "Pick your session, or your quests over the last 7 or 30 days.",
+        "Save the picture or copy it, with or without your username."
+      ],
       "covers": [
         "Recap card"
       ],
@@ -143,43 +191,83 @@
       "text": "Turn your session or your week of quests into a picture to save, copy and share. Your username stays off unless you add it."
     },
     {
+      "id": "tip-rain-alerts",
       "title": "Tip & rain alerts",
+      "steps": [
+        "Turn on Tip & rain alerts under Friends & chat.",
+        "Choose what to hear about: tips, your share of a rain, or every rain.",
+        "Pick a sound, or leave it silent."
+      ],
       "covers": ["Tip & rain alerts", "Tips to you", "Rain to you", "Every rain in chat", "Tip alert sound"],
       "icon": "M12 2a7 7 0 0 0-7 7c0 .3 0 .7.1 1A4 4 0 0 0 6 18h12a4 4 0 0 0 .9-8c.1-.3.1-.7.1-1a7 7 0 0 0-7-7zM8 20l-1 2h2l1-2zm4 0-1 2h2l1-2zm4 0-1 2h2l1-2z",
       "text": "Know the moment someone tips you or rains on you, with an optional sound. It reads the tip and RainBot messages Bitvest already shows, and can tell you about every rain in chat too."
     },
     {
+      "id": "values-on-hover",
       "title": "Values on hover",
+      "steps": [
+        "Turn on Values on hover and choose your currency.",
+        "Point at any coin amount on Bitvest to see what it's worth."
+      ],
       "covers": ["Values on hover"],
       "icon": "M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
       "text": "Point at a coin amount to see it in your own currency: your wallet and stats, rains, tips and shared bets in chat, the bet feed, and Bitvest's profile and bet popups. TOK shows what it would be worth converted."
     },
     {
+      "id": "convert-comparison",
       "title": "Convert Comparison",
+      "steps": [
+        "Turn on Convert Comparison, then open Bitvest's Account tab.",
+        "The best convert glows green and the worst has a red outline.",
+        "Press Compare converts to see all five, and drag the slider to try other amounts."
+      ],
       "covers": ["Convert Comparison", "Highlight best convert", "Compare button on Account tab", "Price source", "Currency"],
       "icon": "M7 7h11l-3-3 1.4-1.4L21.8 8l-5.4 5.4L15 12l3-3H7zm10 10H6l3 3-1.4 1.4L2.2 16l5.4-5.4L9 12l-3 3h11z",
       "text": "See which token convert is worth the most in your own currency. The best one glows green and the worst gets a red outline. A compare popup with its own slider shows all five at any amount."
     },
     {
+      "id": "faucet-alerts",
       "title": "Faucet alerts",
+      "steps": [
+        "Turn on Faucet alerts under Quests & faucet.",
+        "When your faucet is ready you get an alert, and the Rewards tab glows green until you claim."
+      ],
       "covers": ["Faucet alerts", "Faucet ready alert", "Faucet full-size alert", "Highlight Rewards tab", "Alert sound", "Not while over 200 TOK"],
       "icon": "M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z",
       "text": "Know the moment your faucet can be claimed, and when it's back to full size, with an optional sound. The Rewards tab icon glows while it's ready, and it stays quiet while you hold more than the 200 TOK Bitvest lets you claim with."
     },
     {
+      "id": "friend-online-alerts",
       "title": "Friend online alerts",
+      "steps": [
+        "Turn on Friend online alerts.",
+        "Click the eye next to a friend, or right-click their name in chat.",
+        "You get an alert when they log in."
+      ],
       "covers": ["Friend online alerts", "Eye icons in Friends list", "Right-click menu item"],
       "icon": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z",
       "text": "A desktop alert when a friend you're watching logs in. Pick friends with the eye in your Friends list, or right-click a name in chat."
     },
     {
+      "id": "chat-watch",
       "title": "Chat watch",
+      "steps": [
+        "Turn on Chat watch and press Edit watch list.",
+        "Add the players you don't want to miss.",
+        "You get an alert when one of them talks in a public room."
+      ],
       "covers": ["Chat watch"],
       "icon": "M4 4h16v12H7l-3 3zm4 5v2h8V9z",
       "text": "Get pinged when someone on your watch list talks in a public room. Edit the list in a Bitvest-style popup."
     },
     {
+      "id": "player-notes",
       "title": "Player notes",
+      "steps": [
+        "Right-click a name in chat and choose Note.",
+        "Write a note, pick a colour and save.",
+        "Point at the name to read your note. Nobody else sees it."
+      ],
       "covers": [
         "Player notes"
       ],
@@ -187,7 +275,13 @@
       "text": "Remember who's who. Give anyone in chat a private note and a name in any colour, with a right-click. Only you see them."
     },
     {
+      "id": "word-alerts",
       "title": "Word alerts",
+      "steps": [
+        "Turn on Word alerts and press Edit words.",
+        "Add the words you want to hear about.",
+        "You get an alert when chat says one, or your username."
+      ],
       "covers": [
         "Word alerts",
         "Your username"
@@ -196,25 +290,46 @@
       "text": "Get pinged when chat says a word you picked, such as trivia, or your username."
     },
     {
+      "id": "chat-timestamps",
       "title": "Chat timestamps",
+      "steps": [
+        "In Bitvest's own settings, set Chat Times to Always.",
+        "In the Plus tab, pick HH:MM:SS or HH:MM next to Chat timestamps."
+      ],
       "covers": ["Chat timestamps"],
       "icon": "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.3 3.3-1.4 1.4-3.9-3.9V6h2z",
       "text": "Put the hour in Bitvest's chat times: HH:MM:SS or HH:MM instead of only minutes and seconds."
     },
     {
+      "id": "pm-alerts",
       "title": "PM alerts & flashing",
+      "steps": [
+        "Open the options under PM notifications and turn on the ones you want.",
+        "When a PM arrives while you're elsewhere, you get an alert and the tab flashes.",
+        "Go back to Bitvest and the flashing stops."
+      ],
       "covers": ["PM notifications", "PM alerts", "Flash tab on new PMs", "Flash taskbar on new PMs", "PM count on toolbar button"],
       "icon": "M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 0 0-4 0v.8A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
       "text": "Desktop alerts for PMs while you're in another tab. The tab title and favicon flash, the taskbar button blinks, and the toolbar button shows your unread count."
     },
     {
+      "id": "bet-feed-tab",
       "title": "Remembers your bet feed",
+      "steps": [
+        "It's on from the start. Just pick a tab in the bet feed.",
+        "Next time Bitvest loads, the feed opens on that tab."
+      ],
       "covers": ["Remember bet feed tab"],
       "icon": "M3 5h18v3H3zm0 5.5h18v3H3zM3 16h11v3H3z",
       "text": "The bet feed in the footer opens on whichever tab you picked last, whether that's All Bets, My Bets or High Rollers, instead of resetting every time you load Bitvest."
     },
     {
+      "id": "toolbar-dashboard",
       "title": "Toolbar dashboard",
+      "steps": [
+        "Pin Bitvest Plus to your browser's toolbar.",
+        "Click it from any tab to see your quests, faucet, PMs and session."
+      ],
       "covers": [
         "Toolbar dashboard"
       ],
@@ -222,7 +337,13 @@
       "text": "Click the Bitvest Plus button in your browser for a quick look at your quests, faucet, unread PMs and session, without finding the tab."
     },
     {
+      "id": "every-switch",
       "title": "A switch for everything",
+      "steps": [
+        "Open the Plus tab in Bitvest's side menu.",
+        "Open a group and switch on what you like.",
+        "Look for Options under a feature to fine-tune it."
+      ],
       "covers": [],
       "icon": "M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7zm10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
       "text": "Each feature, and each change it makes to Bitvest's pages, can be turned off on its own. If a Bitvest update moves something, that one feature steps aside quietly."

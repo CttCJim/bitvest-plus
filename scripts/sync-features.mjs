@@ -9,9 +9,10 @@
 // - a row in the Plus panel (the label of a switchRow, selectRow, numberRow or
 //   actionRow call in src/) isn't named in features.json, or a name there matches no row,
 // - a utility isn't covered by any website card,
+// - a card has no steps, or no demo in docs/demos (see scripts/demos/record.mjs),
 // - the categories differ from the panel's (CATEGORIES in src/core.js),
 // - with --check, README.md or docs/index.html differ from what it would write.
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,6 +64,17 @@ for (const name of covered) {
   if (!listed.has(name)) problems.push(`Card covers "${name}", which isn't a feature in docs/features.json.`);
 }
 
+// Each card opens a popup with a short video and the steps to do it yourself.
+const ids = data.cards.map((c) => c.id);
+for (const c of data.cards) {
+  if (!/^[a-z0-9-]+$/.test(c.id || "") || ids.filter((i) => i === c.id).length > 1) problems.push(`Card "${c.title}" needs an id of its own (small letters and dashes) in docs/features.json.`);
+  else if (!["webm", "jpg"].every((e) => existsSync(join(root, `docs/demos/${c.id}.${e}`)))) problems.push(`Card "${c.title}" has no demo. Add a scene to scripts/demos/scenes.mjs and run: node scripts/demos/record.mjs ${c.id}`);
+  if (!c.steps?.length) problems.push(`Card "${c.title}" has no steps in docs/features.json.`);
+}
+for (const f of existsSync(join(root, "docs/demos")) ? readdirSync(join(root, "docs/demos")) : []) {
+  if (!ids.includes(f.replace(/\.\w+$/, ""))) problems.push(`docs/demos/${f} belongs to no card.`);
+}
+
 // ------------------------------------------------------------ README
 function wrap(text, width = 80, indent = "  ") {
   const lines = [];
@@ -103,6 +115,10 @@ const cards = data.cards
         </div>
         <h3>${esc(c.title)}</h3>
         <p>${esc(c.text)}</p>
+        <ol class="how" hidden>
+${c.steps.map((s) => `          <li>${esc(s)}</li>`).join("\n")}
+        </ol>
+        <a class="see" href="demos/${c.id}.webm" data-demo="${c.id}" aria-label="See it work: ${esc(c.title)}">See it work</a>
       </article>`
   )
   .join("\n\n");

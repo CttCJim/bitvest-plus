@@ -16,6 +16,13 @@ does (any `switchRow` / `selectRow` in `src/`), in the same change:
 2. Run `node scripts/sync-features.mjs` to regenerate the README and site cards.
 3. Run `node scripts/sync-features.mjs --check`. It must pass.
 
+Each website card opens a popup with a short video and steps: its `id` and
+`steps` in `features.json`, and `docs/demos/<id>.webm` and `.jpg`. The videos are
+recorded, not edited: when a change alters what a demo shows, or adds a card,
+update its scene in `scripts/demos/scenes.mjs`, run
+`node scripts/demos/record.mjs <id>` (no id: all of them) and look at the result.
+Only made-up names and numbers go in them.
+
 On every push to `main`, `.github/workflows/site.yml` regenerates both lists,
 commits any change, and deploys `docs/` to GitHub Pages. It fails if a panel row
 isn't in `features.json`, so a missed entry shows up as a failed run.

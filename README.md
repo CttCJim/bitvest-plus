@@ -292,7 +292,9 @@ docs/                GitHub Pages site (index.html, style.css, banner.svg)
 docs/privacy.html    Privacy page
 docs/firefox/        The signed Firefox version and updates.json, which Firefox reads to update it
 docs/features.json   The feature list; the README list and site cards are generated from it
+docs/demos/          The site's feature videos, and the still shown before each plays
 scripts/sync-features.mjs  Regenerates both, and checks every panel row is listed
+scripts/demos/       Records those videos: the real extension on the tests' stand-in page
 scripts/firefox.mjs  Builds the Firefox package, and publishes the signed one
 .github/workflows/   Runs the sync on push to main and deploys the site
 ```
