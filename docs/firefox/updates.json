@@ -3,9 +3,9 @@
     "bitvest-plus@cttcjim": {
       "updates": [
         {
-          "version": "1.0.2",
-          "update_link": "https://cttcjim.github.io/bitvest-plus/firefox/bitvest-plus-1.0.2.xpi",
-          "update_hash": "sha256:8f5dec87611ab61e92eb1eac20f377bab68ebd17169feef00ea15c5a9b23adda",
+          "version": "1.0.3",
+          "update_link": "https://cttcjim.github.io/bitvest-plus/firefox/bitvest-plus-1.0.3.xpi",
+          "update_hash": "sha256:13db257865da5ccb719e67e16c78644867b00fc68243602286ff5bd4d8e1bf97",
           "applications": {
             "gecko": {
               "strict_min_version": "140.0"
