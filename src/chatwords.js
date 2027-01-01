@@ -55,7 +55,9 @@
       e.preventDefault();
       add();
     });
+    const count = el("span", { className: "bvplus-card-sum" });
     const render = () => {
+      count.textContent = B.howMany(settings.chatWords.length, "word");
       list.replaceChildren(
         ...settings.chatWords.map((word) => {
           const remove = hint(el("button", { type: "button", className: "bvplus-name-remove" }), `Remove "${word}"`);
@@ -73,9 +75,8 @@
       body: el(
         "div",
         { className: "bvplus-watch-body" },
-        el("p", { className: "bvplus-watch-intro", textContent: "You'll get a desktop alert when a public chat message has one of these. Whole words only, in capitals or not." }),
-        list,
-        el("div", { className: "bvplus-name-row" }, input, addBtn)
+        el("p", { textContent: "You'll get a desktop alert when a public chat message has one of these. Whole words only, in capitals or not." }),
+        B.card({ name: "Listening for", sum: count }, list, el("div", { className: "bvplus-name-row" }, input, addBtn))
       ),
       okLabel: "Done",
       onClose: unsubscribe,

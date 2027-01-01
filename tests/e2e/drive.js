@@ -24,7 +24,7 @@ function finish(print = true) {
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
-    // Accept confirm() dialogs (e.g. the session tracker's Reset).
+    // Accept the browser's own dialogs.
     if (d.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true }, d.sessionId);
   };
   const send = (method, params = {}, sessionId) =>
@@ -487,7 +487,7 @@ function finish(print = true) {
   check("notice wording", (await P("document.querySelector('.bvplus-notice').textContent")) === "If you encounter a bug, use the report button above to let the dev know. Bitvest Plus is presented as-is and its developer takes no responsibility for losses incurred.Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.Bitvest Plus is free. If it's useful to you, you can tip the author or join the Patreon.", await P("document.querySelector('.bvplus-notice').textContent"));
   check("…its Patreon link opens in a new tab", await P("(() => { const a = document.querySelector('.bvplus-support a'); return a.href === 'https://www.patreon.com/CttCJim' && a.target === '_blank' && a.rel.includes('noopener') })()"));
   check("unofficial notice comes before the support line, and is there only once", await P("(() => { const all = document.querySelectorAll('.section.bvplus .bvplus-disclaimer'); const d = document.querySelector('.bvplus-support').previousElementSibling; return all.length === 1 && d === all[0] && d.textContent === \"Bitvest Plus is an unofficial, fan-made extension. It isn't made by, endorsed by or affiliated with Bitvest.\" })()"));
-  check("Report a bug is a bug icon in the title bar, left of GitHub", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.classList.contains('bvplus-github') && !!b.querySelector('svg') && document.querySelectorAll('.bvplus-notice button').length === 1 })()"));
+  check("Report a bug is a bug icon in the title bar, first in the row, then the website", await P("(() => { const b = document.querySelector('.bvplus-corner > .bvplus-bug-report'); return !!b && b.nextElementSibling.matches('.bvplus-home[href=\"https://cttcjim.github.io/bitvest-plus/\"][target=_blank]') && !!b.querySelector('svg') && document.querySelectorAll('.bvplus-notice button').length === 1 })()"));
   // The title bar at Bitvest's own sizes: [panel width, title font, title height].
   // 340 is a normal window, 490 a wide one, 591 the mobile layout, 325 with a scrollbar.
   const titleBar = (w, font, h) => P(`(() => {
@@ -503,7 +503,7 @@ function finish(print = true) {
       whole: text.scrollWidth <= text.clientWidth + 1 && name.left >= bar.left,
       apart: name.right <= boxes[0].left && boxes.every((b, i) => !i || b.left >= boxes[i - 1].right),
       inside: boxes.at(-1).right <= bar.right,
-      clickable: icons.length === 4 && icons.every((i, n) => i.contains(document.elementFromPoint(boxes[n].x + boxes[n].width / 2, boxes[n].y + boxes[n].height / 2))),
+      clickable: icons.length === 5 && icons.every((i, n) => i.contains(document.elementFromPoint(boxes[n].x + boxes[n].width / 2, boxes[n].y + boxes[n].height / 2))),
       off: Math.abs((name.left + name.right) / 2 - (bar.left + bar.right) / 2),
     };
     was === null ? s.removeAttribute("style") : s.setAttribute("style", was);
@@ -512,7 +512,7 @@ function finish(print = true) {
   })()`);
   for (const [w, font, h] of [[325, 24, 40], [340, 24, 40], [355, 24, 40], [490, 24, 40], [591, 40, 80]]) {
     const b = await titleBar(w, font, h);
-    check(`title bar at ${w}px: title whole, clear of four clickable icons`, b.whole && b.apart && b.inside && b.clickable, JSON.stringify(b));
+    check(`title bar at ${w}px: title whole, clear of five clickable icons`, b.whole && b.apart && b.inside && b.clickable, JSON.stringify(b));
     if (w === 490) check("…and the title is centred where there's room", b.off < 1, String(b.off));
   }
   const sentBefore = await P("chatCommands.length");
@@ -882,7 +882,7 @@ function finish(print = true) {
   await sleep(200);
   check("the notice's tip link does the same as the button", /Log in to Bitvest to send a tip/.test(await P("document.querySelector('.bvplus-modal-box')?.textContent || ''")));
   await P("document.querySelector('.bvplus-modal-ok').click(); document.body.classList.add('logged-in')");
-  check("title-bar buttons have hover text, shown below them", JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")) === JSON.stringify([["Report a bug (starts a PM to DarkneSS in chat; you write it and send it)", "bottom"], ["Bitvest Plus on GitHub", "bottom"], ["Support CttCJim on Patreon", "bottom"], ["Tip the author (opens Bitvest's tip form for DarkneSS)", "bottom"]]), JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")));
+  check("title-bar buttons have hover text, shown below them", JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")) === JSON.stringify([["Report a bug (starts a PM to DarkneSS in chat; you write it and send it)", "bottom"], ["Bitvest Plus website", "bottom"], ["Bitvest Plus on GitHub", "bottom"], ["Support CttCJim on Patreon", "bottom"], ["Tip the author (opens Bitvest's tip form for DarkneSS)", "bottom"]]), JSON.stringify(await P("[...document.querySelectorAll('.bvplus-corner > *')].map(b => [hintOf(b), b.dataset.placement])")));
   check("Tip button always shown, with no switch for it", !(await P("document.querySelector('.bvplus-tip').hidden")) && !(await P("[...document.querySelectorAll('.bvplus-setting-label')].some(l => l.textContent === 'Tip button')")));
 
   // --- Convert Comparison
@@ -1028,6 +1028,8 @@ function finish(print = true) {
   await sleep(1500);
   check("started again: counts on from there", (await coinLine("btc")) === "BTC 2 bets 0.0003 wagered +0.000298", await coinLine("btc"));
   await sessBtn("Reset");
+  check("Reset asks first, in our own popup", /go back to zero/.test(await P("document.querySelector('.bvplus-modal-box')?.textContent || ''")));
+  await P("document.querySelector('.bvplus-modal-ok').click(), true");
   await sleep(400);
   check("Reset clears the totals and keeps running", (await coinLine("btc")) === null && (await sess(".bvplus-session-state")).startsWith("Running · 0:00:0"), (await coinLine("btc")) + " / " + (await sess(".bvplus-session-state")));
   // Pop-out window: opens, drags, closes.

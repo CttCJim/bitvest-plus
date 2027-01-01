@@ -225,10 +225,15 @@
     });
     const clear = el("button", { type: "button", className: "bvplus-link-button", textContent: "Clear the ledger" });
     clear.addEventListener("click", () => {
-      if (window.confirm("Clear the quest ledger? Its history can't be brought back.")) {
-        sent = "";
-        ext.runtime.sendMessage({ type: "ledger", op: "clear", user: user() }).catch(() => {});
-      }
+      B.askFirst({
+        title: "Clear the ledger?",
+        text: "Its history can't be brought back.",
+        okLabel: "Clear",
+        onOk: () => {
+          sent = "";
+          ext.runtime.sendMessage({ type: "ledger", op: "clear", user: user() }).catch(() => {});
+        },
+      });
     });
 
     const fact = (label, value, cls = "") => el("div", {}, el("span", { textContent: label }), el("b", { className: cls, textContent: value }));
@@ -249,17 +254,12 @@
           ? [...list].reverse().map((s) => {
               const done = doneOf(s).length;
               const n = earned(s) + assistTok(s);
-              return el(
-                "details",
-                {},
-                el(
-                  "summary",
-                  {},
-                  el("span", { textContent: new Date(s.start).toLocaleDateString([], { month: "short", day: "numeric" }) }),
-                  el("span", { textContent: `${done} of 5` }),
-                  el("span", { textContent: `+${s.chain}%` }),
-                  el("b", { className: kind(n), textContent: `${signed(n)} TOK` })
-                ),
+              return B.card(
+                {
+                  name: new Date(s.start).toLocaleDateString([], { month: "short", day: "numeric" }),
+                  sum: el("span", { className: "bvplus-card-sum" }, `${done} of 5 done · chain bonus +${s.chain}% · `, el("b", { className: kind(n), textContent: `${signed(n)} TOK` })),
+                  fold: true,
+                },
                 el(
                   "div",
                   { className: "bvplus-ledger-set" },
@@ -270,7 +270,7 @@
                 )
               );
             })
-          : [el("p", { textContent: "Nothing here yet. Your sets are written down from now on, as long as a Bitvest tab is open while you do them." })])
+          : [B.callout("Nothing here yet. Your sets are written down from now on, as long as a Bitvest tab is open while you do them.")])
       );
       clear.hidden = !mine().length;
       card.hidden = !list.length;
@@ -283,7 +283,7 @@
         "div",
         { className: "bvplus-ledger" },
         el("div", { className: "bvplus-ledger-top" }, pick, card),
-        sums,
+        B.card({ name: "Totals" }, sums),
         rows,
         el("p", { className: "bvplus-assist-note", textContent: "Only Quest assist's own bets are counted against your rewards, not bets you placed yourself. It's kept on this computer." }),
         clear

@@ -1871,7 +1871,7 @@
     new Promise((resolve) => {
       B.modal({
         title: "Quest assist: stopped",
-        body: el("p", { textContent: `The Auto-Bet for "${stopped}" is stopped. Go on with the next quest, "${next}", or abort the rest too?` }),
+        body: B.callout(`The Auto-Bet for "${stopped}" is stopped. Go on with the next quest, "${next}", or abort the rest too?`),
         okLabel: "Next quest",
         cancelLabel: "Abort all",
         onOk: () => resolve(true),
@@ -1905,8 +1905,8 @@
         "div",
         { className: "bvplus-assist-btc" },
         el("p", { textContent: "This will bet real bitcoin from your balance, not TOK, on:" }),
-        el("ul", { className: "bvplus-assist-list" }, ...btc.map(({ name, plan }) => el("li", { textContent: `${name}: ${size(sats(plan))}${plan.game === "blackjack" ? ", up to 4 times that with doubles and splits" : ""}` }))),
-        el("p", { textContent: "You can lose it. Cancel starts nothing." })
+        B.card({ name: btc.length === 1 ? "1 quest in BTC" : `${btc.length} quests in BTC`, className: "bvplus-card-warn" }, el("ul", { className: "bvplus-assist-list" }, ...btc.map(({ name, plan }) => el("li", { textContent: `${name}: ${size(sats(plan))}${plan.game === "blackjack" ? ", up to 4 times that with doubles and splits" : ""}` })))),
+        B.callout("You can lose it. Cancel starts nothing.")
       ),
       okLabel: "Bet BTC",
       cancelLabel: "Cancel",
@@ -2028,10 +2028,6 @@
 
   // A quest in one line, under its name: "78,084 to go · about 7 minutes · about 781 satoshis".
   const sumUp = (left, est) => `${fmt(left)} to go · ${spellMs(est.ms)} · ${est.cost < 1 ? "" : "about "}${amount(est.cost, est.coin)}`;
-  const questTitle = (name, ...under) => el("span", { className: "bvplus-cat-title" }, el("span", { className: "bvplus-runall-name", textContent: name }), ...under);
-  // One quest by itself: the same bar and box, always open.
-  const questCard = (name, sum, ...inside) =>
-    el("div", { className: "bvplus-runall-item bvplus-assist-card" }, el("div", { className: "bvplus-runall-head" }, questTitle(name, ...(sum ? [sum] : []))), el("div", { className: "bvplus-runall-details" }, ...inside));
 
   // Run all: one popup for every quest Quest assist can do, each with a
   // tick box; then they run one after another, by their recipes' `order`. Each
@@ -2042,7 +2038,7 @@
     const list = runnable();
     const pick = coinPick();
     const boxes = new Map(list.map((q) => [q, el("input", { type: "checkbox", checked: true })]));
-    const total = el("p", { className: "bvplus-runall-total" });
+    const total = el("p", { className: "bvplus-card-total" });
     const items = [];
     const addUp = () => {
       if (items.length < list.length) return; // still being built
@@ -2072,21 +2068,13 @@
       box.addEventListener("change", addUp);
       // A folding section like the Plus panel's: closed, its heading sums it up.
       box.setAttribute("aria-label", `Run "${q.name}"`);
-      const sum = el("span", { className: "bvplus-runall-sum" });
-      const head = el(
-        "button",
-        { type: "button", className: "bvplus-cat-head" },
-        questTitle(q.name, sum),
-        el("span", { className: "bvplus-cat-arrow" })
+      const sum = el("span", { className: "bvplus-card-sum" });
+      const node = B.card(
+        { name: q.name, sum, fold: true, before: el("label", { className: "bvplus-runall-tick" }, box) },
+        view.list,
+        view.choiceRow || "",
+        view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : ""
       );
-      const details = el("div", { className: "bvplus-runall-details", hidden: true }, view.list, view.choiceRow || "", view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : "");
-      const node = el("div", { className: "bvplus-cat bvplus-runall-item" }, el("div", { className: "bvplus-runall-head" }, el("label", { className: "bvplus-runall-tick" }, box), head), details);
-      head.setAttribute("aria-expanded", "false");
-      head.addEventListener("click", () => {
-        details.hidden = !details.hidden;
-        node.classList.toggle("bvplus-open", !details.hidden);
-        head.setAttribute("aria-expanded", String(!details.hidden));
-      });
       items.push({ q, left, box, view, sum, node });
     }
     addUp();
@@ -2220,12 +2208,12 @@
         ...log.map((e) => {
           const state = e.done ? (e.ran ? "Done" : "Done by the other quests' bets") : `${e.ran ? "Stopped" : "Not run"}${e.left ? `, ${fmt(e.left)} to go` : ""}`;
           const mark = el("span", { className: `bvplus-summary-mark ${e.done ? "bvplus-pl-up" : "bvplus-pl-down"}`, textContent: e.done ? "✓" : "✕" });
-          const under = el("span", { className: "bvplus-runall-sum" }, state, ...(e.ran && !single ? [` · ${spellMs(e.ms)}`] : []), ...figures(e.coins));
-          return el("div", { className: "bvplus-runall-item bvplus-assist-card" }, el("div", { className: "bvplus-runall-head" }, mark, questTitle(e.q.name, under)));
+          const under = el("span", { className: "bvplus-card-sum" }, state, ...(e.ran && !single ? [` · ${spellMs(e.ms)}`] : []), ...figures(e.coins));
+          return B.card({ name: e.q.name, sum: under, before: mark });
         }),
         el(
           "div",
-          { className: "bvplus-runall-total" },
+          { className: "bvplus-card-total" },
           single ? "" : el("b", { textContent: "All together" }),
           el("div", {}, `Time: ${spellMs(ms)}${all && ms ? ` (estimated: ${spellMs(log.reduce((sum, e) => sum + e.est, 0))})` : ""}`),
           ...(total.length ? total.map((r) => el("div", {}, "Profit/loss: ", el("b", { className: r.kind, textContent: r.profit }), r.rest)) : [el("div", { textContent: "No bets counted" })]),
@@ -2252,7 +2240,7 @@
     try {
       ok = await runQuest(quest, name, plan, coin);
     } catch (err) {
-      B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
+      B.modal({ title: "Quest assist", body: B.callout(String(err.message || err)) });
     } finally {
       tallyEnd();
     }
@@ -2264,13 +2252,13 @@
   function openAssist(quest, name, recipe) {
     const tip = tipOf(recipe);
     if (tip) {
-      B.modal({ title: "Quest assist", body: questCard(name, null, ...tip.map((t) => el("p", { textContent: t }))) });
+      B.modal({ title: "Quest assist", body: B.card({ name }, ...tip.map((t) => el("p", { textContent: t }))) });
       return;
     }
     const left = questLeft(quest);
     if (!left) return;
     const pick = coinPick();
-    const sum = el("span", { className: "bvplus-runall-sum" });
+    const sum = el("span", { className: "bvplus-card-sum" });
     let view = null;
     const paintSum = () => view && (sum.textContent = sumUp(left, estimate(view.plan(), pick.value)));
     view = planView(recipe, left, pick, questRound(quest), () => partnerLeft(recipe, runnable()), paintSum);
@@ -2279,7 +2267,7 @@
       "div",
       {},
       el("p", { textContent: "To finish this quest, Quest assist will set Bitvest's Auto-Bet to:" }),
-      questCard(name, sum, view.list, view.choiceRow || "", field("Bet in", view.coinOnly ? coinLocked(view.coinOnly) : pick)),
+      B.card({ name, sum }, view.list, view.choiceRow || "", field("Bet in", view.coinOnly ? coinLocked(view.coinOnly) : pick)),
       el("p", {
         className: "bvplus-assist-note",
         textContent:
@@ -2368,9 +2356,13 @@
     const coinSlot = el("div");
     const start = el("button", { type: "button", className: "btn blue bvplus-guide-start", textContent: "Start" });
     B.hint(start, "Runs this on your own account, with your own balance.");
-    const copy = el("button", { type: "button", className: "btn bvplus-guide-copy", textContent: "Copy advice" });
+    const copy = el("button", { type: "button", className: "btn bvplus-modal-quiet bvplus-guide-copy", textContent: "Copy advice" });
     B.hint(copy, "Copies these steps as text, to paste in a chat or PM.");
-    const buttons = el("div", { className: "bvplus-guide-buttons" }, start, copy);
+    const buttons = el("div", { className: "bvplus-guide-buttons" }, copy, start);
+    const waysCard = B.card({ name: "Ways to do it", sum: "Pick the one that suits you" }, ways);
+    const stepsNote = el("p", { className: "bvplus-assist-note", textContent: "Set Bitvest's Auto-Bet to this yourself, or press Start to have Quest assist do it." });
+    const stepsSum = el("span", { className: "bvplus-card-sum" });
+    const steps = B.card({ name: "Auto-Bet setup", sum: stepsSum }, detail, betSlot, stepsNote);
     // As Bitvest writes it: "12.5K / 79.54K". The goal box takes that whole, too.
     const progress = () => {
       const g = goal.value.replace(/\s/g, "");
@@ -2429,7 +2421,9 @@
       const n = left();
       const ready = !!recipe && !tip && !!n;
       const list = ready ? waysTo(recipe, n) : [];
-      ways.hidden = betSlot.hidden = buttons.hidden = !ready;
+      betSlot.hidden = stepsNote.hidden = buttons.hidden = !ready;
+      waysCard.hidden = !list.length;
+      stepsSum.textContent = "";
       if (!recipe) detail.replaceChildren(el("p", { textContent: "No low-risk setup is known for this one yet." }));
       else if (tip) detail.replaceChildren(...tip.map((t) => el("p", { textContent: t })));
       else if (!n) {
@@ -2442,7 +2436,8 @@
           view.set(w || {});
         } else view.fill();
         paintWays(recipe, list);
-        detail.replaceChildren(el("p", { textContent: "Set Bitvest's Auto-Bet to this, or press Start to have Quest assist do it:" }), view.list);
+        stepsSum.textContent = sumUp(n, estimate(view.plan(), coin.value));
+        detail.replaceChildren(view.list);
       }
     }
     // Another quest type: its own bet field and coin, back to the recommended way.
@@ -2473,19 +2468,13 @@
       body: el(
         "div",
         { className: "bvplus-guide" },
-        el("p", { className: "bvplus-assist-note", textContent: "Enter any quest to see the best way to finish it: one of yours, a friend's, or one you're just curious about." }),
-        field("Game", game),
-        field("Quest", pick),
-        field("Goal", goal),
-        field("Done so far", done),
-        coinRow,
-        coinSlot,
-        ways,
-        betSlot,
-        detail,
-        buttons
+        el("p", { textContent: "Enter any quest to see the best way to finish it: one of yours, a friend's, or one you're just curious about." }),
+        B.card({ name: "The quest" }, field("Game", game), field("Quest", pick), field("Goal", goal), field("Done so far", done), coinRow, coinSlot),
+        waysCard,
+        steps
       ),
       okLabel: "Close",
+      extra: buttons,
     });
     start.addEventListener("click", () => {
       const { name } = current();

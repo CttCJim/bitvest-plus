@@ -26,3 +26,22 @@ body {
 .bvplus-session select {
   background: #2c3a52;
 }
+
+/* Our popups here, without Bitvest's buttons and icons. */
+.bvplus-modal-box {
+  background: #1b2436;
+  color: #e8ecf4;
+}
+.bvplus-modal-buttons .bvplus-modal-ok {
+  border: 0;
+  border-radius: 3px;
+  background: #1e87d2;
+  color: #fff;
+}
+.bvplus-modal-buttons button,
+.bvplus-modal-close {
+  cursor: pointer;
+}
+.bvplus-modal-close::before {
+  content: "\00d7";
+}

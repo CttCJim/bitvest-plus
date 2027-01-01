@@ -119,7 +119,9 @@
       }
     });
 
+    const count = el("span", { className: "bvplus-card-sum" });
     const render = () => {
+      count.textContent = B.howMany(settings.chatWatch.length, "player");
       list.replaceChildren(
         ...settings.chatWatch.map((name) => {
           const remove = B.hint(el("button", { type: "button", className: "bvplus-name-remove" }), `Stop watching ${name}`);
@@ -138,14 +140,12 @@
       "div",
       { className: "bvplus-watch-body" },
       el("p", {
-        className: "bvplus-watch-intro",
         textContent:
           "You'll get a desktop alert when anyone on this list chats in a public room. You can also right-click a name in chat to add or remove it.",
       }),
-      list,
-      el("div", { className: "bvplus-name-row" }, input, addBtn, datalist)
+      B.card({ name: "Watching", sum: count }, list, el("div", { className: "bvplus-name-row" }, input, addBtn, datalist))
     );
-    B.modal({ title: "Chat Watch List", body, okLabel: "Done", onClose: unsubscribe });
+    B.modal({ title: "Chat watch list", body, okLabel: "Done", onClose: unsubscribe });
     input.focus();
   }
 

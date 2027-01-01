@@ -43,15 +43,14 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.1em;
-  padding: 0 0.35em 0 0.3em;
+  padding: 0 0.2em;
 }
 .section.bvplus .bvplus-icon-link {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 1.5em;
+  width: 1.25em; /* five of them fit beside the title in a narrow panel */
   height: 1.5em;
   border-radius: 4px;
   color: inherit;
@@ -118,7 +117,7 @@ button.bvplus-icon-link {
 
 /* Settings */
 /* Folding categories: a heading bar with icon, title, count and arrow. */
-:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-head {
+:is(.section.bvplus, .bvplus-card) .bvplus-cat-head {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -138,10 +137,10 @@ button.bvplus-icon-link {
   text-shadow: none; /* Bitvest shades every button's text */
   cursor: pointer;
 }
-:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-head:hover {
+:is(.section.bvplus, .bvplus-card) .bvplus-cat-head:hover {
   background: rgba(127, 127, 127, 0.26);
 }
-:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-head:focus-visible {
+:is(.section.bvplus, .bvplus-card) .bvplus-cat-head:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
@@ -156,7 +155,7 @@ button.bvplus-icon-link {
   height: 100%;
   fill: currentColor;
 }
-:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-title {
+:is(.section.bvplus, .bvplus-card) .bvplus-cat-title {
   flex: 1;
 }
 .section.bvplus .bvplus-cat-count {
@@ -180,7 +179,7 @@ button.bvplus-icon-link {
   line-height: 1.3em;
   text-align: center;
 }
-:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-arrow,
+:is(.section.bvplus, .bvplus-card) .bvplus-cat-arrow,
 .section.bvplus .bvplus-caret::after {
   flex: none;
   display: inline-block;
@@ -191,7 +190,7 @@ button.bvplus-icon-link {
   border-color: transparent transparent transparent currentColor;
   transition: transform 0.15s;
 }
-:is(.section.bvplus .bvplus-cat, .bvplus-modal-box .bvplus-runall-item).bvplus-open .bvplus-cat-head .bvplus-cat-arrow,
+:is(.section.bvplus .bvplus-cat, .bvplus-modal-box .bvplus-card).bvplus-open .bvplus-cat-head .bvplus-cat-arrow,
 .section.bvplus .bvplus-group.bvplus-open .bvplus-caret::after {
   transform: rotate(90deg);
 }
@@ -421,7 +420,8 @@ button.bvplus-icon-link {
   cursor: pointer;
 }
 .bvplus-modal-content {
-  padding: 8px 12px;
+  padding: 8px 14px 12px;
+  line-height: 1.45;
   max-height: calc(100vh - 220px);
   overflow-y: auto;
 }
@@ -430,9 +430,14 @@ button.bvplus-icon-link {
   bottom: 0;
   left: 0;
   width: 100%;
-  padding: 8px;
-  text-align: right;
+  padding: 8px 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
   box-sizing: border-box;
+}
+.bvplus-modal-buttons button {
+  margin: 0;
 }
 .bvplus-modal-ok {
   height: 40px;
@@ -441,35 +446,55 @@ button.bvplus-icon-link {
   font-weight: 700;
 }
 
-.bvplus-modal-cancel {
+/* Cancel, and a Close beside a popup's own buttons. */
+.bvplus-modal-buttons .bvplus-modal-quiet {
   height: 40px;
   min-width: 100px;
-  margin-right: 8px;
   font-size: 18px;
   background: rgba(127, 127, 127, 0.35);
   color: inherit;
   border: 0;
+  text-shadow: none;
+}
+/* Boxes, lists and buttons in a popup: Bitvest's are made for its big bet form. */
+.bvplus-modal-content .side-input:not(textarea) {
+  height: 36px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 15px;
+  line-height: normal;
+  box-sizing: border-box;
+}
+.bvplus-modal-content button.side-input {
+  width: auto;
+  padding: 0 14px;
+  font-weight: 700;
+}
+.bvplus-modal-content label {
+  margin: 0;
+}
+/* Plain text in a popup, whatever Bitvest makes of it. */
+.bvplus-modal-content > div > p,
+.bvplus-modal-content > p {
+  margin: 4px 0 10px;
+  font-weight: normal;
 }
 
 /* Watch-list editor inside the popup. */
-.bvplus-watch-intro {
-  margin: 4px 0 10px;
-  font-size: 13px;
-  font-weight: normal;
-  opacity: 0.8;
-}
 .bvplus-namelist {
   list-style: none;
-  margin: 0 0 10px;
+  width: auto;
+  margin: -2px -12px 10px;
   padding: 0;
-  border: 1px solid rgba(127, 127, 127, 0.35);
-  border-radius: 3px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.2);
 }
 .bvplus-namelist li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
+  gap: 10px;
+  padding: 7px 12px;
   font-weight: 600;
 }
 .bvplus-namelist li + li {
@@ -481,6 +506,9 @@ button.bvplus-icon-link {
   opacity: 0.7;
 }
 .bvplus-name-remove {
+  height: auto; /* Bitvest's buttons are 40px high */
+  padding: 2px 6px;
+  text-shadow: none;
   border: 0;
   background: none;
   color: inherit;
@@ -499,9 +527,8 @@ button.bvplus-icon-link {
   flex: 1;
   min-width: 0;
 }
-.bvplus-name-row .bvplus-name-add {
-  width: auto;
-  padding: 0 16px;
+.bvplus-note-line {
+  font-weight: normal;
 }
 
 /* A setting the current browser can't support: greyed out, note kept readable. */
@@ -576,15 +603,10 @@ button.bvplus-icon-link {
 }
 
 /* Convert Comparison popup. */
-.bvplus-compare-amount {
-  margin: 2px 0 4px;
-  font-weight: normal;
-  text-align: center;
-}
 .bvplus-compare-slider {
   display: block;
   width: 100%;
-  margin: 6px 0 10px;
+  margin: 10px 0;
 }
 .bvplus-compare-table {
   width: 100%;
@@ -592,9 +614,17 @@ button.bvplus-icon-link {
 }
 .bvplus-compare-table th,
 .bvplus-compare-table td {
-  padding: 5px 8px;
+  padding: 6px 4px;
   text-align: right;
   white-space: nowrap;
+}
+.bvplus-compare-table th {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.bvplus-compare-table td {
+  border-top: 1px solid rgba(127, 127, 127, 0.25);
+  font-weight: normal;
 }
 .bvplus-compare-table th:first-child,
 .bvplus-compare-table td:first-child {
@@ -607,11 +637,9 @@ button.bvplus-icon-link {
 .bvplus-compare-table tr.bvplus-compare-worst td {
   color: #d9534f;
 }
-.bvplus-compare-note {
-  margin: 10px 0 0;
-  font-size: 12px;
-  font-weight: normal;
-  opacity: 0.75;
+/* After a card, not straight against it. */
+.bvplus-modal-content > div > .bvplus-card + p {
+  margin: 12px 0 4px;
 }
 
 /* Update check: dot on the Plus tab, notice at the top of the panel. */
@@ -1017,15 +1045,16 @@ body.light .bvplus-session-pop {
 }
 
 /* Quest guide and assist popups: label column + control. */
-.bvplus-field {
+.bvplus-modal-content .bvplus-field {
   display: grid;
   grid-template-columns: 6.5em 1fr;
   align-items: center;
   gap: 10px;
+  width: auto;
   margin: 8px 0;
   font-weight: normal;
 }
-.bvplus-field[hidden] {
+.bvplus-modal-content .bvplus-field[hidden] {
   display: none;
 }
 .bvplus-field > span {
@@ -1040,15 +1069,13 @@ body.light .bvplus-session-pop {
 }
 .bvplus-guide-detail {
   font-weight: normal;
-  min-height: 60px;
-  margin: 4px 0;
+  min-height: 40px;
 }
 .bvplus-guide-detail p {
-  margin: 6px 0;
+  margin: 8px 0;
 }
 .bvplus-guide-ways table {
   width: 100%;
-  margin-top: 12px;
   border-collapse: collapse;
   font-size: 13px;
   font-weight: normal;
@@ -1088,25 +1115,23 @@ body.light .bvplus-session-pop {
 .bvplus-guide-picked {
   background: rgba(26, 115, 184, 0.3);
 }
+/* In the popup's bottom bar: Copy advice at the left, then Close, then Start. */
 .bvplus-guide-buttons {
-  display: flex;
-  gap: 10px;
+  display: contents;
 }
 .bvplus-guide-buttons[hidden] {
   display: none;
 }
-.bvplus-guide-copy {
-  height: 34px;
-  font-size: 14px;
+.bvplus-modal-buttons .bvplus-guide-copy {
+  order: -1;
+  margin-right: auto;
+  font-size: 15px;
 }
 .bvplus-guide-start {
   min-width: 100px;
-  height: 34px;
-  font-size: 16px;
+  height: 40px;
+  font-size: 22px;
   font-weight: 700;
-}
-.bvplus-guide {
-  padding-bottom: 48px; /* room for the popup's own Close button */
 }
 
 /* On Bitvest's quest rows since 2026-12-27 (sized in em of its panel, which
@@ -1179,15 +1204,15 @@ body.light .bvplus-session-pop {
 .bvplus-runall-button {
   margin: 0;
 }
-/* Its popup: a folding section for each quest, like the Plus panel's, with the
-   tick box where those have their icon. */
-.bvplus-runall-head {
+/* Cards, which all our popups are made of (see card in core.js). Run all's fold
+   like the Plus panel's sections, with a tick box where those have an icon. */
+.bvplus-card-head {
   display: flex;
   align-items: stretch;
   margin-top: 5px;
   background: rgba(127, 127, 127, 0.16);
 }
-.bvplus-runall-head:hover {
+.bvplus-card-head:hover {
   background: rgba(127, 127, 127, 0.26);
 }
 .bvplus-runall-tick {
@@ -1204,11 +1229,11 @@ body.light .bvplus-session-pop {
   margin: 0;
   cursor: pointer;
 }
-.bvplus-runall-item .bvplus-runall-tick {
+.bvplus-card .bvplus-runall-tick {
   width: auto; /* Bitvest's labels take the whole line */
 }
-.bvplus-runall-item .bvplus-runall-head .bvplus-cat-head,
-.bvplus-runall-item .bvplus-runall-head .bvplus-cat-head:hover {
+.bvplus-card .bvplus-card-head .bvplus-cat-head,
+.bvplus-card .bvplus-card-head .bvplus-cat-head:hover {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -1216,11 +1241,11 @@ body.light .bvplus-session-pop {
   background: none;
   line-height: 1.35;
 }
-.bvplus-runall-name,
-.bvplus-runall-sum {
+.bvplus-card-name,
+.bvplus-card-sum {
   display: block;
 }
-.bvplus-runall-sum {
+.bvplus-card-sum {
   font-size: 0.8em;
   font-weight: normal;
   opacity: 0.75;
@@ -1228,52 +1253,60 @@ body.light .bvplus-session-pop {
 .bvplus-runall-off .bvplus-cat-title {
   opacity: 0.5;
 }
-.bvplus-runall-off .bvplus-runall-name {
+.bvplus-runall-off .bvplus-card-name {
   text-decoration: line-through;
 }
-.bvplus-runall-details {
+.bvplus-card-body {
   padding: 2px 12px 8px;
   border: 1px solid rgba(127, 127, 127, 0.16);
   border-top: 0;
 }
-.bvplus-runall-details .bvplus-assist-list {
+.bvplus-card-body .bvplus-assist-list {
   margin: 8px 0 6px;
 }
-.bvplus-runall-details .bvplus-assist-list li + li {
+.bvplus-card-body .bvplus-assist-list li + li {
   margin-top: 4px;
 }
-/* One quest's own popup: the same, but nothing to tick or fold. */
-.bvplus-assist-card .bvplus-runall-head,
-.bvplus-assist-card .bvplus-runall-head:hover {
+/* The same, but nothing to tick or fold. */
+.bvplus-card-fixed .bvplus-card-head,
+.bvplus-card-fixed .bvplus-card-head:hover {
   padding: 8px 12px;
   background: rgba(127, 127, 127, 0.16);
   font-size: 1.05em;
   font-weight: bold;
   line-height: 1.35;
 }
-.bvplus-runall-details[hidden] {
+.bvplus-card-body[hidden] {
   display: none;
 }
-.bvplus-runall-total {
+.bvplus-card-total {
   margin: 14px 0 0;
   padding: 8px 12px;
   border-left: 3px solid rgba(127, 127, 127, 0.6);
   font-weight: normal;
 }
-.bvplus-runall-total:empty {
+.bvplus-card-total:empty {
   display: none;
+}
+.bvplus-modal-content > .bvplus-card-total {
+  margin: 8px 0;
+}
+/* Something to think twice about, such as betting BTC. */
+.bvplus-card-warn .bvplus-card-head,
+.bvplus-card-warn .bvplus-card-head:hover {
+  background: rgba(207, 58, 43, 0.2);
 }
 .bvplus-runall-coin hr {
   margin: 16px 0 12px;
   border: 0;
   border-top: 2px solid rgba(128, 128, 128, 0.6);
 }
-.bvplus-runall-coin .bvplus-field {
+.bvplus-modal-content .bvplus-runall-coin .bvplus-field {
   grid-template-columns: 12.5em 1fr;
 }
 
 /* Summary after Run all: a mark where the tick box was. */
-.bvplus-summary .bvplus-runall-head {
+.bvplus-summary .bvplus-card-head {
   align-items: center;
   gap: 10px;
 }
@@ -1285,10 +1318,10 @@ body.light .bvplus-session-pop {
   width: 17px;
   text-align: center;
 }
-.bvplus-summary .bvplus-pl-up {
+.bvplus-modal-box .bvplus-pl-up {
   color: #1c8f4a;
 }
-.bvplus-summary .bvplus-pl-down {
+.bvplus-modal-box .bvplus-pl-down {
   color: #cf3a2b;
 }
 
@@ -1328,8 +1361,20 @@ body.light .bvplus-session-pop {
 .bvplus-ledger-top select {
   width: auto;
 }
+.bvplus-ledger-top label {
+  width: auto; /* Bitvest's labels take the whole line */
+  margin: 0;
+  font-weight: normal;
+}
+.bvplus-ledger > .bvplus-ledger-top {
+  margin: 4px 0 10px;
+}
+.bvplus-card-body > .bvplus-ledger-top {
+  margin-top: 8px;
+}
 .bvplus-ledger-sums {
-  margin: 10px 0;
+  margin: 6px 0 0;
+  font-weight: normal;
 }
 .bvplus-ledger-sums > div {
   display: flex;
@@ -1340,30 +1385,12 @@ body.light .bvplus-session-pop {
 .bvplus-ledger-sets {
   max-height: 260px;
   overflow-y: auto;
-  border-top: 1px solid rgba(128, 128, 128, 0.4);
-}
-.bvplus-ledger-sets summary {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1.6fr;
-  gap: 8px;
-  padding: 6px 2px;
-  cursor: pointer;
-}
-.bvplus-ledger-sets summary b {
-  text-align: right;
 }
 .bvplus-ledger-set {
-  padding: 2px 2px 8px 14px;
-  font-size: 12px;
+  padding: 4px 0 0;
+  font-size: 13px;
+  font-weight: normal;
   line-height: 1.5;
-}
-.bvplus-ledger .bvplus-pl-up,
-.bvplus-recap .bvplus-pl-up {
-  color: #2fae60;
-}
-.bvplus-ledger .bvplus-pl-down,
-.bvplus-recap .bvplus-pl-down {
-  color: #ff6b61;
 }
 .bvplus-ledger [hidden] {
   display: none !important;
@@ -1400,18 +1427,6 @@ body.light .bvplus-session-pop {
   gap: 8px;
   margin: 8px 0;
 }
-.bvplus-ledger-top button,
-.bvplus-rb-buttons button {
-  width: auto;
-  height: auto;
-  margin: 0;
-  padding: 6px 12px;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.bvplus-ledger-top select {
-  margin: 0;
-}
 
 /* Player notes */
 .chat-container b.bvplus-noted-text {
@@ -1419,9 +1434,10 @@ body.light .bvplus-session-pop {
   text-underline-offset: 2px;
 }
 .bvplus-note .bvplus-note-text {
+  display: block;
   width: 100%;
   height: auto;
-  margin: 0; /* Bitvest's side inputs have wide margins and big text */
+  margin: 8px 0 0; /* Bitvest's side inputs have wide margins and big text */
   padding: 6px 8px;
   font-size: 14px;
   line-height: 1.4;
@@ -1432,6 +1448,7 @@ body.light .bvplus-session-pop {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 10px 0 4px;
 }
 .bvplus-swatches .bvplus-swatch {
   width: 28px;
@@ -1439,6 +1456,7 @@ body.light .bvplus-session-pop {
   padding: 0;
   border: 2px solid rgba(127, 127, 127, 0.6);
   border-radius: 50%;
+  color: inherit;
   cursor: pointer;
 }
 .bvplus-swatches .bvplus-swatch[aria-pressed="true"],

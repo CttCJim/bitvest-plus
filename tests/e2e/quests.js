@@ -41,9 +41,9 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("document.querySelector('.bvplus-summary')?.closest('.bvplus-modal-box').querySelector('.bvplus-modal-ok').click(); document.querySelector('.quest-1 .bvplus-assist').click(), true");
   await sleep(150);
   check("the popup looks like a Run all section: the quest in a bar, the setup in a box under it", await P(`(() => {
-    const card = document.querySelector(".bvplus-modal-box .bvplus-assist-card");
-    return card.querySelector(".bvplus-runall-name").textContent === "Winning bets on Dice" && /^30 to go · (about|under) .* · (about|under) .*TOK$/.test(card.querySelector(".bvplus-runall-sum").textContent) &&
-      card.querySelector(".bvplus-runall-details").offsetHeight > 50 && !!card.querySelector(".bvplus-runall-details .bvplus-assist-coin") && !card.querySelector("input[type=checkbox], .bvplus-cat-arrow");
+    const card = document.querySelector(".bvplus-modal-box .bvplus-card-fixed");
+    return card.querySelector(".bvplus-card-name").textContent === "Winning bets on Dice" && /^30 to go · (about|under) .* · (about|under) .*TOK$/.test(card.querySelector(".bvplus-card-sum").textContent) &&
+      card.querySelector(".bvplus-card-body").offsetHeight > 50 && !!card.querySelector(".bvplus-card-body .bvplus-assist-coin") && !card.querySelector("input[type=checkbox], .bvplus-cat-arrow");
   })()`), await modalText());
   check("the popup says what it will set", /Dice, in TOK.*1 TOK, no increase.*98\.8%.*High.*stops after 30 wins/s.test(await modalText()), await modalText());
   await modalBtn(".bvplus-modal-cancel");
@@ -206,16 +206,16 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   check("Run all shows with two or more assists", await runAllShown());
   await P("document.querySelector('.bvplus-summary')?.closest('.bvplus-modal-box').querySelector('.bvplus-modal-ok').click(); document.querySelector('.bvplus-runall-button').click(), true");
   await sleep(200);
-  const order = await P("[...document.querySelectorAll('.bvplus-runall-item')].map(i => i.querySelector('.bvplus-runall-name').textContent + ' (' + i.querySelector('.bvplus-runall-sum').textContent.split(' · ')[0] + ')')");
+  const order = await P("[...document.querySelectorAll('.bvplus-card')].map(i => i.querySelector('.bvplus-card-name').textContent + ' (' + i.querySelector('.bvplus-card-sum').textContent.split(' · ')[0] + ')')");
   check("…listing them stricter goals first, with what's left", JSON.stringify(order) === JSON.stringify(["Hit 25x or higher on Dice (2 to go)", "Winning bets on Dice (2 to go)", "Roll a 98 or higher on Dice (2 to go)"]), JSON.stringify(order));
-  const section = (i, js) => P(`(() => { const n = document.querySelectorAll('.bvplus-runall-item')[${i}]; const head = n.querySelector('.bvplus-cat-head'), body = n.querySelector('.bvplus-runall-details'), box = n.querySelector('input'); return ${js} })()`);
-  check("…each in a closed section, its heading saying how long and how much", await section(1, "body.offsetHeight === 0 && head.getAttribute('aria-expanded') === 'false' && /^2 to go · (about|under) .* · (about|under) .*(TOK|satoshis?)$/.test(n.querySelector('.bvplus-runall-sum').textContent)"), await section(1, "n.querySelector('.bvplus-runall-sum').textContent"));
+  const section = (i, js) => P(`(() => { const n = document.querySelectorAll('.bvplus-card')[${i}]; const head = n.querySelector('.bvplus-cat-head'), body = n.querySelector('.bvplus-card-body'), box = n.querySelector('input'); return ${js} })()`);
+  check("…each in a closed section, its heading saying how long and how much", await section(1, "body.offsetHeight === 0 && head.getAttribute('aria-expanded') === 'false' && /^2 to go · (about|under) .* · (about|under) .*(TOK|satoshis?)$/.test(n.querySelector('.bvplus-card-sum').textContent)"), await section(1, "n.querySelector('.bvplus-card-sum').textContent"));
   check("…the name stays inside, though Bitvest's labels take the whole line", await P(`(() => {
     const st = document.createElement("style");
     st.textContent = "label { display: inline-block; width: 100% }";
     document.head.append(st);
     const edge = document.querySelector(".bvplus-modal-content").getBoundingClientRect().right;
-    const ok = [...document.querySelectorAll(".bvplus-runall-head")].every((h) => h.querySelector(".bvplus-cat-head").getBoundingClientRect().width > 300 && h.querySelector(".bvplus-cat-arrow").getBoundingClientRect().right < edge);
+    const ok = [...document.querySelectorAll(".bvplus-card-head")].every((h) => h.querySelector(".bvplus-cat-head").getBoundingClientRect().width > 300 && h.querySelector(".bvplus-cat-arrow").getBoundingClientRect().right < edge);
     st.remove();
     return ok;
   })()`));
@@ -226,9 +226,9 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   }
   await section(1, "head.click()");
   check("…and another closes it", await section(1, "body.offsetHeight === 0 && head.getAttribute('aria-expanded') === 'false'"));
-  const allOfThem = await P("document.querySelector('.bvplus-runall-total').textContent");
+  const allOfThem = await P("document.querySelector('.bvplus-card-total').textContent");
   await section(2, "box.click()"); // untick the 98 one
-  check("…unticking one dims it, keeps it closed and takes it off the total", (await section(2, "n.classList.contains('bvplus-runall-off') && body.offsetHeight === 0")) && !(await section(0, "n.classList.contains('bvplus-runall-off')")) && (await P("document.querySelector('.bvplus-runall-total').textContent")) !== allOfThem);
+  check("…unticking one dims it, keeps it closed and takes it off the total", (await section(2, "n.classList.contains('bvplus-runall-off') && body.offsetHeight === 0")) && !(await section(0, "n.classList.contains('bvplus-runall-off')")) && (await P("document.querySelector('.bvplus-card-total').textContent")) !== allOfThem);
   const before3 = (await autoStartsNow()).length;
   await modalBtn(".bvplus-modal-ok");
   for (let i = 0; i < 20 && (await autoStartsNow()).length === before3; i++) await sleep(150);
@@ -244,7 +244,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
   await sleep(1200);
   check("…and says when all are done", (await ev(ss, "__alerts.filter(a => a.id === 'bvplus:assist').map(a => a.options.message)")).some((m) => m === "Run all finished: 2 quests done."), JSON.stringify(await ev(ss, "__alerts.map(a => a.options.message)")));
-  const summary = async () => ({ text: await modalText(), rows: await P("[...document.querySelectorAll('.bvplus-summary .bvplus-runall-head')].map(h => h.querySelector('.bvplus-summary-mark').textContent + h.querySelector('.bvplus-runall-name').textContent + ': ' + h.querySelector('.bvplus-runall-sum').textContent)") });
+  const summary = async () => ({ text: await modalText(), rows: await P("[...document.querySelectorAll('.bvplus-summary .bvplus-card-head')].map(h => h.querySelector('.bvplus-summary-mark').textContent + h.querySelector('.bvplus-card-name').textContent + ': ' + h.querySelector('.bvplus-card-sum').textContent)") });
   let sum = await summary();
   check("…with a summary: each quest, the time and the rewards", /^Run all: finishedBoth quests are done\./.test(sum.text) && sum.rows.length === 2 && sum.rows.every((r) => /^✓.*: Done · under a minute/.test(r)) && /Time: under a minute \(estimated: under a minute\)/.test(sum.text) && /Quest rewards: 17,572 TOK \(2 × 8,786\)/.test(sum.text), JSON.stringify(sum));
   await modalBtn(".bvplus-modal-ok");
@@ -269,7 +269,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(400);
   await P("document.querySelector('.bvplus-summary')?.closest('.bvplus-modal-box').querySelector('.bvplus-modal-ok').click(); document.querySelector('.bvplus-runall-button').click(), true");
   await sleep(200);
-  const rollsLast = await P("[...document.querySelectorAll('.bvplus-runall-name')].map(l => l.textContent)");
+  const rollsLast = await P("[...document.querySelectorAll('.bvplus-card-name')].map(l => l.textContent)");
   check("Run all: amounts to win or bet first; 98 or higher and 2 or lower come after the other Dice quests, and Games played last of all", rollsLast.length === 6 && rollsLast[5] === "Games played" && rollsLast.slice(3, 5).sort().join() === "Roll a 2 or lower on Dice,Roll a 98 or higher on Dice" && rollsLast.slice(0, 3).join() === "Win satoshis or TOK on Dice,Satoshis bet,Hit 25x or higher on Dice", JSON.stringify(rollsLast));
   await modalBtn(".bvplus-modal-cancel");
   // Another game: one game's own amounts, then any game's, then the counts.
@@ -278,7 +278,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(400);
   await P("document.querySelector('.bvplus-summary')?.closest('.bvplus-modal-box').querySelector('.bvplus-modal-ok').click(); document.querySelector('.bvplus-runall-button').click(), true");
   await sleep(200);
-  const amountsFirst = await P("[...document.querySelectorAll('.bvplus-runall-name')].map(l => l.textContent)");
+  const amountsFirst = await P("[...document.querySelectorAll('.bvplus-card-name')].map(l => l.textContent)");
   check("…the same in other games: its own amounts, any game's, then the counts", amountsFirst.join() === "Win satoshis or TOK on Keno,Bet satoshis or TOK on Keno,Tokens won,Tokens bet,Hit 5x or higher on Keno,Winning bets on Keno", JSON.stringify(amountsFirst));
   await modalBtn(".bvplus-modal-cancel");
   await closeSummary();
@@ -614,7 +614,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   await sleep(600);
   check("…Cancel starts none of them", (await autoStartsNow()).length === n0w && (await P("!!document.querySelector('.bvplus-runall-button')")));
   await openAll();
-  await P("[...document.querySelectorAll('.bvplus-runall-item')].find(i => /satoshis won/.test(i.textContent)).querySelector('input').click(), true");
+  await P("[...document.querySelectorAll('.bvplus-card')].find(i => /satoshis won/.test(i.textContent)).querySelector('input').click(), true");
   await modalBtn(".bvplus-modal-ok");
   for (let i = 0; i < 25 && (await autoStartsNow()).length === n0w; i++) await sleep(150);
   st = await lastStart();
@@ -966,7 +966,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   nPlinko = (await autoStartsNow()).length;
   await P("document.querySelector('.bvplus-summary')?.closest('.bvplus-modal-box').querySelector('.bvplus-modal-ok').click(); document.querySelector('.bvplus-runall-button').click(), true");
   await sleep(200);
-  const tick = (i) => P(`document.querySelectorAll('.bvplus-runall-item input[type=checkbox]')[${i}].click(), true`);
+  const tick = (i) => P(`document.querySelectorAll('.bvplus-card input[type=checkbox]')[${i}].click(), true`);
   check("Run all: Plinko plays first, both shown as one run", /Plinko plays369 to go.*61 plays.*Bits dropped430 to go.*61 plays/s.test(await modalText()), await modalText());
   await tick(1);
   await sleep(100);
@@ -1085,7 +1085,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes }) => {
   check("Run all: one total for the set, TOK and BTC apart", (await tallyText()) === "Quest assist profit/loss so far: −1 TOK (1 bet, 1 TOK wagered)+0.00000001 BTC (1 bet, 0.00000005 BTC wagered)", await tallyText());
   await P("mock.autoFinish(); mock.setQuestState(1, 'complete'); true");
   await sleep(900);
-  const sumRows = () => P("[...document.querySelectorAll('.bvplus-summary .bvplus-runall-head')].map(h => h.querySelector('.bvplus-runall-name').textContent + ': ' + h.querySelector('.bvplus-runall-sum').textContent)");
+  const sumRows = () => P("[...document.querySelectorAll('.bvplus-summary .bvplus-card-head')].map(h => h.querySelector('.bvplus-card-name').textContent + ': ' + h.querySelector('.bvplus-card-sum').textContent)");
   let rows = await sumRows();
   check("the summary gives each quest its own bets", rows.length === 2 && /^Satoshis bet: Done · under a minute · \+0\.00000001 BTC \(1 bet, 0\.00000005 BTC wagered\)$/.test(rows[0]) && /^Winning bets on Dice: Done · under a minute · −1 TOK \(1 bet, 1 TOK wagered\)$/.test(rows[1]), JSON.stringify(rows));
   check("…and the total for each coin", /Profit\/loss: −1 TOK \(1 bet, 1 TOK wagered\)Profit\/loss: \+0\.00000001 BTC \(1 bet/.test(await modalText()), await modalText());

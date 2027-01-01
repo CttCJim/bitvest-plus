@@ -34,7 +34,7 @@
     const xRow = field("At least (x)", x);
     const facts = el("ul", { className: "bvplus-assist-list" });
     const cells = el("div", { className: "bvplus-rb-row" });
-    const note = el("p", { className: "bvplus-assist-note bvplus-rb-note" });
+    const note = el("p", { className: "bvplus-card-total bvplus-rb-note" });
     const use = el("button", { type: "button", className: "side-input blue input-sm bvplus-rb-use", textContent: "Use as my purple row" });
     const back = el("button", { type: "button", className: "side-input blue input-sm bvplus-rb-back", textContent: "Put my old row back", hidden: true });
     let row = null;
@@ -103,12 +103,8 @@
       body: el(
         "div",
         { className: "bvplus-rb" },
-        field("Game", game),
-        field("Goal", goal),
-        xRow,
-        cells,
-        facts,
-        el("div", { className: "bvplus-rb-buttons" }, use, back),
+        B.card({ name: "What it should do" }, field("Game", game), field("Goal", goal), xRow),
+        B.card({ name: "The row", sum: "Winning prizes are purple" }, cells, facts, el("div", { className: "bvplus-rb-buttons" }, use, back)),
         note
       ),
       okLabel: "Close",

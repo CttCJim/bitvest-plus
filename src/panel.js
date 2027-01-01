@@ -12,6 +12,7 @@
 
   const TAB = "bvplus"; // data-tab name and section class for our panel
   const REPO_URL = "https://github.com/CttCJim/bitvest-plus";
+  const SITE_URL = "https://cttcjim.github.io/bitvest-plus/";
   const PATREON_URL = "https://www.patreon.com/CttCJim";
 
   // Plus glyph drawn in currentColor so it follows the site theme like the
@@ -20,6 +21,9 @@
     '<svg class="bvplus-tab-icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<rect x="9.5" y="2" width="5" height="20" rx="1.5"/>' +
     '<rect x="2" y="9.5" width="20" height="5" rx="1.5"/></svg>';
+
+  // A house, for the website.
+  const HOME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9.5h5.2V15h3.6v6.5H19V12h3.5z"/></svg>';
 
   // Brand marks for the corner links, drawn in currentColor.
   // GitHub: the Octicons "mark-github" glyph.
@@ -159,6 +163,7 @@
           "span",
           { className: "bvplus-corner" },
           bugButton(),
+          iconLink("Bitvest Plus website", SITE_URL, HOME_SVG, "bvplus-home"),
           iconLink("Bitvest Plus on GitHub", REPO_URL, GITHUB_SVG, "bvplus-github"),
           iconLink("Support CttCJim on Patreon", PATREON_URL, PATREON_SVG, "bvplus-patreon"),
           ...corner.map((build) => build())

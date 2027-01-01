@@ -24,7 +24,7 @@
 
 Browser extension (Chrome and Firefox, Manifest V3) that adds player features to
 [bitvest.io](https://bitvest.io). It adds a **Plus** tab to the site's side menu,
-just above Help, with GitHub and Patreon links in its title bar.
+just above Help, with website, GitHub and Patreon links in its title bar.
 
 > Bitvest Plus is an unofficial, fan-made extension. It is not made by, endorsed
 > by or affiliated with Bitvest.

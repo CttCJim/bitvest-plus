@@ -43,7 +43,7 @@
 
   function openNote(name, onDone) {
     const old = noteOf(name) || { note: "", color: "" };
-    const note = el("textarea", { className: "side-input bvplus-note-text", maxLength: MAX_NOTE, rows: 3, placeholder: "Only you see this", value: old.note });
+    const note = el("textarea", { className: "side-input bvplus-note-text", maxLength: MAX_NOTE, rows: 3, placeholder: "Your note", value: old.note });
     let color = old.color;
     const preview = el("b", { textContent: name });
     const swatches = COLORS.map(([value, label]) => {
@@ -85,10 +85,8 @@
       body: el(
         "div",
         { className: "bvplus-note" },
-        el("p", {}, preview),
-        note,
-        el("p", { textContent: "Name colour in chat" }),
-        el("div", { className: "bvplus-swatches" }, ...swatches, custom),
+        B.card({ name: preview, sum: "Only you see this" }, note),
+        B.card({ name: "Name colour in chat" }, el("div", { className: "bvplus-swatches" }, ...swatches, custom)),
         el("p", { className: "bvplus-assist-note", textContent: "Clear the note and colour to remove it. Notes stay on this computer." })
       ),
       okLabel: "Save",
@@ -128,7 +126,7 @@
       })
     );
     if (!all.length) list.append(el("li", { className: "bvplus-namelist-empty", textContent: "None yet. Right-click a name in chat, or add one below." }));
-    const dialog = modal({ title: "Player notes", body: el("div", { className: "bvplus-watch-body" }, list, el("div", { className: "bvplus-name-row" }, input, add)), okLabel: "Close" });
+    const dialog = modal({ title: "Player notes", body: el("div", { className: "bvplus-watch-body" }, B.card({ name: "Your notes", sum: B.howMany(all.length, "player") }, list, el("div", { className: "bvplus-name-row" }, input, add))), okLabel: "Close" });
   }
 
   // Our item in Bitvest's right-click menu; see contextmenu.js on why its

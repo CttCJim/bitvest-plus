@@ -85,8 +85,12 @@
   const start = () => send("start", { baseline: baseline() });
   const stop = () => send("stop");
   function reset() {
-    if (!window.confirm("Reset the session tracker? Its totals go back to zero.")) return;
-    send("reset", { baseline: baseline() });
+    BVPlus.askFirst({
+      title: "Reset the tracker?",
+      text: "Its totals go back to zero.",
+      okLabel: "Reset",
+      onOk: () => send("reset", { baseline: baseline() }),
+    });
   }
 
   // ----------------------------------------------------------------- prices

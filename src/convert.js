@@ -238,9 +238,9 @@
       step: site?.step || 25000,
       value: data?.tokens || site?.value || 500000,
     });
-    const amountLabel = el("div", { className: "bvplus-compare-amount" });
-    const table = el("table", { className: "sidebar-table bvplus-compare-table" });
-    const note = el("p", { className: "bvplus-compare-note" });
+    const amountLabel = el("span", { className: "bvplus-compare-amount" });
+    const table = el("table", { className: "bvplus-compare-table" });
+    const note = el("p", { className: "bvplus-assist-note bvplus-compare-note" });
 
     const draw = () => {
       const ok = tiersMatch();
@@ -284,7 +284,7 @@
     openPopup = draw;
     requestData();
 
-    const body = el("div", { className: "bvplus-compare-body" }, amountLabel, slider, table, note);
+    const body = el("div", { className: "bvplus-compare-body" }, B.card({ name: amountLabel }, slider, table), note);
     B.modal({ title: "Convert Comparison", body, okLabel: "Done", onClose: () => (openPopup = null) });
   }
 

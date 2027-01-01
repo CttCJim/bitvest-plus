@@ -41,7 +41,7 @@
 
   function openTip() {
     if (!loggedIn() || !document.getElementById("nullChat")) {
-      modal({ title: "Tip the author", body: el("p", { textContent: "Log in to Bitvest to send a tip." }) });
+      modal({ title: "Tip the author", body: B.callout("Log in to Bitvest to send a tip.") });
       return;
     }
     command(`/tip ${TIP_TO}`, true);

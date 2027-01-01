@@ -106,7 +106,7 @@
     const named = el("input", { type: "checkbox", className: "bvplus-recap-name" });
     const canvas = el("canvas", { width: W, height: H, className: "bvplus-recap-card" });
     canvas.setAttribute("role", "img");
-    const note = el("p", { className: "bvplus-assist-note bvplus-recap-note" });
+    const note = el("p", { className: "bvplus-card-total bvplus-recap-note" });
     const button = (label) => el("button", { type: "button", className: "side-input blue input-sm", textContent: label });
     const save = button("Save image");
     const copy = button("Copy image");
@@ -140,9 +140,12 @@
       body: el(
         "div",
         { className: "bvplus-recap" },
-        el("div", { className: "bvplus-ledger-top" }, pick, el("label", {}, named, " Show my username")),
-        canvas,
-        el("div", { className: "bvplus-rb-buttons" }, save, copy),
+        B.card(
+          { name: "Your picture", sum: "Made on this computer; nothing is uploaded" },
+          el("div", { className: "bvplus-ledger-top" }, pick, el("label", {}, named, " Show my username")),
+          canvas,
+          el("div", { className: "bvplus-rb-buttons" }, save, copy)
+        ),
         note
       ),
       okLabel: "Close",

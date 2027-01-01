@@ -429,17 +429,19 @@
     return Object.fromEntries(props.map((p) => [p, cs.getPropertyValue(p)]));
   }
 
-  // With `cancelLabel`, a second button closes it without `onOk`.
-  function modal({ title, body, okLabel = "OK", onClose, onOk, cancelLabel }) {
+  // With `cancelLabel`, a second button closes it without `onOk`. `extra`: a
+  // popup's own buttons, beside an OK that then only closes it.
+  function modal({ title, body, okLabel = "OK", onClose, onOk, cancelLabel, extra }) {
     const close = () => {
       back.remove();
       window.removeEventListener("keydown", onKey, true);
       onClose?.();
     };
     const onKey = (e) => {
-      if (e.key === "Escape") {
+      // With one popup over another, only the top one closes.
+      if (e.key === "Escape" && back === [...document.querySelectorAll(".bvplus-modal-back")].at(-1)) {
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         close();
       }
     };
@@ -450,13 +452,13 @@
     closeBtn.setAttribute("aria-label", "Close");
     closeBtn.innerHTML = '<i class="icon-x"></i>';
     closeBtn.addEventListener("click", close);
-    const ok = el("button", { type: "button", className: "btn blue bvplus-modal-ok", textContent: okLabel });
+    const ok = el("button", { type: "button", className: `btn bvplus-modal-ok ${extra ? "bvplus-modal-quiet" : "blue"}`, textContent: okLabel });
     ok.addEventListener("click", () => {
       close();
       onOk?.();
     });
     const cancel = cancelLabel
-      ? el("button", { type: "button", className: "btn bvplus-modal-cancel", textContent: cancelLabel })
+      ? el("button", { type: "button", className: "btn bvplus-modal-cancel bvplus-modal-quiet", textContent: cancelLabel })
       : null;
     cancel?.addEventListener("click", close);
 
@@ -465,7 +467,7 @@
       { className: "bvplus-modal-box" },
       el("div", { className: "bvplus-modal-title" }, el("span", { textContent: title }), closeBtn),
       el("div", { className: "bvplus-modal-content" }, body),
-      el("div", { className: "bvplus-modal-buttons" }, ...(cancel ? [cancel] : []), ok)
+      el("div", { className: "bvplus-modal-buttons" }, ...(cancel ? [cancel] : []), ok, ...(extra ? [extra] : []))
     );
     // role=dialog also makes Bitvest pause its keyboard shortcuts while open.
     box.setAttribute("role", "dialog");
@@ -478,13 +480,45 @@
       box.querySelector(".bvplus-modal-title").style,
       themeFrom("#info-box .info-title", ["background-color", "color"])
     );
-    Object.assign(ok.style, themeFrom("#info-box .info-ok", ["background-color", "color", "border"]));
+    const main = extra ? extra.querySelector(".blue") : ok;
+    if (main) Object.assign(main.style, themeFrom("#info-box .info-ok", ["background-color", "color", "border"]));
 
     document.body.append(back);
     // On window, so it runs before Bitvest's own Escape handlers on document.
     window.addEventListener("keydown", onKey, true);
     return { close, box };
   }
+
+  // The parts popups are made of. A card: a grey bar with a name, a line under
+  // it if there's one (`sum`), and a box of things below. With `fold`, the bar
+  // opens and closes the box, like the Plus panel's sections.
+  const cardTitle = (name, sum) =>
+    el("span", { className: "bvplus-cat-title" }, el("span", { className: "bvplus-card-name" }, name), ...(sum ? [sum instanceof Node ? sum : el("span", { className: "bvplus-card-sum", textContent: sum })] : []));
+  function card({ name, sum, fold, before, className = "" }, ...inside) {
+    const body = el("div", { className: "bvplus-card-body", hidden: !!fold }, ...inside);
+    const node = el("div", { className: `bvplus-card ${fold ? "bvplus-cat" : "bvplus-card-fixed"} ${className}` });
+    let bar = cardTitle(name, sum);
+    if (fold) {
+      const title = bar;
+      bar = el("button", { type: "button", className: "bvplus-cat-head" }, title, el("span", { className: "bvplus-cat-arrow" }));
+      bar.setAttribute("aria-expanded", "false");
+      bar.addEventListener("click", () => {
+        body.hidden = !body.hidden;
+        node.classList.toggle("bvplus-open", !body.hidden);
+        bar.setAttribute("aria-expanded", String(!body.hidden));
+      });
+    }
+    node.append(el("div", { className: "bvplus-card-head" }, ...(before ? [before] : []), bar), ...(inside.length ? [body] : []));
+    return node;
+  }
+
+  // A line or two set apart by a stripe: a total, or a short message.
+  const callout = (...inside) => el("div", { className: "bvplus-card-total" }, ...inside);
+
+  const howMany = (n, one) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+
+  // "Are you sure?" in our own popup.
+  const askFirst = ({ title, text, okLabel, onOk }) => modal({ title, body: callout(text), okLabel, cancelLabel: "Cancel", onOk });
 
   // ---------------------------------------------------------------- features
   // Each feature adds rows to a panel category and an optional start function.
@@ -499,7 +533,7 @@
     { id: "general", title: "General", icon: "M3 6h10v2H3zm14-2h2v2h2v2h-2v2h-2zM3 16h4v2H3zm6-2h2v2h10v2H11v2H9z" },
   ];
   const groups = Object.fromEntries(CATEGORIES.map((c) => [c.id, []])); // rows: () => Node, in order
-  const corner = []; // extra title-bar buttons: () => Node, after GitHub and Patreon
+  const corner = []; // extra title-bar buttons: () => Node, after the website, GitHub and Patreon
   const top = []; // notices above the categories: () => Node
   const starters = [];
 
@@ -584,6 +618,10 @@
     EYE_OPEN_SVG,
     EYE_CLOSED_SVG,
     modal,
+    card,
+    callout,
+    askFirst,
+    howMany,
     CATEGORIES,
     groups,
     corner,

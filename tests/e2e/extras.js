@@ -75,8 +75,16 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("…the chain's part of it", /from your chain bonus21,000 TOK/.test(t), t);
   check("…and sets in a row, up to the one that broke", /Sets in a row3/.test(t), t);
   await P("(() => { const s = document.querySelector('.bvplus-ledger-period'); s.value = 'all'; s.dispatchEvent(new Event('change')); return true })()");
-  check("Everything takes in the older ones", /24 in 5 sets/.test(await modalText()) && (await P("document.querySelectorAll('.bvplus-ledger-sets details').length")) === 5);
+  check("Everything takes in the older ones", /24 in 5 sets/.test(await modalText()) && (await P("document.querySelectorAll('.bvplus-ledger-sets .bvplus-card').length")) === 5);
+  const fold = await P("(() => { const c = document.querySelector('.bvplus-ledger-sets .bvplus-card'), b = c.querySelector('.bvplus-card-body'), was = b.offsetHeight; c.querySelector('.bvplus-cat-head').click(); return [was, b.offsetHeight > 20, c.querySelector('.bvplus-cat-head').getAttribute('aria-expanded'), c.querySelector('.bvplus-card-sum').textContent].join('|') })()");
+  check("…each set folds open to its quests", /^0\|true\|true\|\d of 5 done · chain bonus \+\d+% · .* TOK$/.test(fold), fold);
   await P("[...document.querySelectorAll('.bvplus-ledger .bvplus-link-button')].at(-1).click(), true");
+  const asks = () => P("[...document.querySelectorAll('.bvplus-modal-box')].map(b => b.getAttribute('aria-label')).join()");
+  const asked = await asks();
+  await P("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), true");
+  check("Clear asks first, in a popup over the ledger; Escape closes only that", asked === "Quest ledger,Clear the ledger?" && (await asks()) === "Quest ledger", asked + " then " + (await asks()));
+  await P("[...document.querySelectorAll('.bvplus-ledger .bvplus-link-button')].at(-1).click(), true");
+  await P("[...document.querySelectorAll('.bvplus-modal-ok')].at(-1).click(), true");
   await until(async () => (await saved("questLedger")).sets.length === 1);
   check("Clear removes this account's sets only", (await saved("questLedger")).sets.map((s) => s.user).join() === "someone" && /Nothing here yet/.test(await modalText()));
   await modalBtn(".bvplus-modal-ok");
@@ -228,7 +236,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("the list shows it, to edit", /Rival Owes me/.test(await modalText()), await modalText());
   await P("[...document.querySelectorAll('.bvplus-namelist .bvplus-link-button')][0].click(), true");
   await sleep(200);
-  const shown = () => P("(() => { const c = document.querySelector('.bvplus-swatch-custom'), p = document.querySelector('.bvplus-note p b'); return [document.querySelectorAll('.bvplus-swatch[aria-pressed=true]').length, c.classList.contains('bvplus-swatch-on'), getComputedStyle(p).color].join('|') })()");
+  const shown = () => P("(() => { const c = document.querySelector('.bvplus-swatch-custom'), p = document.querySelector('.bvplus-note .bvplus-card-name b'); return [document.querySelectorAll('.bvplus-swatch[aria-pressed=true]').length, c.classList.contains('bvplus-swatch-on'), getComputedStyle(p).color].join('|') })()");
   check("a ready-made colour is marked, and the custom one isn't", (await shown()) === "1|false|rgb(47, 158, 68)", await shown());
   if (process.env.SHOTS) require("fs").writeFileSync(`${process.env.SHOTS}/note1.png`, Buffer.from((await send("Page.captureScreenshot", { format: "png" }, ps)).result.data, "base64"));
   await P("(() => { const i = document.querySelector('.bvplus-swatch-custom input'); i.value = '#12ab9f'; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()");
