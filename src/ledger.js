@@ -161,7 +161,10 @@
     const todo = B.assist?.outlook();
     const left = minutes(".quest-section .quest-time-remaining");
     if (todo?.open && left) {
-      const costs = Object.entries(todo.costs).map(([coin, c]) => `about ${B.assist.amount(c.cost, coin)} (${B.assist.amount(c.bad, coin)} with bad luck)`);
+      const costs = ["tokens", "bitcoins"].flatMap((coin) => {
+        const c = todo.costs[coin];
+        return c ? [`about ${B.assist.amount(c.cost, coin)} (${B.assist.amount(c.bad, coin)} with bad luck)`] : [];
+      });
       const late = todo.ms / 60000 > left;
       if (costs.length)
         lines.push([
@@ -312,7 +315,7 @@
     };
     const section = document.querySelector(".quest-section");
     if (section) new MutationObserver(both).observe(section, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], characterData: true });
-    for (const k of [KEY + "On", "questAssist", "questAssistRows", "questWait"]) onChange(k, both);
+    for (const k of [KEY + "On", "questAssist", "questAssistRows", "questRoundMs"]) onChange(k, both);
     both();
   });
 

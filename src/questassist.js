@@ -70,8 +70,10 @@
   // the bet size picked for a `betSize` recipe), and `also`: what is left of
   // the recipe's `partner` quest if one run is to do both.
   // A plan may come back as { unavailable: why } instead. `order`: lower runs first in
-  // Run all, so a stricter goal (whose hits also count for a looser one) goes
-  // first and the looser one has less left by its turn.
+  // Run all, so each run leaves less for the ones after it. 1 to 6: amounts to
+  // win or bet, as their many bets count for most of the rest (one game's own
+  // before any game's, win before bet). Then stricter goals before looser ones,
+  // whose hits they also are, and last the goals any other run may meet by luck.
   const DICE_MAX = "98.8";
   const LAG_MS = 3000; // Bitvest may mark a quest complete a moment after the last bet
   const s = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
@@ -476,7 +478,7 @@
       }),
     },
     {
-      // Any game counts, so in Run all this goes last: the other quests'
+      // Any game counts, so in Run all this goes last of all: the other quests'
       // bets count toward it first, and its progress is read again before it runs.
       name: "Games played",
       match: /^games played$/i,
@@ -494,9 +496,11 @@
       }),
     },
     {
+      // Every Dice bet may roll one of these, so in Run all they go after
+      // every other Dice quest (but Games played), with only what's still missing to do.
       name: "Roll a 2 or lower on Dice",
       match: /^roll an? 2 or lower on dice$/i,
-      order: 20,
+      order: 85,
       plan: (left, c) => ({
         game: "dice",
         lines: [
@@ -512,7 +516,7 @@
     {
       name: "Roll a 98 or higher on Dice",
       match: /^roll an? 98 or higher on dice$/i,
-      order: 20,
+      order: 85,
       plan: (left, c) => ({
         game: "dice",
         lines: [
@@ -847,8 +851,8 @@
     // Like the Dice ones below: the player picks the bet size, and Win goes
     // before Bet in Run all.
     ...[
-      ["Win satoshis or TOK on Keno", /^win satoshis or tok on keno$/i, "win", 71],
-      ["Bet satoshis or TOK on Keno", /^bet satoshis or tok on keno$/i, "bet", 76],
+      ["Win satoshis or TOK on Keno", /^win satoshis or tok on keno$/i, "win", 1],
+      ["Bet satoshis or TOK on Keno", /^bet satoshis or tok on keno$/i, "bet", 2],
     ].map(([name, match, kind, order]) => ({
       name,
       match,
@@ -1020,8 +1024,8 @@
     },
 
     ...[
-      ["Win satoshis or TOK on Blackjack", /^win satoshis or tok on blackjack$/i, "win", 74],
-      ["Bet satoshis or TOK on Blackjack", /^bet satoshis or tok on blackjack$/i, "bet", 78],
+      ["Win satoshis or TOK on Blackjack", /^win satoshis or tok on blackjack$/i, "win", 1],
+      ["Bet satoshis or TOK on Blackjack", /^bet satoshis or tok on blackjack$/i, "bet", 2],
     ].map(([name, match, kind, order]) => ({
       name,
       match,
@@ -1083,8 +1087,8 @@
       plan: (left, c) => minesRounds(left, c, MINES_SAFEST, "98% of rounds win, the most Mines allows, paying 1.005x", "round", { games: left }),
     },
     ...[
-      ["Win on Mines (TOK, satoshis if BTC is enabled)", /^win on mines \(tok, satoshis if btc is enabled\)$/i, "win", 73],
-      ["Bet on Mines (TOK, satoshis if BTC is enabled)", /^bet on mines \(tok, satoshis if btc is enabled\)$/i, "bet", 77],
+      ["Win on Mines (TOK, satoshis if BTC is enabled)", /^win on mines \(tok, satoshis if btc is enabled\)$/i, "win", 1],
+      ["Bet on Mines (TOK, satoshis if BTC is enabled)", /^bet on mines \(tok, satoshis if btc is enabled\)$/i, "bet", 2],
     ].map(([name, match, kind, order]) => ({
       name,
       match,
@@ -1097,12 +1101,12 @@
     // of what's left to start with). Win before Bet in Run all: the bets made
     // winning count as wagered too.
     ...[
-      ["Win satoshis or TOK on Dice", /^win satoshis or tok on dice$/i, "win", 70, null],
-      ["Bet satoshis or TOK on Dice", /^bet satoshis or tok on dice$/i, "bet", 75, null],
-      ["Tokens won", /^tokens won$/i, "win", 71, "tokens"],
-      ["Satoshis won", /^satoshis won$/i, "win", 72, "bitcoins"],
-      ["Tokens bet", /^tokens bet$/i, "bet", 80, "tokens"],
-      ["Satoshis bet", /^satoshis bet$/i, "bet", 81, "bitcoins"],
+      ["Win satoshis or TOK on Dice", /^win satoshis or tok on dice$/i, "win", 1, null],
+      ["Bet satoshis or TOK on Dice", /^bet satoshis or tok on dice$/i, "bet", 2, null],
+      ["Tokens won", /^tokens won$/i, "win", 3, "tokens"],
+      ["Satoshis won", /^satoshis won$/i, "win", 4, "bitcoins"],
+      ["Tokens bet", /^tokens bet$/i, "bet", 5, "tokens"],
+      ["Satoshis bet", /^satoshis bet$/i, "bet", 6, "bitcoins"],
     ].map(([name, match, kind, order, only]) => ({
       name,
       match,
@@ -1153,14 +1157,51 @@
     return { edge: 0.0097, sd: 1.15, win: 0.433 }; // Blackjack, the standard strategy
   }
   // How long one Auto-Bet round takes, assuming Bitvest's speed slider is on
-  // Instant (above 8): no animation, only the wait for the server. A guess
-  // until a run on that game has been timed at that speed (see clockRun).
-  define("questWait", {});
-  const WAIT_GUESS = 1000; // Dice took 1.06 s a bet
-  const WAIT_GUESSES = { blackjack: 3000 }; // several requests a hand
+  // Instant (above 8), so without animations. Two things are left, and the
+  // slower one decides: the bets a second Bitvest takes, and the time your
+  // connection needs, as each bet waits for the reply to the last.
+  //
+  // Bitvest's limits by the whole stake of a round (TOK or satoshis), from its
+  // own bet_rate_rule as of 2026-12-31: [stake from, bets per BET_WINDOW], 0 for
+  // no limit. A stake of nothing gets one.
+  const BET_WINDOW = 1050;
+  const BET_RATES = {
+    tokens: [[3000, 0], [1500, 14], [1000, 12], [500, 11], [100, 9], [50, 8], [25, 7], [10, 6], [0, 5]],
+    bitcoins: [[1000, 0], [500, 14], [100, 10], [50, 8], [25, 7], [10, 6], [0, 5]],
+  };
+  function limitMs(stake, coin) {
+    if (!(stake > 0)) return BET_WINDOW;
+    const rate = BET_RATES[coin].find(([from]) => stake >= from)[1];
+    return rate ? BET_WINDOW / rate : 0;
+  }
+
+  // Your connection: how long Bitvest took over the page's own last requests,
+  // as the browser timed them (nothing is sent for this). Bets and the like go
+  // to action.php; until there are a few, the page's regular updates will do,
+  // the quicker ones, as they have more to fetch.
+  const REPLY_GUESS = 250;
+  const replies = { action: [], update: [] };
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        const kind = /^https:\/\/[^/]*\/(action|update)\.php/.exec(e.name)?.[1];
+        if (!kind || !(e.duration > 0)) continue;
+        replies[kind].push(e.duration);
+        if (replies[kind].length > 30) replies[kind].shift();
+      }
+    }).observe({ type: "resource", buffered: true });
+  } catch {} // the guess will do
+  function replyMs() {
+    const at = (times, part) => [...times].sort((a, b) => a - b)[Math.floor(times.length * part)];
+    return replies.action.length >= 3 ? at(replies.action, 0.5) : replies.update.length >= 3 ? at(replies.update, 0.25) : REPLY_GUESS;
+  }
+
+  // Rounds of our own runs that took longer than both (see clockRun): { game: ms }.
+  define("questRoundMs", {});
+  const REQUESTS = { blackjack: 3 }; // a deal and about two decisions a hand
   const atInstant = () => Number($id("game-speed")?.value) > 8;
-  const pace = (game) => settings.questWait?.[game] ?? WAIT_GUESSES[game] ?? WAIT_GUESS;
-  const paceKnown = (game) => settings.questWait?.[game] !== undefined;
+  const pace = (game, stake, coin) => Math.max(limitMs(stake, coin), settings.questRoundMs?.[game] ?? replyMs() * (REQUESTS[game] || 1));
+  const paceKnown = (game) => !REQUESTS[game] || settings.questRoundMs?.[game] !== undefined;
   function estimate(plan, coin) {
     const key = plan.coin || coin;
     const unit = key === "bitcoins" ? 1e-8 : 1;
@@ -1168,6 +1209,7 @@
     // The runs, without the top-ups that only cover Bitvest's rounding.
     const runs = [plan, ...(plan.more || []).filter((m) => m.wait !== LAG_MS)];
     let rounds = 0;
+    let ms = 0;
     let cost = 0;
     let spread = 0;
     let staked = 0;
@@ -1178,11 +1220,12 @@
       const bet = Number(run.bet || plan.bet || COINS[key].bet) / unit;
       const lines = a.bits || 1;
       rounds += n;
+      ms += n * pace(plan.game, lines * bet, key);
       staked += n * lines * bet;
       cost += n * lines * bet * o.edge;
       spread += n * lines * (bet * o.sd) ** 2;
     }
-    return { rounds, ms: rounds * pace(plan.game), known: paceKnown(plan.game), cost, bad: Math.min(staked, cost + 1.65 * Math.sqrt(spread)), coin: key };
+    return { rounds, ms, known: paceKnown(plan.game), cost, bad: Math.min(staked, cost + 1.65 * Math.sqrt(spread)), coin: key };
   }
   const amount = (n, coin) => (n < 1 ? `under ${coin === "bitcoins" ? "1 satoshi" : "1 TOK"}` : COINS[coin].many(fmt(n)));
   function spellMs(ms) {
@@ -1625,7 +1668,7 @@
   function paintTally() {
     let line = document.querySelector(".bvplus-tally");
     const table = questList();
-    const coins = Object.entries(tally?.coins || {});
+    const coins = Object.entries(tally?.coins || {}).sort(([a], [b]) => (b === "tok") - (a === "tok")); // TOK first
     if (!settings[KEY] || !table || !tally || (!tally.live && !coins.length)) {
       line?.remove();
       return;
@@ -1704,7 +1747,13 @@
     const c = mine?.clock;
     if (!c?.from || c.n - c.from.n < CLOCK_PLAYS) return;
     const ms = (c.at - c.from.at) / (c.n - c.from.n);
-    if (ms > 50 && ms < 60000) B.set("questWait", { ...settings.questWait, [mine.plan.game]: Math.round(ms) });
+    if (!(ms > 50 && ms < 60000)) return;
+    // Held back by Bitvest's limit, it says nothing about a bigger bet's speed.
+    const { game, auto, bet } = mine.plan;
+    const coin = mine.plan.coin || mine.coin;
+    const stake = (Number(bet || COINS[coin].bet) / (coin === "bitcoins" ? 1e-8 : 1)) * (auto.bits || 1);
+    const { [game]: _, ...rest } = settings.questRoundMs || {};
+    B.set("questRoundMs", ms > limitMs(stake, coin) * 1.15 ? { ...rest, [game]: Math.round(ms) } : rest);
   }
 
   function watchRun() {
@@ -1832,7 +1881,7 @@
 
   // "Cost: about 5 TOK" with its label in bold.
   function planLine(text) {
-    const m = /^([A-Z][a-z]+(?: [a-z]+)?:) (.*)$/s.exec(text);
+    const m = /^([A-Z][a-z]+(?: [a-z]+){0,2}:) (.*)$/s.exec(text);
     return m ? el("li", {}, el("b", { textContent: m[1] }), ` ${m[2]}`) : el("li", { textContent: text });
   }
 
@@ -1925,8 +1974,15 @@
     return (other && questLeft(other.quest)) || 0;
   };
 
+  // A quest in one line, under its name: "78,084 to go · about 7 minutes · about 781 satoshis".
+  const sumUp = (left, est) => `${fmt(left)} to go · ${spellMs(est.ms)} · ${est.cost < 1 ? "" : "about "}${amount(est.cost, est.coin)}`;
+  const questTitle = (name, ...under) => el("span", { className: "bvplus-cat-title" }, el("span", { className: "bvplus-runall-name", textContent: name }), ...under);
+  // One quest by itself: the same bar and box, always open.
+  const questCard = (name, sum, ...inside) =>
+    el("div", { className: "bvplus-runall-item bvplus-assist-card" }, el("div", { className: "bvplus-runall-head" }, questTitle(name, ...(sum ? [sum] : []))), el("div", { className: "bvplus-runall-details" }, ...inside));
+
   // Run all: one popup for every quest Quest assist can do, each with a
-  // tick box; then they run one after another, stricter goals first. Each
+  // tick box; then they run one after another, by their recipes' `order`. Each
   // quest's progress is read again just before its turn, so what an earlier
   // run already did (a 50x hit is also a 20x hit, a Top/Bottom game for one
   // Keno quest is one for the next) isn't done twice.
@@ -1938,7 +1994,12 @@
     const items = [];
     const addUp = () => {
       if (items.length < list.length) return; // still being built
-      const est = items.filter((i) => i.box.checked).map((i) => estimate(i.view.plan(), pick.value));
+      for (const i of items) {
+        i.est = estimate(i.view.plan(), pick.value);
+        i.sum.textContent = sumUp(i.left, i.est);
+        i.node.classList.toggle("bvplus-runall-off", !i.box.checked);
+      }
+      const est = items.filter((i) => i.box.checked).map((i) => i.est);
       const coins = ["tokens", "bitcoins"].flatMap((c) => {
         const own = est.filter((e) => e.coin === c);
         if (!own.length) return [];
@@ -1957,12 +2018,24 @@
       const left = questLeft(q.quest) || 0;
       const view = planView(q.recipe, left, pick, questRound(q.quest), () => partnerLeft(q.recipe, list.filter((x) => boxes.get(x).checked)), addUp);
       box.addEventListener("change", addUp);
-      items.push({
-        q,
-        box,
-        view,
-        node: el("div", { className: "bvplus-runall-item" }, el("label", {}, box, ` ${q.name} (${fmt(left)} to go)`), view.list, view.choiceRow || "", view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : ""),
+      // A folding section like the Plus panel's: closed, its heading sums it up.
+      box.setAttribute("aria-label", `Run "${q.name}"`);
+      const sum = el("span", { className: "bvplus-runall-sum" });
+      const head = el(
+        "button",
+        { type: "button", className: "bvplus-cat-head" },
+        questTitle(q.name, sum),
+        el("span", { className: "bvplus-cat-arrow" })
+      );
+      const details = el("div", { className: "bvplus-runall-details", hidden: true }, view.list, view.choiceRow || "", view.coinOnly ? field("Bet in", coinLocked(view.coinOnly)) : "");
+      const node = el("div", { className: "bvplus-cat bvplus-runall-item" }, el("div", { className: "bvplus-runall-head" }, el("label", { className: "bvplus-runall-tick" }, box), head), details);
+      head.setAttribute("aria-expanded", "false");
+      head.addEventListener("click", () => {
+        details.hidden = !details.hidden;
+        node.classList.toggle("bvplus-open", !details.hidden);
+        head.setAttribute("aria-expanded", String(!details.hidden));
       });
+      items.push({ q, left, box, view, sum, node });
     }
     addUp();
     // Unticking one of a pair changes the other's setup.
@@ -1972,7 +2045,7 @@
       body: el(
         "div",
         {},
-        el("p", { textContent: "These run one after another, in this order. Untick any you don't want." }),
+        el("p", { textContent: "These run one after another, in this order. Untick any you don't want, or open one to see and change its setup." }),
         ...items.map((i) => i.node),
         total,
         items.every((i) => i.view.coinOnly)
@@ -2065,20 +2138,22 @@
   function openAssist(quest, name, recipe) {
     const tip = tipOf(recipe);
     if (tip) {
-      B.modal({ title: `Quest assist: ${name}`, body: el("div", {}, ...tip.map((t) => el("p", { textContent: t }))) });
+      B.modal({ title: "Quest assist", body: questCard(name, null, ...tip.map((t) => el("p", { textContent: t }))) });
       return;
     }
     const left = questLeft(quest);
     if (!left) return;
     const pick = coinPick();
-    const view = planView(recipe, left, pick, questRound(quest), () => partnerLeft(recipe, runnable()));
+    const sum = el("span", { className: "bvplus-runall-sum" });
+    let view = null;
+    const paintSum = () => view && (sum.textContent = sumUp(left, estimate(view.plan(), pick.value)));
+    view = planView(recipe, left, pick, questRound(quest), () => partnerLeft(recipe, runnable()), paintSum);
+    paintSum();
     const body = el(
       "div",
       {},
-      el("p", { textContent: `To finish "${name}" (${fmt(left)} to go), Quest assist will set Bitvest's Auto-Bet to:` }),
-      view.list,
-      view.choiceRow || "",
-      field("Bet in", view.coinOnly ? coinLocked(view.coinOnly) : pick),
+      el("p", { textContent: "To finish this quest, Quest assist will set Bitvest's Auto-Bet to:" }),
+      questCard(name, sum, view.list, view.choiceRow || "", field("Bet in", view.coinOnly ? coinLocked(view.coinOnly) : pick)),
       el("p", {
         className: "bvplus-assist-note",
         textContent:
@@ -2086,7 +2161,7 @@
       })
     );
     B.modal({
-      title: `Quest assist: ${name}`,
+      title: "Quest assist",
       body,
       okLabel: "Start",
       cancelLabel: "Cancel",

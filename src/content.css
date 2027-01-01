@@ -118,7 +118,7 @@ button.bvplus-icon-link {
 
 /* Settings */
 /* Folding categories: a heading bar with icon, title, count and arrow. */
-.section.bvplus .bvplus-cat-head {
+:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-head {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -138,10 +138,10 @@ button.bvplus-icon-link {
   text-shadow: none; /* Bitvest shades every button's text */
   cursor: pointer;
 }
-.section.bvplus .bvplus-cat-head:hover {
+:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-head:hover {
   background: rgba(127, 127, 127, 0.26);
 }
-.section.bvplus .bvplus-cat-head:focus-visible {
+:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-head:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
@@ -156,7 +156,7 @@ button.bvplus-icon-link {
   height: 100%;
   fill: currentColor;
 }
-.section.bvplus .bvplus-cat-title {
+:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-title {
   flex: 1;
 }
 .section.bvplus .bvplus-cat-count {
@@ -180,7 +180,7 @@ button.bvplus-icon-link {
   line-height: 1.3em;
   text-align: center;
 }
-.section.bvplus .bvplus-cat-arrow,
+:is(.section.bvplus, .bvplus-runall-item) .bvplus-cat-arrow,
 .section.bvplus .bvplus-caret::after {
   flex: none;
   display: inline-block;
@@ -191,7 +191,7 @@ button.bvplus-icon-link {
   border-color: transparent transparent transparent currentColor;
   transition: transform 0.15s;
 }
-.section.bvplus .bvplus-cat.bvplus-open > .bvplus-cat-head .bvplus-cat-arrow,
+:is(.section.bvplus .bvplus-cat, .bvplus-modal-box .bvplus-runall-item).bvplus-open .bvplus-cat-head .bvplus-cat-arrow,
 .section.bvplus .bvplus-group.bvplus-open .bvplus-caret::after {
   transform: rotate(90deg);
 }
@@ -1179,16 +1179,89 @@ body.light .bvplus-session-pop {
 .bvplus-runall-button {
   margin: 0;
 }
-.bvplus-runall-item label {
-  font-weight: 700;
+/* Its popup: a folding section for each quest, like the Plus panel's, with the
+   tick box where those have their icon. */
+.bvplus-runall-head {
+  display: flex;
+  align-items: stretch;
+  margin-top: 5px;
+  background: rgba(127, 127, 127, 0.16);
 }
-.bvplus-runall-item .bvplus-assist-list {
-  margin-top: 6px;
+.bvplus-runall-head:hover {
+  background: rgba(127, 127, 127, 0.26);
 }
-.bvplus-runall-item + .bvplus-runall-item {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(128, 128, 128, 0.3);
+.bvplus-runall-tick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 2px 0 12px;
+  cursor: pointer;
+}
+.bvplus-runall-tick input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  cursor: pointer;
+}
+.bvplus-runall-item .bvplus-runall-tick {
+  width: auto; /* Bitvest's labels take the whole line */
+}
+.bvplus-runall-item .bvplus-runall-head .bvplus-cat-head,
+.bvplus-runall-item .bvplus-runall-head .bvplus-cat-head:hover {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 8px 10px;
+  background: none;
+  line-height: 1.35;
+}
+.bvplus-runall-name,
+.bvplus-runall-sum {
+  display: block;
+}
+.bvplus-runall-sum {
+  font-size: 0.8em;
+  font-weight: normal;
+  opacity: 0.75;
+}
+.bvplus-runall-off .bvplus-cat-title {
+  opacity: 0.5;
+}
+.bvplus-runall-off .bvplus-runall-name {
+  text-decoration: line-through;
+}
+.bvplus-runall-details {
+  padding: 2px 12px 8px;
+  border: 1px solid rgba(127, 127, 127, 0.16);
+  border-top: 0;
+}
+.bvplus-runall-details .bvplus-assist-list {
+  margin: 8px 0 6px;
+}
+.bvplus-runall-details .bvplus-assist-list li + li {
+  margin-top: 4px;
+}
+/* One quest's own popup: the same, but nothing to tick or fold. */
+.bvplus-assist-card .bvplus-runall-head,
+.bvplus-assist-card .bvplus-runall-head:hover {
+  padding: 8px 12px;
+  background: rgba(127, 127, 127, 0.16);
+  font-size: 1.05em;
+  font-weight: bold;
+  line-height: 1.35;
+}
+.bvplus-runall-details[hidden] {
+  display: none;
+}
+.bvplus-runall-total {
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid rgba(127, 127, 127, 0.6);
+  font-weight: normal;
+}
+.bvplus-runall-total:empty {
+  display: none;
 }
 .bvplus-runall-coin hr {
   margin: 16px 0 12px;

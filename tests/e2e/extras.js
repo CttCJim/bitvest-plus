@@ -24,7 +24,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   await until(async () => /Left to do/.test(await info()));
   t = await info();
   // Slots: 2,688 lines at 1.76% = 47 TOK; Dice: 429 bets at 1% = 4.
-  check("under the quests: betting time and likely cost, TOK and satoshis apart", /Left to do: about \d+ .* of betting at Instant speed, a rough guess, costing about 52 TOK \([\d,]+ TOK with bad luck\) plus about 9\d\d satoshis \([\d,]+ satoshis with bad luck\)/.test(t), t);
+  check("under the quests: betting time and likely cost, TOK and satoshis apart", /Left to do: about \d+ .* of betting at Instant speed, costing about 52 TOK \([\d,]+ TOK with bad luck\) plus about 9\d\d satoshis \([\d,]+ satoshis with bad luck\)/.test(t), t);
   check("…saying which quests have no assist", /Not counting 1 without an assist/.test(t), t);
   check("…and what the chain is worth (200% in two weeks until the ledger knows)", /adds 29,287 TOK a set\. Losing it costs about 220,000 TOK/.test(t), t);
   await until(async () => (await saved("questLedger"))?.sets?.length);
@@ -35,14 +35,14 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
   await sleep(200);
   t = await modalText();
-  check("the Assist popup gives cost, bad luck and time", /Cost: about 47 TOK.*With bad luck: up to about 4\d\d TOK \(1 run in 20 costs more\).*Time: about \d+ minutes at Instant speed \(a rough guess/s.test(t), t);
+  check("the Assist popup gives cost, bad luck and time", /Cost: about 47 TOK.*With bad luck: up to about 4\d\d TOK \(1 run in 20 costs more\).*Time: under a minute at Instant speed$|Time: under a minute at Instant speed[^(]/s.test(t), t);
   await modalBtn(".bvplus-modal-ok");
   await until(() => P("autoStarts.length === 1"));
   await P("(() => { const s = document.createElement('input'); s.id = 'game-speed'; s.value = '8.25'; document.body.append(s); return true })()");
   await sleep(300);
   // 14 rounds, one every 300 ms, time the game.
   await P("(() => { const n = document.querySelector('.auto_bet .total_plays'); let i = 0; const t = setInterval(() => { n.textContent = String(++i); if (i === 1) mock.bet('slot', 'tok', 0.00000001, 20, 0.0000005, 900); if (i === 14) clearInterval(t); }, 300); return true })()");
-  await until(async () => (await saved("questWait"))?.slot);
+  await until(async () => (await saved("questRoundMs"))?.slot);
   check("the run is timed while it's still going", /incomplete/.test(await P("document.querySelector('.quest-1').className")));
   await sleep(5200);
   await P("mock.setQuestState(1, 'complete'); true");
@@ -50,7 +50,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   led = (await saved("questLedger")).sets;
   check("Quest assist's bets are counted with the set", led.length === 1 && led[0].bets?.tok?.bets === 1 && Math.round(led[0].bets.tok.profit * 1e8) === 30, JSON.stringify(led[0].bets));
   check("a finished quest is ticked off in the same set", led[0].quests.map((q) => +q.done).join("") === "10100");
-  const pace = (await saved("questWait"))?.slot;
+  const pace = (await saved("questRoundMs"))?.slot;
   check("the run was timed, for the next estimate", pace > 220 && pace < 420, String(pace));
   // A timer that lags doesn't make a second set; the next day's does.
   await P("mock.setQuestTimer('15:00'); mock.setQuestState(2, 'complete'); true");
@@ -79,7 +79,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
 
   // --- Chain alarm: earlier when the quests left need longer
   await clearNotes();
-  await store({ questWait: { dice: 10000 }, chainAlarmSent: {} });
+  await store({ questRoundMs: { dice: 10000 }, chainAlarmSent: {} });
   await P(`mock.setQuestTimer('6:00'); mock.setQuestList([["Winning bets on Dice", "0 / 1200", "incomplete"], ["Q", "1 / 1", "complete"]]); true`);
   await sleep(600);
   a = await alerts();
@@ -96,7 +96,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("…unless you turn that off", !(await alerts()).some((x) => /chain/i.test(x)), (await alerts()).join());
   await P("mock.setQuestTimer('2:00'); true");
   await sleep(400);
-  await store({ chainAlarmBetting: true, questWait: {} });
+  await store({ chainAlarmBetting: true, questRoundMs: {} });
 
   // --- Row builder
   const pick = (cls, v) => P(`(() => { const s = document.querySelector('${cls}'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change')); s.dispatchEvent(new Event('input')); return true })()`);
