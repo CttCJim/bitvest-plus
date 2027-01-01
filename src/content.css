@@ -1272,6 +1272,26 @@ body.light .bvplus-session-pop {
   grid-template-columns: 12.5em 1fr;
 }
 
+/* Summary after Run all: a mark where the tick box was. */
+.bvplus-summary .bvplus-runall-head {
+  align-items: center;
+  gap: 10px;
+}
+.bvplus-summary .bvplus-cat-title {
+  min-width: 0;
+}
+.bvplus-summary-mark {
+  flex: none;
+  width: 17px;
+  text-align: center;
+}
+.bvplus-summary .bvplus-pl-up {
+  color: #1c8f4a;
+}
+.bvplus-summary .bvplus-pl-down {
+  color: #cf3a2b;
+}
+
 /* Quest guide button on the Quest assist row. */
 .section.bvplus .bvplus-guide-open {
   align-self: flex-start;

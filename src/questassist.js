@@ -1157,9 +1157,10 @@
     return { edge: 0.0097, sd: 1.15, win: 0.433 }; // Blackjack, the standard strategy
   }
   // How long one Auto-Bet round takes, assuming Bitvest's speed slider is on
-  // Instant (above 8), so without animations. Two things are left, and the
-  // slower one decides: the bets a second Bitvest takes, and the time your
-  // connection needs, as each bet waits for the reply to the last.
+  // Instant (above 8), so without animations. Best is what your own Auto-Bets
+  // really did (watchSpeed). Without that, two things are left and the slower
+  // one decides: the bets a second Bitvest takes, and the time your connection
+  // needs, as each bet waits for the reply to the last.
   //
   // Bitvest's limits by the whole stake of a round (TOK or satoshis), from its
   // own bet_rate_rule as of 2026-12-31: [stake from, bets per BET_WINDOW], 0 for
@@ -1169,39 +1170,118 @@
     tokens: [[3000, 0], [1500, 14], [1000, 12], [500, 11], [100, 9], [50, 8], [25, 7], [10, 6], [0, 5]],
     bitcoins: [[1000, 0], [500, 14], [100, 10], [50, 8], [25, 7], [10, 6], [0, 5]],
   };
+  const tierOf = (stake, coin) => BET_RATES[coin].find(([from]) => stake >= from);
   function limitMs(stake, coin) {
     if (!(stake > 0)) return BET_WINDOW;
-    const rate = BET_RATES[coin].find(([from]) => stake >= from)[1];
+    const rate = tierOf(stake, coin)[1];
     return rate ? BET_WINDOW / rate : 0;
   }
 
-  // Your connection: how long Bitvest took over the page's own last requests,
-  // as the browser timed them (nothing is sent for this). Bets and the like go
-  // to action.php; until there are a few, the page's regular updates will do,
-  // the quicker ones, as they have more to fetch.
+  // Your connection: how long Bitvest took over the page's own requests, as the
+  // browser timed them (nothing is sent for this). Bets and the like go to
+  // action.php. When there are none, the page's background updates show how the
+  // connection is now: they take longer, but by about the same factor each time,
+  // which is learned while you bet.
   const REPLY_GUESS = 250;
+  const UPDATE_RATIO = 0.65; // a bet's time over an update's, until yours is known (190 and 300 ms, measured once)
+  const REPLY_KEEP_MS = 10 * 60 * 1000; // older ones say little about now
+  define("questReply", null); // the last known { bet, update }
   const replies = { action: [], update: [] };
-  try {
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) {
-        const kind = /^https:\/\/[^/]*\/(action|update)\.php/.exec(e.name)?.[1];
-        if (!kind || !(e.duration > 0)) continue;
-        replies[kind].push(e.duration);
-        if (replies[kind].length > 30) replies[kind].shift();
-      }
-    }).observe({ type: "resource", buffered: true });
-  } catch {} // the guess will do
-  function replyMs() {
-    const at = (times, part) => [...times].sort((a, b) => a - b)[Math.floor(times.length * part)];
-    return replies.action.length >= 3 ? at(replies.action, 0.5) : replies.update.length >= 3 ? at(replies.update, 0.25) : REPLY_GUESS;
+  const part = (times, p) => [...times].sort((a, b) => a - b)[Math.floor(times.length * p)];
+  const recent = (kind) => {
+    const times = replies[kind].filter((r) => performance.now() - r.at < REPLY_KEEP_MS).map((r) => r.ms);
+    return times.length >= 3 ? part(times, 0.5) : 0;
+  };
+  // What a bet's reply takes now, or 0 if nothing tells.
+  const betReply = () => {
+    const kept = settings.questReply;
+    return recent("action") || recent("update") * (kept ? kept.bet / kept.update : UPDATE_RATIO) || kept?.bet || 0;
+  };
+  const replyMs = () => betReply() || REPLY_GUESS;
+  function watchReplies() {
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          const kind = /^https:\/\/[^/]*\/(action|update)\.php/.exec(e.name)?.[1];
+          if (!kind || !(e.duration > 0)) continue;
+          replies[kind].push({ ms: e.duration, at: e.startTime + e.duration });
+          if (replies[kind].length > 30) replies[kind].shift();
+        }
+        const now = { bet: Math.round(recent("action")), update: Math.round(recent("update")) };
+        const kept = settings.questReply;
+        if (now.bet && now.update && (!kept || ["bet", "update"].some((k) => Math.abs(now[k] - kept[k]) > kept[k] * 0.15))) B.set("questReply", now);
+      }).observe({ type: "resource", buffered: true });
+    } catch {} // the guess will do
   }
 
-  // Rounds of our own runs that took longer than both (see clockRun): { game: ms }.
-  define("questRoundMs", {});
+  // What your Auto-Bets did, by game, coin and stake tier (as the limit goes by
+  // that): { "dice:tokens:10": { ms: per round, reply: betReply() then } }.
+  define("questSpeed", {});
+  const LIMITED = 1.15; // up to this far over Bitvest's limit, the limit is what held it back
   const REQUESTS = { blackjack: 3 }; // a deal and about two decisions a hand
+  const speedKey = (game, stake, coin) => `${game}:${coin}:${stake > 0 ? tierOf(stake, coin)[0] : "none"}`;
+  // A connection that has since got slower or faster moves it along.
+  const forNow = (seen) => seen.ms * (betReply() && seen.reply ? Math.min(3, Math.max(1 / 3, betReply() / seen.reply)) : 1);
+  function pace(game, stake, coin) {
+    const limit = limitMs(stake, coin);
+    const all = settings.questSpeed || {};
+    const seen = all[speedKey(game, stake, coin)];
+    if (seen && seen.ms <= limit * LIMITED) return seen.reply && betReply() > seen.reply * LIMITED ? Math.max(seen.ms, betReply() * (REQUESTS[game] || 1)) : seen.ms;
+    if (seen) return Math.max(limit, forNow(seen));
+    // Another stake on this game tells how long its rounds take, if it was the
+    // connection that held it back.
+    const waits = Object.entries(all)
+      .filter(([key, v]) => {
+        const [g, c, from] = key.split(":");
+        return g === game && from !== "none" && v.ms > limitMs(Number(from) || 1, c) * LIMITED;
+      })
+      .map(([, v]) => forNow(v));
+    return Math.max(limit, waits.length ? part(waits, 0.5) : replyMs() * (REQUESTS[game] || 1));
+  }
+  const paceKnown = (game) => !REQUESTS[game] || Object.keys(settings.questSpeed || {}).some((key) => key.startsWith(`${game}:`));
+
+  // Counts the bets a second of any Auto-Bet, ours or yours, by Bitvest's Total
+  // Plays: a first figure after SPEED_FIRST_MS, then a new one every
+  // SPEED_NEXT_MS. Only where it says something about our runs: on Instant, a
+  // flat bet in TOK or BTC, no delay between bets, and the tab in view
+  // (browsers slow down the timers of hidden ones).
+  const SPEED_FIRST_MS = 5000;
+  const SPEED_NEXT_MS = 30000;
+  const SPEED_PLAYS = 10;
   const atInstant = () => Number($id("game-speed")?.value) > 8;
-  const pace = (game, stake, coin) => Math.max(limitMs(stake, coin), settings.questRoundMs?.[game] ?? replyMs() * (REQUESTS[game] || 1));
-  const paceKnown = (game) => !REQUESTS[game] || settings.questRoundMs?.[game] !== undefined;
+  let clock = null; // { key, n, at, from: { n, at }, wait }
+  function watchSpeed() {
+    const value = (id) => Number($id(id)?.value) || 0;
+    const coin = $id("auto-currency-select")?.value;
+    const plays = Number((document.querySelector(".auto_bet .total_plays")?.textContent || "").replace(/,/g, ""));
+    const flat = ["auto-win", "auto-loss"].every((id) => [0, 1].includes(value(id)));
+    if (!settings[KEY] || document.hidden || !autoRunning() || !atInstant() || !BET_RATES[coin] || !flat || value("auto-delay") || !Number.isFinite(plays)) return clockEnd();
+    const game = $id("auto-game-select").value;
+    const lines = game === "slot" || game === "bitdrop" ? Math.max(1, value("auto-bits")) : 1;
+    const stake = Math.round((value("auto-start") / (coin === "bitcoins" ? 1e-8 : 1)) * lines);
+    const key = speedKey(game, stake, coin);
+    if (clock && (clock.key !== key || plays < clock.n)) clockEnd();
+    if (!clock) return void (clock = { key, n: plays, at: 0, from: null, wait: SPEED_FIRST_MS });
+    if (plays === clock.n) return;
+    clock.n = plays;
+    clock.at = Date.now();
+    clock.from ??= { n: plays, at: clock.at }; // the first change seen, as the count may have stood still before
+    if (clock.at - clock.from.at >= clock.wait && clockSave()) Object.assign(clock, { from: { n: plays, at: clock.at }, wait: SPEED_NEXT_MS });
+  }
+  function clockSave() {
+    const plays = clock.n - clock.from.n;
+    const ms = (clock.at - clock.from.at) / plays;
+    if (plays < SPEED_PLAYS || !(ms > 20 && ms < 60000)) return false;
+    const old = settings.questSpeed?.[clock.key];
+    const mix = (a, b) => Math.round(old ? (a + b) / 2 : b); // one odd stretch shouldn't decide it
+    B.set("questSpeed", { ...settings.questSpeed, [clock.key]: { ms: mix(old?.ms, ms), reply: old?.reply && betReply() ? mix(old.reply, betReply()) : Math.round(betReply() || old?.reply || 0) } });
+    return true;
+  }
+  // What's left of the last stretch counts too, if it was long enough.
+  function clockEnd() {
+    if (clock?.from && clock.at - clock.from.at >= SPEED_FIRST_MS) clockSave();
+    clock = null;
+  }
   function estimate(plan, coin) {
     const key = plan.coin || coin;
     const unit = key === "bitcoins" ? 1e-8 : 1;
@@ -1650,38 +1730,45 @@
       bets = JSON.parse(e.detail);
     } catch {}
     const fresh = {};
-    for (const b of bets) {
-      if (!tally.plays.has(`${b.game}:${b.coin}`) || Number(b.id) <= (tally.since[b.game] || 0)) continue;
-      const c = (tally.coins[b.coin] ??= { bets: 0, wagered: 0, profit: 0 });
+    const add = (coins, b) => {
+      const c = (coins[b.coin] ??= { bets: 0, wagered: 0, profit: 0 });
       c.bets += 1;
       c.wagered += b.bet;
       c.profit += b.payout - b.bet;
-      const f = (fresh[b.coin] ??= { bets: 0, wagered: 0, profit: 0 });
-      f.bets += 1;
-      f.wagered += b.bet;
-      f.profit += b.payout - b.bet;
+    };
+    for (const b of bets) {
+      if (!tally.plays.has(`${b.game}:${b.coin}`) || Number(b.id) <= (tally.since[b.game] || 0)) continue;
+      add(tally.coins, b);
+      add(fresh, b);
+      if (tally.part) add(tally.part, b); // the quest of a Run all it was for
     }
     if (tally.quests && Object.keys(fresh).length) B.ledger?.addBets(fresh);
     paintTally();
+    tally.onBets?.();
   });
+
+  // { tok: { bets, wagered, profit } } -> a line per coin, TOK first.
+  function profitLines(coins) {
+    const amount = (coin, v, signed) =>
+      coin === "tok" ? `${B.bets.tokAmount(v, signed)} TOK` : `${B.bets.coinAmount(v, signed)} ${coin.toUpperCase()}`;
+    return Object.entries(coins)
+      .sort(([a], [b]) => (b === "tok") - (a === "tok"))
+      .map(([coin, c]) => {
+        const profit = Math.abs(c.profit) < 5e-11 ? 0 : c.profit; // not a rounding crumb
+        return { kind: B.bets.plClass(profit), profit: amount(coin, profit, true), rest: ` (${s(c.bets, "bet")}, ${amount(coin, c.wagered)} wagered)` };
+      });
+  }
 
   function paintTally() {
     let line = document.querySelector(".bvplus-tally");
     const table = questList();
-    const coins = Object.entries(tally?.coins || {}).sort(([a], [b]) => (b === "tok") - (a === "tok")); // TOK first
-    if (!settings[KEY] || !table || !tally || (!tally.live && !coins.length)) {
+    const rows = profitLines(tally?.coins || {});
+    if (!settings[KEY] || !table || !tally || (!tally.live && !rows.length)) {
       line?.remove();
       return;
     }
     if (!line) line = el("div", { className: "bvplus-tally" });
     if (table.nextElementSibling !== line) table.after(line);
-    const amount = (coin, v, signed) =>
-      coin === "tok" ? `${B.bets.tokAmount(v, signed)} TOK` : `${B.bets.coinAmount(v, signed)} ${coin.toUpperCase()}`;
-    const rows = coins.map(([coin, c]) => ({
-      kind: B.bets.plClass(Math.abs(c.profit) < 5e-11 ? 0 : c.profit), // not a rounding crumb
-      profit: amount(coin, Math.abs(c.profit) < 5e-11 ? 0 : c.profit, true),
-      rest: ` (${s(c.bets, "bet")}, ${amount(coin, c.wagered)} wagered)`,
-    }));
     // The quest panel is watched for changes, so only touch what changed.
     const key = JSON.stringify([tally.live, rows]);
     if (line.dataset.shown === key) return;
@@ -1723,44 +1810,10 @@
     const late = setTimeout(end, 20 * 1000);
   }
 
-  // Times our runs by Bitvest's Total Plays, for the estimates: from the first
-  // play seen, once CLOCK_PLAYS have gone by and again when the run ends. Only
-  // while the speed slider is on Instant, as that's what the estimates assume.
-  const CLOCK_PLAYS = 10;
-  function clockRun(mine) {
-    const n = Number((document.querySelector(".auto_bet .total_plays")?.textContent || "").replace(/,/g, ""));
-    if (!Number.isFinite(n)) return;
-    if (!atInstant()) return void (mine.clock = null);
-    const c = mine.clock;
-    if (!c || n < c.n) mine.clock = { from: null, n, at: 0 };
-    else if (n > c.n) {
-      c.from ??= { n, at: Date.now() };
-      c.n = n;
-      c.at = Date.now();
-      if (!c.saved && n - c.from.n >= CLOCK_PLAYS) {
-        c.saved = true;
-        clockSave(mine);
-      }
-    }
-  }
-  function clockSave(mine) {
-    const c = mine?.clock;
-    if (!c?.from || c.n - c.from.n < CLOCK_PLAYS) return;
-    const ms = (c.at - c.from.at) / (c.n - c.from.n);
-    if (!(ms > 50 && ms < 60000)) return;
-    // Held back by Bitvest's limit, it says nothing about a bigger bet's speed.
-    const { game, auto, bet } = mine.plan;
-    const coin = mine.plan.coin || mine.coin;
-    const stake = (Number(bet || COINS[coin].bet) / (coin === "bitcoins" ? 1e-8 : 1)) * (auto.bits || 1);
-    const { [game]: _, ...rest } = settings.questRoundMs || {};
-    B.set("questRoundMs", ms > limitMs(stake, coin) * 1.15 ? { ...rest, [game]: Math.round(ms) } : rest);
-  }
-
   function watchRun() {
     clearInterval(watchTimer);
     watchTimer = setInterval(() => {
       if (!run) return clearInterval(watchTimer);
-      clockRun(run);
       const row = run.quest && questRow(run.quest);
       const done = !!row?.classList.contains("complete");
       if (done && autoRunning() && !run.stopping) {
@@ -1798,7 +1851,6 @@
   function finish(message, complete, quiet = false) {
     clearInterval(watchTimer);
     const ended = run;
-    clockSave(ended);
     run = null;
     paint();
     if (ended && !quiet) notify({ key: `assist:${Date.now()}`, slot: "assist", title: "Quest assist", message, feature: "Quest assist" });
@@ -2091,6 +2143,10 @@
     tallyStart();
     paint();
     let done = 0;
+    // For the summary: what each quest's own run took and bet.
+    const reward = rewardEach();
+    const log = list.map((q) => ({ q, ms: 0, est: 0, coins: {}, ran: false, done: false }));
+    let stopped = ""; // why it ended early
     // Not there any more, or done along the way.
     const over = (q) => {
       const row = questRow(q.quest);
@@ -2098,41 +2154,111 @@
     };
     try {
       for (const [i, q] of list.entries()) {
-        if (over(q)) continue;
+        if (over(q)) {
+          log[i].done = !!questRow(q.quest);
+          continue;
+        }
         const left = questLeft(q.quest);
         if (!left) continue;
         await waitFor(() => !autoRunning(), 5000); // the last one's Stop takes a moment
-        const ok = await runQuest(q.quest, q.name, q.recipe.plan(left, COINS[coin], context(q.choice, q.bet, questRound(q.quest), partnerLeft(q.recipe, list.slice(i + 1).filter((x) => !over(x))))), coin);
+        const plan = q.recipe.plan(left, COINS[coin], context(q.choice, q.bet, questRound(q.quest), partnerLeft(q.recipe, list.slice(i + 1).filter((x) => !over(x)))));
+        const entry = log[i];
+        document.dispatchEvent(new CustomEvent("bvplus:bets-watch")); // the last one's bets, before this one's
+        tally.part = entry.coins;
+        entry.est = estimate(plan, coin).ms;
+        const from = Date.now();
+        let ok;
+        try {
+          ok = await runQuest(q.quest, q.name, plan, coin);
+          entry.ran = true;
+          entry.done = ok === true; // noted now: a new set may have replaced the list by the end
+        } finally {
+          entry.ms = Date.now() - from;
+        }
         if (ok === "aborted") {
           const next = list.slice(i + 1).find((x) => !over(x));
           if (next && (await askContinue(q.name, next.name))) continue;
-          return;
+          stopped = "You stopped it.";
+          break;
         }
         if (!ok) throw new Error(`${q.name}: the Auto-Bet stopped before the quest was complete, so the rest were cancelled.`);
         done += 1;
       }
-      notify({ key: `assist:all:${Date.now()}`, slot: "assist", title: "Quest assist", message: `Run all finished: ${done} quest${done === 1 ? "" : "s"} done.`, feature: "Quest assist" });
+      if (!stopped) notify({ key: `assist:all:${Date.now()}`, slot: "assist", title: "Quest assist", message: `Run all finished: ${done} quest${done === 1 ? "" : "s"} done.`, feature: "Quest assist" });
     } catch (err) {
-      B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
+      stopped = String(err.message || err);
     } finally {
       series = false;
       tallyEnd();
       paint();
     }
+    showSummary(log, stopped, reward);
+  }
+
+  // What each quest of today's set pays, in TOK.
+  const rewardEach = () => Number((document.querySelector(".quest-full-reward")?.textContent || "").replace(/,/g, "")) || 0;
+
+  // After a run, finished or not: what became of each quest, and the total.
+  // single: one quest by itself, so its figures are only given once.
+  function showSummary(log, stopped, reward, single = false) {
+    const mine = tally;
+    for (const e of log) {
+      const row = questRow(e.q.quest);
+      const same = !!row && questName(row, e.q.quest) === e.q.name;
+      e.done ||= same && row.classList.contains("complete");
+      e.left = e.done || !same ? 0 : questLeft(e.q.quest);
+    }
+    const ok = log.filter((e) => e.done).length;
+    const all = ok === log.length;
+    const body = el("div", { className: "bvplus-summary" });
+    const figures = (coins) => profitLines(coins).flatMap((r) => [" · ", el("b", { className: r.kind, textContent: r.profit }), r.rest]);
+    const fill = () => {
+      const ms = log.reduce((sum, e) => sum + e.ms, 0);
+      const total = profitLines(mine.coins);
+      body.replaceChildren(
+        el("p", {}, single && stopped && !all ? stopped : `${stopped ? `${stopped} ` : ""}${all ? ["", "Your quest is done.", "Both quests are done."][ok] || `All ${ok} quests are done.` : `${ok} of ${s(log.length, "quest")} ${ok === 1 ? "is" : "are"} done.`}`),
+        ...log.map((e) => {
+          const state = e.done ? (e.ran ? "Done" : "Done by the other quests' bets") : `${e.ran ? "Stopped" : "Not run"}${e.left ? `, ${fmt(e.left)} to go` : ""}`;
+          const mark = el("span", { className: `bvplus-summary-mark ${e.done ? "bvplus-pl-up" : "bvplus-pl-down"}`, textContent: e.done ? "✓" : "✕" });
+          const under = el("span", { className: "bvplus-runall-sum" }, state, ...(e.ran && !single ? [` · ${spellMs(e.ms)}`] : []), ...figures(e.coins));
+          return el("div", { className: "bvplus-runall-item bvplus-assist-card" }, el("div", { className: "bvplus-runall-head" }, mark, questTitle(e.q.name, under)));
+        }),
+        el(
+          "div",
+          { className: "bvplus-runall-total" },
+          single ? "" : el("b", { textContent: "All together" }),
+          el("div", {}, `Time: ${spellMs(ms)}${all && ms ? ` (estimated: ${spellMs(log.reduce((sum, e) => sum + e.est, 0))})` : ""}`),
+          ...(total.length ? total.map((r) => el("div", {}, "Profit/loss: ", el("b", { className: r.kind, textContent: r.profit }), r.rest)) : [el("div", { textContent: "No bets counted" })]),
+          ...(reward && ok ? [el("div", { textContent: single ? `Quest reward: ${reward.toLocaleString("en-US")} TOK` : `Quest rewards: ${(ok * reward).toLocaleString("en-US")} TOK (${ok} × ${reward.toLocaleString("en-US")})` })] : [])
+        )
+      );
+    };
+    fill();
+    // The last bets can come in a little later.
+    mine.onBets = fill;
+    B.modal({ title: `${single ? "Quest assist" : "Run all"}: ${stopped && !(single && all) ? "stopped" : "finished"}`, body, onClose: () => (mine.onBets = null) });
   }
 
   // ------------------------------------------------------------------ UI
 
-  // Runs one plan by itself; whatever stops it from starting goes in a popup.
+  // Runs one plan by itself; whatever stops it from starting goes in a popup,
+  // and so does how it went, for a real quest (not a try from the guide).
   async function startOne(quest, name, plan, coin) {
     tallyStart(!!quest);
+    const reward = rewardEach();
+    const est = estimate(plan, coin).ms;
+    const from = Date.now();
+    let ok = null;
     try {
-      await runQuest(quest, name, plan, coin);
+      ok = await runQuest(quest, name, plan, coin);
     } catch (err) {
       B.modal({ title: "Quest assist", body: el("p", { textContent: String(err.message || err) }) });
     } finally {
       tallyEnd();
     }
+    if (!quest || ok === null) return;
+    const entry = { q: { quest, name }, ms: Date.now() - from, est, coins: {}, ran: true, done: ok === true };
+    showSummary([entry], ok === true ? "" : ok === "aborted" ? "You stopped it." : "The Auto-Bet stopped before the quest was complete.", reward, true);
   }
 
   function openAssist(quest, name, recipe) {
@@ -2480,6 +2606,8 @@
   }
 
   onStart(() => {
+    watchReplies();
+    setInterval(watchSpeed, 250);
     const section = document.querySelector(".quest-section");
     if (section) new MutationObserver(paint).observe(section, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], characterData: true });
     B.onChange(KEY, paint);

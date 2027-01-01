@@ -79,14 +79,18 @@ feature stays out of the way instead of erroring.
   of the others), then stricter goals before easier ones, Dice's "98 or higher"
   and "2 or lower" rolls after the other Dice quests (whose bets may roll them),
   and Games played last of all (every quest's bets count for it), with tick
-  boxes, reading each one's progress again before its turn. While it bets, a
+  boxes, reading each one's progress again before its turn. When a quest or Run
+  all finishes or is stopped, a summary shows what became of each quest, the
+  time it took, the profit or loss and the quest rewards. While it bets, a
   running profit and loss total shows under the quest list (for the whole set in
-  Run all, with TOK and BTC apart). A Tip button says why when your settings
-  keep it from running a quest, and the Quest guide works out any quest you type
-  in, yours, a friend's or a made-up one: pick the quest type, enter its goal
-  and what's done so far, and it compares the ways to finish it by time, average
-  cost and bad luck, recommends one, and lists the steps, with a button to copy
-  them as text for a friend.
+  Run all, with TOK and BTC apart). Its time estimates assume Instant speed and
+  tune themselves: it watches how quickly Bitvest answers you and how many bets
+  a second your own Auto-Bets make (kept on your computer, never sent). A Tip
+  button says why when your settings keep it from running a quest, and the Quest
+  guide works out any quest you type in, yours, a friend's or a made-up one:
+  pick the quest type, enter its goal and what's done so far, and it compares
+  the ways to finish it by time, average cost and bad luck, recommends one, and
+  lists the steps, with a button to copy them as text for a friend.
 - **Custom rows**: (set purple rows, under Quest assist) some quests go much
   faster with a purple row built for them (Slots 50x, Plinko 20x and 50x, Bit
   Spin 7.77x). Quest assist can set your purple row for the run and put yours

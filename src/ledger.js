@@ -315,7 +315,7 @@
     };
     const section = document.querySelector(".quest-section");
     if (section) new MutationObserver(both).observe(section, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], characterData: true });
-    for (const k of [KEY + "On", "questAssist", "questAssistRows", "questRoundMs"]) onChange(k, both);
+    for (const k of [KEY + "On", "questAssist", "questAssistRows", "questSpeed", "questReply"]) onChange(k, both);
     both();
   });
 

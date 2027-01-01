@@ -32,7 +32,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("the set is written down with its reward, chain and goals", led?.sets.length === 1 && led.sets[0].user === "tester" && led.sets[0].reward === 8786 && led.sets[0].chain === 200 && led.sets[0].quests.map((q) => q.goal).join() === "111,17,19,9,97197" && led.sets[0].quests.map((q) => +q.done).join("") === "00100" && led.sets[0].quests[2].paid === 8786, JSON.stringify(led));
   check("…and when it started: 3:59 ago", Math.abs(Date.now() - 239 * 60000 - led.sets[0].start) < 90000, String((Date.now() - led.sets[0].start) / 60000));
   // An assist's bets go with it.
-  await P("document.querySelector('.quest-1 .bvplus-assist').click(), true");
+  await P("document.querySelector('.bvplus-summary')?.closest('.bvplus-modal-box').querySelector('.bvplus-modal-ok').click(); document.querySelector('.quest-1 .bvplus-assist').click(), true");
   await sleep(200);
   t = await modalText();
   check("the Assist popup gives cost, bad luck and time", /Cost: about 47 TOK.*With bad luck: up to about 4\d\d TOK \(1 run in 20 costs more\).*Time: under a minute at Instant speed$|Time: under a minute at Instant speed[^(]/s.test(t), t);
@@ -40,9 +40,9 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   await until(() => P("autoStarts.length === 1"));
   await P("(() => { const s = document.createElement('input'); s.id = 'game-speed'; s.value = '8.25'; document.body.append(s); return true })()");
   await sleep(300);
-  // 14 rounds, one every 300 ms, time the game.
-  await P("(() => { const n = document.querySelector('.auto_bet .total_plays'); let i = 0; const t = setInterval(() => { n.textContent = String(++i); if (i === 1) mock.bet('slot', 'tok', 0.00000001, 20, 0.0000005, 900); if (i === 14) clearInterval(t); }, 300); return true })()");
-  await until(async () => (await saved("questRoundMs"))?.slot);
+  // 24 rounds, one every 300 ms, time the game.
+  await P("(() => { const n = document.querySelector('.auto_bet .total_plays'); let i = 0; const t = setInterval(() => { n.textContent = String(++i); if (i === 1) mock.bet('slot', 'tok', 0.00000001, 20, 0.0000005, 900); if (i === 24) clearInterval(t); }, 300); return true })()");
+  await until(async () => (await saved("questSpeed"))?.["slot:tokens:10"]);
   check("the run is timed while it's still going", /incomplete/.test(await P("document.querySelector('.quest-1').className")));
   await sleep(5200);
   await P("mock.setQuestState(1, 'complete'); true");
@@ -50,12 +50,16 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   led = (await saved("questLedger")).sets;
   check("Quest assist's bets are counted with the set", led.length === 1 && led[0].bets?.tok?.bets === 1 && Math.round(led[0].bets.tok.profit * 1e8) === 30, JSON.stringify(led[0].bets));
   check("a finished quest is ticked off in the same set", led[0].quests.map((q) => +q.done).join("") === "10100");
-  const pace = (await saved("questRoundMs"))?.slot;
-  check("the run was timed, for the next estimate", pace > 220 && pace < 420, String(pace));
+  const pace = (await saved("questSpeed"))?.["slot:tokens:10"]?.ms;
+  check("the run was timed, for the next estimate (20 TOK a spin, so its 10 TOK tier)", pace > 260 && pace < 340, String(pace));
   // A timer that lags doesn't make a second set; the next day's does.
   await P("mock.setQuestTimer('15:00'); mock.setQuestState(2, 'complete'); true");
   await until(async () => (await saved("questLedger")).sets[0].quests[1].done);
   check("a late timer still means the same set", (await saved("questLedger")).sets.length === 1);
+
+  t = await modalText();
+  check("one quest by itself ends with a summary too: time, profit and reward", /^Quest assist: finishedYour quest is done\.✓Hit 20x or higher on SlotsDoneTime: under a minute \(estimated: .*\)Profit\/loss: \+30 TOK \(1 bet, 20 TOK wagered\)Quest reward: 8,786 TOKOK$/.test(t), t);
+  await modalBtn(".bvplus-modal-ok");
 
   // --- The popup, with a history
   const set = (ago, done, chain, extra = {}) => ({ user: "tester", start: Date.now() - ago * day, reward: 3000 + 30 * chain, chain, quests: [1, 2, 3, 4, 5].map((n) => ({ name: `Q${n}`, goal: String(ago), done: n <= done, paid: n <= done ? 3000 + 30 * chain : undefined })), ...extra });
@@ -79,7 +83,7 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
 
   // --- Chain alarm: earlier when the quests left need longer
   await clearNotes();
-  await store({ questRoundMs: { dice: 10000 }, chainAlarmSent: {} });
+  await store({ questSpeed: { "dice:tokens:0": { ms: 10000, reply: 0 } }, chainAlarmSent: {} });
   await P(`mock.setQuestTimer('6:00'); mock.setQuestList([["Winning bets on Dice", "0 / 1200", "incomplete"], ["Q", "1 / 1", "complete"]]); true`);
   await sleep(600);
   a = await alerts();
@@ -96,7 +100,29 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("…unless you turn that off", !(await alerts()).some((x) => /chain/i.test(x)), (await alerts()).join());
   await P("mock.setQuestTimer('2:00'); true");
   await sleep(400);
-  await store({ chainAlarmBetting: true, questRoundMs: {} });
+  await store({ chainAlarmBetting: true, questSpeed: {} });
+  // --- Your own Auto-Bets tell how fast bets go, too
+  const ownRun = async (bet, loss, every, rounds) => {
+    await P(`(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("auto-start", "${bet}"); set("auto-win", ""); set("auto-loss", "${loss}"); set("auto-delay", "");
+      document.querySelector(".auto_bet .total_plays").textContent = "0"; document.getElementById("auto-start-button").click(); return true })()`);
+    await sleep(600);
+    await P(`(() => { const n = document.querySelector(".auto_bet .total_plays"); let i = 0; const t = setInterval(() => { n.textContent = String(++i); if (i === ${rounds}) { clearInterval(t); mock.autoFinish(); } }, ${every}); return true })()`);
+    await sleep(every * rounds + 900);
+  };
+  await P(`mock.setQuestTimer('20:00'); mock.setQuestList([["Winning bets on Dice", "0 / 6000", "incomplete"], ["Q", "1 / 1", "complete"]]); true`);
+  await P("(() => { for (const [id, v] of [['auto-game-select', 'dice'], ['auto-currency-select', 'tokens']]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } return true })()");
+  await until(async () => /Left to do: about 25 min/.test(await info()));
+  check("nothing timed yet: 6,073 bets at a guessed 250 ms", /Left to do: about 25 minutes/.test(await info()), await info());
+  await ownRun("1", "", 400, 16);
+  let speed = await saved("questSpeed");
+  const own = speed?.["dice:tokens:0"]?.ms;
+  check("an Auto-Bet of your own is timed as well", own > 350 && own < 450, JSON.stringify(speed));
+  await until(async () => /Left to do: about (3\d|4\d) min/.test(await info()));
+  check("…and the estimate goes by it", /Left to do: about (3[6-9]|4[0-5]) minutes/.test(await info()), await info());
+  await ownRun("25", "100", 200, 30);
+  speed = await saved("questSpeed");
+  check("…but not one that raises its bets, as its limit keeps changing", Object.keys(speed).join() === "dice:tokens:0", JSON.stringify(speed));
+  await store({ questSpeed: {} });
 
   // --- Row builder
   const pick = (cls, v) => P(`(() => { const s = document.querySelector('${cls}'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change')); s.dispatchEvent(new Event('input')); return true })()`);
