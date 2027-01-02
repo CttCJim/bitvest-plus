@@ -78,6 +78,18 @@ module.exports = async ({ P, ev, ss, ps, send, check, sleep, clearNotes, attach 
   check("Everything takes in the older ones", /24 in 5 sets/.test(await modalText()) && (await P("document.querySelectorAll('.bvplus-ledger-sets .bvplus-card').length")) === 5);
   const fold = await P("(() => { const c = document.querySelector('.bvplus-ledger-sets .bvplus-card'), b = c.querySelector('.bvplus-card-body'), was = b.offsetHeight; c.querySelector('.bvplus-cat-head').click(); return [was, b.offsetHeight > 20, c.querySelector('.bvplus-cat-head').getAttribute('aria-expanded'), c.querySelector('.bvplus-card-sum').textContent].join('|') })()");
   check("…each set folds open to its quests", /^0\|true\|true\|\d of 5 done · chain bonus \+\d+% · .* TOK$/.test(fold), fold);
+  // New figures, as Quest assist's bets bring them: the same section, still open.
+  await P("window.__card = document.querySelector('.bvplus-ledger-sets .bvplus-card'), true");
+  await store({ questLedger: { ...(await saved("questLedger")), sets: (await saved("questLedger")).sets.map((s) => (s.user === "tester" ? { ...s, bets: { tok: { bets: 9, wagered: 1e-3, profit: 2e-5 } } } : s)) } });
+  await sleep(300);
+  const kept = await P("(() => { const c = document.querySelector('.bvplus-ledger-sets .bvplus-card'); return [c === window.__card, c.querySelector('.bvplus-card-body').offsetHeight > 20, c.querySelector('.bvplus-card-sum').textContent, c.querySelector('.bvplus-ledger-set').lastChild.textContent].join('|') })()");
+  check("…and stays open when new bets change the figures", kept.startsWith("true|true|") && !kept.includes(fold.split("|").at(-1)) && /bets: \+[\d,]+ TOK\.$/.test(kept), fold + " then " + kept);
+  const shade = () => P("getComputedStyle(document.querySelector('.bvplus-ledger-sets .bvplus-pl-up')).color");
+  const light = await shade();
+  await P("document.querySelector('.bvplus-modal-ok').click(); window.__was = document.querySelector('#info-box').style.backgroundColor; document.querySelector('#info-box').style.backgroundColor = 'rgb(27, 36, 54)'; document.querySelector('.bvplus-quest-info .bvplus-ledger-open').click(), true");
+  await sleep(200);
+  check("profits are a lighter green on a dark theme", light === "rgb(28, 143, 74)" && (await shade()) === "rgb(46, 204, 113)", light + " then " + (await shade()));
+  await P("document.querySelector('#info-box').style.backgroundColor = window.__was, true");
   await P("[...document.querySelectorAll('.bvplus-ledger .bvplus-link-button')].at(-1).click(), true");
   const asks = () => P("[...document.querySelectorAll('.bvplus-modal-box')].map(b => b.getAttribute('aria-label')).join()");
   const asked = await asks();

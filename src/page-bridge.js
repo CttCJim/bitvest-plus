@@ -6,6 +6,7 @@
 //   form, #nullChat, the same way the site's Friends-list tip button does;
 // - after the tip button opened the tip form, reports a tip Bitvest confirmed;
 // - after Quest Auto-Start clicked Start, reports Bitvest's answer;
+// - passes on the quest times in Bitvest's regular updates (questtimes.js);
 // - reports your bets from Bitvest's own bet feed, for the session tracker;
 // - gives our hover text Bitvest's own tooltips (Bootstrap's, as Bitvest sets
 //   them up), built on first hover just as Bitvest builds its own.
@@ -123,6 +124,27 @@
     watchQuests();
     questArmed = true;
   });
+
+  // How long your quests have left, in seconds, from any update of Bitvest's
+  // that says so; null once an update says nobody is logged in.
+  function watchQuestTimes(tries = 20) {
+    const $ = window.jQuery;
+    if (watchQuestTimes.done) return;
+    if (typeof $ !== "function" || typeof $(document).ajaxSuccess !== "function") {
+      if (tries > 0) setTimeout(() => watchQuestTimes(tries - 1), 1000);
+      return;
+    }
+    watchQuestTimes.done = true;
+    $(document).ajaxSuccess((e, xhr, opts, reply) => {
+      const data = reply?.data;
+      if (!data || typeof data !== "object") return;
+      const tell = (times) => document.dispatchEvent(new CustomEvent("bvplus:quest-times", { detail: JSON.stringify(times) }));
+      if ("self-user-id" in data && !(Number(data["self-user-id"]) > 0)) return tell(null);
+      const times = data["quest-seconds"];
+      if (Array.isArray(times) && times.length >= 2 && times.slice(0, 2).every((n) => Number.isFinite(n))) tell(times.slice(0, 2));
+    });
+  }
+  document.addEventListener("bvplus:quest-times-watch", () => watchQuestTimes());
 
   // Your bets, for the session tracker and Quest assist's total: Bitvest keeps your recent bets in
   // result_store.self (newest last), one array per bet:

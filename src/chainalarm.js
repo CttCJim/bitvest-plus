@@ -44,12 +44,6 @@
     status.dataset.kind = kind;
   }
 
-  // "H:MM" / "HH:MM" / "H:MM:SS" -> whole minutes, or null if unreadable.
-  function minutes(node) {
-    const m = /^(\d+):(\d{2})(?::\d{2})?$/.exec((node?.textContent || "").trim());
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  }
-
   function spell(mins) {
     if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"}`;
     const h = Math.floor(mins / 60);
@@ -59,15 +53,13 @@
 
   // What could cost the chain right now: { kind, left (minutes), open }.
   function risk() {
-    const section = document.querySelector(".quest-section");
-    const remaining = minutes(section?.querySelector(".quest-time-remaining"));
-    if (remaining === null) return null;
-    if (remaining > 0) {
+    const t = BVPlus.questTimes();
+    if (!t) return null;
+    if (t.finish > 0) {
       const open = BVPlus.questRows().filter((r) => r.matches(".incomplete:not(.expired)")).length;
-      return { kind: "finish", left: remaining, open };
+      return { kind: "finish", left: Math.floor(t.finish / 60), open };
     }
-    const brk = minutes(section.querySelector(".quest-time-break"));
-    return brk === null ? null : { kind: "start", left: brk, open: 0 };
+    return t.chain === null ? null : { kind: "start", left: Math.floor(t.chain / 60), open: 0, over: t.chain === 0 };
   }
 
   BVPlus.questState = risk; // also read by questglow.js
@@ -114,6 +106,13 @@
     if (!r) {
       paintTab(false);
       setStatus("Waiting for the quest timers…");
+      return;
+    }
+
+    // No time left on the chain: there is none to lose.
+    if (r.over) {
+      paintTab(false);
+      setStatus("No quest chain at risk.");
       return;
     }
 
@@ -172,6 +171,7 @@
   onStart(() => {
     apply();
     onChange(KEY, apply);
+    BVPlus.onQuestTimes(() => settings[KEY] && check());
     onChange("chainAlarmLead", check);
     onChange("chainAlarmBetting", check);
     // Bitvest marks the page logged in a moment after it loads.

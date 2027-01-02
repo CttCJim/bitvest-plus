@@ -484,6 +484,9 @@
     if (main) Object.assign(main.style, themeFrom("#info-box .info-ok", ["background-color", "color", "border"]));
 
     document.body.append(back);
+    // Bitvest's dark themes need lighter greens and reds.
+    const [r, g, b] = (getComputedStyle(box).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+    box.classList.toggle("bvplus-modal-dark", r * 0.299 + g * 0.587 + b * 0.114 < 110);
     // On window, so it runs before Bitvest's own Escape handlers on document.
     window.addEventListener("keydown", onKey, true);
     return { close, box };

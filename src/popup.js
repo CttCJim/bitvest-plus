@@ -31,7 +31,8 @@ function quests(d) {
       return r;
     }));
     out.push(el("p", { textContent: done < d.quests.length ? `${left(d.finishBy)} left to finish.${d.betting ? ` Betting still to do: ${d.betting}.` : ""}` : `All done. The next set opens in ${left(d.finishBy)}.` }));
-  } else out.push(el("p", { className: "warn", textContent: d.startBy > Date.now() ? `A new set can be started. ${left(d.startBy)} left to keep your chain.` : "A new set can be started." }));
+  } else if (d.finishBy == null) out.push(el("p", { textContent: "Bitvest is still loading your quests." }));
+  else out.push(el("p", { className: "warn", textContent: d.startBy > Date.now() ? `A new set can be started. ${left(d.startBy)} left to keep your chain.` : "A new set can be started." }));
   if (d.reward) out.push(el("p", { textContent: `${d.reward} TOK each, with a +${parseFloat(d.chain) || 0}% chain bonus.` }));
   return block("Quests", running ? `${done} of ${d.quests.length}` : "", ...out);
 }

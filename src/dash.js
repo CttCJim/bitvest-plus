@@ -14,13 +14,11 @@
   define(KEY, true);
 
   const text = (sel) => document.querySelector(sel)?.textContent.replace(/\s+/g, " ").trim() || "";
-  const at = (sel) => {
-    const m = /^(\d+):(\d{2})/.exec(text(sel));
-    return m ? Date.now() + (Number(m[1]) * 60 + Number(m[2])) * 60000 : null;
-  };
+  const at = (secs) => (Number.isFinite(secs) ? Date.now() + secs * 1000 : null);
 
   function snapshot() {
     if (!document.body.classList.contains("logged-in")) return { at: Date.now(), loggedIn: false };
+    const times = B.questTimes();
     const quests = B.questRows()
       .map((row) => {
         const n = /\bquest-(\d)\b/.exec(row.className)?.[1];
@@ -38,8 +36,8 @@
       at: Date.now(),
       loggedIn: true,
       quests,
-      finishBy: at(".quest-section .quest-time-remaining"),
-      startBy: at(".quest-section .quest-time-break"),
+      finishBy: at(times?.finish),
+      startBy: at(times?.chain),
       reward: text(".quest-full-reward"),
       chain: text(".quest-chain"),
       betting: todo?.ms ? B.assist.spellMs(todo.ms) : "",

@@ -1,29 +1,27 @@
 // Bitvest Plus: Quest Auto-Start. Starts the user's daily quests as soon as
 // Bitvest allows it.
 //
-// How the site works: its regular update poll (about every second while the
-// tab is visible, every 30 seconds in the background) writes the quest timers
-// into the Daily Quests panel, open or not. Quests can be started when
-// "Remaining" (.quest-time-remaining, H:MM) reaches 0:00. The Start button
-// lives in the form that posts act=start_quest; the site's own click handler
-// sends it.
+// When: BVPlus.questTimes() (questtimes.js) says how long is left, from the
+// exact seconds in Bitvest's updates. Quests can be started once that is 0. The
+// Start button lives in the form that posts act=start_quest; the site's own
+// click handler sends it, and we click exactly that form's button.
 //
-// We watch that timer element and react when the site updates it, then click
-// exactly that form's button. Bitvest only rewrites the timer when its value
-// changes, so a timer already sitting at 0:00 never changes again: we also
-// look every 30 seconds and whenever the tab comes back into view. Every open
-// Bitvest tab may click Start: a second start is only wasted effort, while a
-// missed one can cost the quest chain, so nothing holds a start back. Bitvest's
-// answer to the start comes back through page-bridge.js; a failed start waits
-// a few minutes before it is retried.
+// We look whenever new times come in, when the time is up, every 30 seconds,
+// and when the tab comes back into view. Every open Bitvest tab may click
+// Start: a second start is only wasted effort, while a missed one can cost the
+// quest chain, so nothing holds a start back. Bitvest's answer comes back
+// through page-bridge.js; a failed start is retried after a minute, and from
+// the third failure on every few minutes.
 (() => {
   "use strict";
 
-  const { ext, settings, define, onChange, el, switchRow, addRow, onStart } = BVPlus;
+  const B = BVPlus;
+  const { ext, settings, define, onChange, el, switchRow, addRow, onStart } = B;
 
   const KEY = "questAutoStart";
   const SETTLE_MS = 2 * 60 * 1000; // after Bitvest said yes, give its timer this long to reset
-  const RETRY_MS = 5 * 60 * 1000; // wait after a failed start
+  const SOON_MS = 60 * 1000; // wait after the first two failed starts in a row
+  const RETRY_MS = 5 * 60 * 1000; // and after any more
   const OUTCOME_MS = 45 * 1000; // how long to wait for the timer to reset after clicking
   const LAST_STARTED_SHOWN_MS = 36 * 60 * 60 * 1000;
   const POLL_MS = 30 * 1000;
@@ -40,6 +38,7 @@
   let inFlight = false; // clicked Start, waiting to see the timer reset
   let retryAt = 0;
   let retryReason = "";
+  let failures = 0; // in a row
   let lastStartedAt = 0;
   let outcomeTimer = 0;
   let recheckTimer = 0;
@@ -53,12 +52,10 @@
     status.dataset.kind = kind;
   }
 
-  // "H:MM" or "H:MM:SS" (hours can exceed 24) -> minutes (rounded up, so
-  // 0:00:30 is not yet 0), or null if unreadable.
-  function parseMinutes(text) {
-    const m = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec((text || "").trim());
-    if (!m) return null;
-    return Number(m[1]) * 60 + Number(m[2]) + (Number(m[3] || 0) > 0 ? 1 : 0);
+  // Seconds -> "H:MM", rounded up as Bitvest does.
+  function clock(secs) {
+    const mins = Math.ceil(secs / 60);
+    return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
   }
 
   // Finds the timer (again, if Bitvest replaced it) and watches it.
@@ -112,24 +109,25 @@
     }
 
     watchTimer();
-    const text = remainingEl?.textContent.trim();
-    const mins = parseMinutes(text);
-    if (mins === null) {
-      setStatus("Waiting for the quest timer…");
+    const times = B.questTimes();
+    if (!times) {
+      setStatus("Waiting for Bitvest to load your quests…");
       return;
     }
 
-    if (mins > 0) {
+    if (times.finish > 0) {
       if (inFlight) succeeded();
       const last =
         Date.now() - lastStartedAt < LAST_STARTED_SHOWN_MS
           ? ` Last auto-started ${formatTime(lastStartedAt)}.`
           : "";
-      setStatus(`Next quests in ${text}.${last}`, "ok");
+      setStatus(`Next quests in ${clock(times.finish)}.${last}`, "ok");
+      // Be there when the time is up, and no earlier than Bitvest's own clock.
+      if (times.finish * 1000 < 2 * POLL_MS) recheckIn(times.finish * 1000 + 2000);
       return;
     }
 
-    // The timer is at 0:00: quests are ready.
+    // Time's up: quests are ready.
     if (inFlight) return;
     if (Date.now() - lastStartedAt < SETTLE_MS) {
       setStatus("Quests started. Waiting for Bitvest's timer to reset…", "ok");
@@ -181,7 +179,7 @@
   function succeeded() {
     inFlight = false;
     clearTimeout(outcomeTimer);
-    retryAt = 0;
+    retryAt = failures = 0;
     lastStartedAt = Date.now();
     ext.storage.local.set({ questLastStartedAt: lastStartedAt }).catch(() => {});
   }
@@ -189,9 +187,10 @@
   function failed(reason) {
     if (!/[.!?"]$/.test(reason)) reason += ".";
     retryReason = reason;
-    retryAt = Date.now() + RETRY_MS;
+    const wait = ++failures > 2 ? RETRY_MS : SOON_MS;
+    retryAt = Date.now() + wait;
     setStatus(`Couldn't start quests: ${reason} Trying again at ${formatTime(retryAt)}.`, "error");
-    recheckIn(RETRY_MS);
+    recheckIn(wait);
   }
 
   const onVisible = () => document.visibilityState === "visible" && check();
@@ -215,7 +214,7 @@
     clearTimeout(outcomeTimer);
     clearTimeout(recheckTimer);
     inFlight = false;
-    retryAt = 0;
+    retryAt = failures = 0;
     setStatus("");
   }
 
@@ -227,6 +226,7 @@
       ({ questLastStartedAt: lastStartedAt = 0 } = await ext.storage.local.get("questLastStartedAt"));
     } catch {}
     apply();
+    B.onQuestTimes(() => settings[KEY] && check());
   });
 
   addRow("quests", () =>

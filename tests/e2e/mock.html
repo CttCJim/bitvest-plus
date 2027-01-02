@@ -531,6 +531,12 @@
     },
     questReply: { success: 1, msg: "Your quests have started." },
     questTimerLate: false,
+    // Bitvest's regular update, with the exact seconds; user 0: logged out.
+    questUpdate(seconds, user = 7) {
+      const data = { "self-user-id": user };
+      if (seconds) data["quest-seconds"] = seconds;
+      ajaxHooks.success.forEach((f) => f({}, {}, { data: "" }, { data }));
+    },
     setQuestBreak(text) {
       document.querySelector(".quest-time-break").textContent = text;
     },

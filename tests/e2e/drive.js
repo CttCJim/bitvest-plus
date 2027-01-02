@@ -21,9 +21,11 @@ function finish(print = true) {
   await new Promise((r) => (ws.onopen = r));
   let seq = 0;
   const pending = new Map();
+  const worlds = []; // the JavaScript worlds of the page, once Runtime is on
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
+    if (d.method === "Runtime.executionContextCreated") worlds.push(d.params.context);
     // Accept the browser's own dialogs.
     if (d.method === "Page.javascriptDialogOpening") send("Page.handleJavaScriptDialog", { accept: true }, d.sessionId);
   };
@@ -541,6 +543,64 @@ function finish(print = true) {
   await P("document.body.classList.add('logged-in'); true");
   await sleep(200);
   check("and picks up as soon as Bitvest does", (await questStatus()) === "Next quests in 5:00.", await questStatus());
+  // Before your quests load, Bitvest's page says 0:00 for both timers.
+  await send("Runtime.enable", {}, ps);
+  const ours = worlds.findLast((w) => w.auxData?.type === "isolated" && /Bitvest/.test(w.name));
+  const later = (secs) => send("Runtime.evaluate", { expression: `globalThis.__now ??= Date.now; Date.now = () => __now() + ${secs * 1000}`, contextId: ours?.id }, ps); // the extension's own clock
+  await P("mock.setQuestBreak('0:00'); mock.setQuestTimer('0:00'); true");
+  await sleep(300);
+  check("0:00 while Bitvest loads your quests: no start sent", (await starts()) === 0 && (await questStatus()) === "Waiting for Bitvest to load your quests…", await questStatus());
+  await P("mock.setQuestTimer('5:00'); mock.setQuestBreak('35:00'); true");
+  await sleep(200);
+  check("…and the real timer is used once it's there", (await starts()) === 0 && (await questStatus()) === "Next quests in 5:00.", await questStatus());
+  await P("mock.setQuestBreak('0:00'); mock.setQuestTimer('0:00'); true");
+  // Bitvest's updates carry the exact seconds: those beat the page's timers.
+  await P("mock.questUpdate([21356, 64616]); true");
+  await sleep(200);
+  check("exact times from Bitvest's update beat a page that says 0:00", (await questStatus()) === "Next quests in 5:56.", await questStatus());
+  await later(120);
+  await lookAgain();
+  await sleep(200);
+  check("…and count down by themselves, with no start sent", (await starts()) === 0 && (await questStatus()) === "Next quests in 5:54.", await questStatus());
+  await later(0);
+  await P("mock.questUpdate(null, 0); true");
+  await sleep(200);
+  check("an update that says you're logged out: not known, no start sent", (await starts()) === 0 && (await questStatus()) === "Waiting for Bitvest to load your quests…", await questStatus());
+  await P("mock.setQuestTimer('5:00'); mock.questUpdate([3, 43263]); true");
+  await sleep(1500);
+  const early = await starts();
+  await sleep(5000);
+  check("started within seconds of the time running out, not before", early === 0 && (await starts()) === 1, `${early} ${await starts()}`);
+  await toggle("Quest Auto-Start");
+  await P("mock.questUpdate(null, 0); mock.setQuestTimer('0:00'); questStarts = 0; true");
+  await toggle("Quest Auto-Start");
+  await sleep(200);
+  // The login drops for longer than that minute, on a page left open.
+  await P("document.body.classList.remove('logged-in'); true");
+  await sleep(200);
+  await later(300);
+  await P("document.body.classList.add('logged-in'); true");
+  await sleep(300);
+  check("logged in again, timers still at 0:00: the wait starts over, no start sent", (await starts()) === 0 && (await questStatus()) === "Waiting for Bitvest to load your quests…", await questStatus());
+  await P("mock.setQuestTimer('5:00'); true");
+  await later(0);
+  await sleep(200);
+  await P("mock.setQuestTimer('0:00'); true");
+  await sleep(200);
+  const counts = [];
+  for (const secs of [0, 61, 90, 125, 190, 255, 500]) {
+    await later(secs);
+    await lookAgain();
+    await sleep(300);
+    counts.push(await starts());
+  }
+  check("still 0:00 after a minute: started; refused, tried again after 1, 1 and then 5 minutes", counts.join() === "0,1,1,2,3,3,4", counts.join());
+  await toggle("Quest Auto-Start");
+  await later(0);
+  await send("Runtime.disable", {}, ps);
+  await P("mock.setQuestTimer('5:00'); mock.setQuestBreak('35:00'); questStarts = 0; true");
+  await toggle("Quest Auto-Start");
+  await sleep(200);
   await P("document.documentElement.classList.add('bv-fast-login'); mock.setQuestTimer('0:00'); true");
   await sleep(300);
   check("waits while Bitvest finishes logging in", (await questStatus()).startsWith("Waiting for Bitvest to finish logging in") && (await starts()) === 0, await questStatus());
@@ -572,10 +632,10 @@ function finish(print = true) {
   await P("(() => { const old = document.querySelector('.quest-time-remaining'); const n = old.cloneNode(); n.textContent = '1:02:30'; old.replaceWith(n); return true })()");
   await lookAgain();
   await sleep(200);
-  check("finds a replaced timer and reads H:MM:SS", (await questStatus()).startsWith("Next quests in 1:02:30."), await questStatus());
+  check("finds a replaced timer and reads H:MM:SS", (await questStatus()).startsWith("Next quests in 1:03."), await questStatus());
   await P("mock.setQuestTimer('0:00:30'); true");
   await sleep(200);
-  check("30 seconds left isn't ready yet", (await starts()) === 2 && (await questStatus()).startsWith("Next quests in 0:00:30."), await questStatus());
+  check("30 seconds left isn't ready yet", (await starts()) === 2 && (await questStatus()).startsWith("Next quests in 0:01."), await questStatus());
   await toggle("Quest Auto-Start");
   await P("mock.setQuestTimer('5:00'); mock.questTimerLate = false; true");
   await freshClaim();
@@ -608,6 +668,14 @@ function finish(print = true) {
   await sleep(400);
   check("warns when the next set isn't started in time", (await chainAlerts()).at(-1) === "Start your next quests within 50 minutes, or you lose your 200.00% chain bonus.", JSON.stringify(await chainAlerts()));
   check("…and glows red", await redTab());
+  const beforeZero = (await chainAlerts()).length;
+  await P("mock.setQuestBreak('0:00'); true");
+  await sleep(300);
+  check("both timers at 0:00 (quests still loading): no alarm", (await chainAlerts()).length === beforeZero && !(await redTab()) && (await chainStatus()) === "Waiting for the quest timers…", (await chainStatus()) + JSON.stringify(await chainAlerts()));
+  await P("mock.questUpdate([0, 0]); true");
+  await sleep(300);
+  check("…nor when Bitvest says there's no chain left to lose", (await chainAlerts()).length === beforeZero && !(await redTab()) && (await chainStatus()) === "No quest chain at risk.", await chainStatus());
+  await P("mock.questUpdate(null, 0); true");
   await P("mock.setQuestBreak('35:59'); true");
   await sleep(200);
   check("a new set started: safe again", !(await redTab()) && (await chainStatus()).startsWith("Chain safe."), await chainStatus());

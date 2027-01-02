@@ -1248,7 +1248,7 @@ body.light .bvplus-session-pop {
 .bvplus-card-sum {
   font-size: 0.8em;
   font-weight: normal;
-  opacity: 0.75;
+  opacity: 0.85; /* it dims profits in it, too */
 }
 .bvplus-runall-off .bvplus-cat-title {
   opacity: 0.5;
@@ -1323,6 +1323,14 @@ body.light .bvplus-session-pop {
 }
 .bvplus-modal-box .bvplus-pl-down {
   color: #cf3a2b;
+}
+.bvplus-modal-dark .bvplus-pl-up,
+.bvplus-modal-dark .bvplus-compare-table tr.bvplus-compare-best td {
+  color: #2ecc71;
+}
+.bvplus-modal-dark .bvplus-pl-down,
+.bvplus-modal-dark .bvplus-compare-table tr.bvplus-compare-worst td {
+  color: #ff7a6b;
 }
 
 /* Quest guide button on the Quest assist row. */

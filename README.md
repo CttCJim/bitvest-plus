@@ -51,12 +51,12 @@ feature stays out of the way instead of erroring.
 <!-- features:start (generated from docs/features.json) -->
 **Quests & faucet**
 - **Quest Auto-Start**: starts your daily quests as soon as Bitvest allows it.
-  It watches the quest timer the site already updates (no requests of its own)
-  and clicks only the site's own Start button. It also checks every 30 seconds,
-  so quests already waiting when the page opens get started. Every open tab may
-  click Start (a duplicate start does no harm, a missed one can cost your
-  chain), a failed start waits 5 minutes before retrying, and a status line
-  shows progress and Bitvest's answer.
+  It reads the exact time left from the updates the site already gets (no
+  requests of its own) and clicks only the site's own Start button. It also
+  checks every 30 seconds, so quests already waiting when the page opens get
+  started. Every open tab may click Start (a duplicate start does no harm, a
+  missed one can cost your chain), a failed start is tried again after a minute,
+  then every 5 minutes, and a status line shows progress and Bitvest's answer.
 - **Quest assist**: an Assist button on daily quests with a known low-risk way
   to finish them. It explains what it will set, and on Start fills in Bitvest's
   own Auto-Bet (in TOK by default, or BTC; never another coin) and starts it,
@@ -265,6 +265,7 @@ src/background.js    Desktop alerts, duplicate filter, taskbar flash, toolbar ba
 src/core.js          Shared settings, alerts, popup and UI helpers (BVPlus); loaded first
 src/favicon.js       Favicon swap and unread-count badge
 src/quests.js        Quest Auto-Start
+src/questtimes.js    How long your quests have left, for every quest feature
 src/rows.js          Payback maths of prize rows; reads and sets the purple ones
 src/ledger.js        Quest ledger, and the lines under today's quests
 src/rowbuilder.js    Row builder popup
@@ -273,7 +274,7 @@ src/faucet.js        Faucet alerts and the Rewards tab glow
 src/feedtab.js       Remember the bet feed tab
 src/convert.js       Convert Comparison (highlight, Compare row and popup)
 src/fiathover.js     Values on hover
-src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips
+src/page-bridge.js   Runs in the page itself: reads convert amounts, runs /tip and /pm, sees confirmed tips, passes on the quest times
 src/friends.js       Friend online alerts and the Friends-list eyes
 src/chatwatch.js     Chat watch and its watch-list popup
 src/chatwords.js     Word alerts

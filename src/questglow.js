@@ -64,6 +64,7 @@
   onStart(() => {
     apply();
     onChange(KEY, apply);
+    B.onQuestTimes(check);
     // Bitvest marks the page logged in a moment after it loads.
     const login = new MutationObserver(() => settings[KEY] && check());
     for (const n of [document.body, document.documentElement]) login.observe(n, { attributes: true, attributeFilter: ["class"] });

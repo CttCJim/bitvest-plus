@@ -5,7 +5,7 @@
 //
 // All of it is read from Bitvest's own Daily Quests panel: the reward per quest
 // with your chain bonus in it (.quest-full-reward), the bonus itself in percent
-// (.quest-chain), the time left (.quest-time-remaining, H:MM) and the quests
+// (.quest-chain), the time left (BVPlus.questTimes) and the quests
 // (BVPlus.questRows). A set lasts 23:59, so the time left also says when it
 // started. The background script keeps the record ("questLedger"), so several
 // tabs can't write over each other.
@@ -43,14 +43,11 @@
 
   // ---------------------------------------------------------------- reading
 
-  function minutes(sel) {
-    const m = /^(\d+):(\d{2})/.exec(text(sel));
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  }
+  const minutesLeft = () => (B.questTimes()?.finish ?? 0) / 60;
 
   function readSet() {
     if (!document.body.classList.contains("logged-in") || !user()) return null;
-    const left = minutes(".quest-section .quest-time-remaining");
+    const left = minutesLeft();
     const reward = number(text(".quest-full-reward"));
     if (!left || !reward) return null; // no set running, or not filled in yet
     const quests = B.questRows().map((row) => {
@@ -159,7 +156,7 @@
     if (!on() || !list) return box?.remove();
     const lines = [];
     const todo = B.assist?.outlook();
-    const left = minutes(".quest-section .quest-time-remaining");
+    const left = minutesLeft();
     if (todo?.open && left) {
       const costs = ["tokens", "bitcoins"].flatMap((coin) => {
         const c = todo.costs[coin];
@@ -237,6 +234,25 @@
     });
 
     const fact = (label, value, cls = "") => el("div", {}, el("span", { textContent: label }), el("b", { className: cls, textContent: value }));
+    const none = B.callout("Nothing here yet. Your sets are written down from now on, as long as a Bitvest tab is open while you do them.");
+    const sections = new Map(); // a set's start -> its folding section
+    const section = () => {
+      const name = el("span");
+      const sum = el("span", { className: "bvplus-card-sum" });
+      const inside = el("div", { className: "bvplus-ledger-set" });
+      const fill = (s) => {
+        const n = earned(s) + assistTok(s);
+        name.textContent = new Date(s.start).toLocaleDateString([], { month: "short", day: "numeric" });
+        sum.replaceChildren(`${doneOf(s).length} of 5 done · chain bonus +${s.chain}% · `, el("b", { className: kind(n), textContent: `${signed(n)} TOK` }));
+        inside.replaceChildren(
+          ...s.quests.map((q) => el("div", { textContent: `${q.done ? "✓" : "✗"} ${q.name} (${q.goal})` })),
+          el("div", {
+            textContent: `${tok(s.reward)} TOK each. Quest assist's bets: ${signed(assistTok(s))} TOK${assistBtc(s) ? `, ${signed(assistBtc(s))} satoshis` : ""}.`,
+          })
+        );
+      };
+      return { fill, node: B.card({ name, sum, fold: true }, inside) };
+    };
     const render = () => {
       const list = inPeriod(mine(), pick.value);
       const t = totals(list);
@@ -249,29 +265,16 @@
         fact("Quest assist's bets", `${signed(t.assistTok)} TOK${t.assistBtc ? `, ${signed(t.assistBtc)} satoshis` : ""}`, kind(t.assistTok)),
         fact("Net", `${signed(net)} TOK${t.assistBtc ? `, ${signed(t.assistBtc)} satoshis` : ""}`, kind(net))
       );
-      rows.replaceChildren(
-        ...(list.length
-          ? [...list].reverse().map((s) => {
-              const done = doneOf(s).length;
-              const n = earned(s) + assistTok(s);
-              return B.card(
-                {
-                  name: new Date(s.start).toLocaleDateString([], { month: "short", day: "numeric" }),
-                  sum: el("span", { className: "bvplus-card-sum" }, `${done} of 5 done · chain bonus +${s.chain}% · `, el("b", { className: kind(n), textContent: `${signed(n)} TOK` })),
-                  fold: true,
-                },
-                el(
-                  "div",
-                  { className: "bvplus-ledger-set" },
-                  ...s.quests.map((q) => el("div", { textContent: `${q.done ? "✓" : "✗"} ${q.name} (${q.goal})` })),
-                  el("div", {
-                    textContent: `${tok(s.reward)} TOK each. Quest assist's bets: ${signed(assistTok(s))} TOK${assistBtc(s) ? `, ${signed(assistBtc(s))} satoshis` : ""}.`,
-                  })
-                )
-              );
-            })
-          : [B.callout("Nothing here yet. Your sets are written down from now on, as long as a Bitvest tab is open while you do them.")])
-      );
+      // New figures go into the sections already there: with Quest assist running
+      // they come every second or so, and new sections would all be closed.
+      const now = [...list].reverse().map((s) => {
+        const made = sections.get(s.start) || section();
+        sections.set(s.start, made);
+        made.fill(s);
+        return made.node;
+      });
+      if (!now.length) now.push(none);
+      if (now.length !== rows.children.length || now.some((n, i) => n !== rows.children[i])) rows.replaceChildren(...now);
       clear.hidden = !mine().length;
       card.hidden = !list.length;
     };
